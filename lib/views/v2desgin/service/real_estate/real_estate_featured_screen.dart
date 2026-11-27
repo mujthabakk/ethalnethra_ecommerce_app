@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/marketplace_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_widgets.dart';
 import 'real_estate_data.dart';
 import 'real_estate_widgets.dart';
 
 /// Figma "Featured Listings" see-all page.
-class RealEstateFeaturedScreen extends StatelessWidget {
+class RealEstateFeaturedScreen extends ConsumerWidget {
   const RealEstateFeaturedScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final items = RealEstateData.featured;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = (ref.watch(propertiesProvider).value ?? const <Property>[])
+        .where((p) => p.popular)
+        .toList();
     return ServiceScaffold(
       body: SafeArea(
         bottom: false,

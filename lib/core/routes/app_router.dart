@@ -31,6 +31,7 @@ import '../../views/v2desgin/v2_product_details_screen.dart';
 import '../../views/v2desgin/v2_ai_chat_screen.dart';
 import '../../views/v2desgin/v2_notifications_screen.dart';
 import '../../views/v2desgin/v2_order_tracking_screen.dart';
+import '../../views/v2desgin/v2_content_screens.dart';
 import '../../views/v2desgin/v2_profile_screen.dart';
 import '../../views/v2desgin/v2_wishlist_screen.dart';
 import '../../views/v2desgin/kistcher/kistcher_cart_screen.dart';
@@ -52,7 +53,11 @@ import '../../views/v2desgin/service/real_estate/real_estate_data.dart';
 import '../../views/v2desgin/service/real_estate/real_estate_details_screen.dart';
 import '../../views/v2desgin/service/real_estate/real_estate_featured_screen.dart';
 import '../../views/v2desgin/service/real_estate/real_estate_home_screen.dart';
+import '../../views/v2desgin/service/account/activity_screens.dart';
+import '../../views/v2desgin/service/account/info_screens.dart';
+import '../../views/v2desgin/service/account/profile_screens.dart';
 import '../../views/v2desgin/service/service_data.dart';
+import '../../views/v2desgin/service/service_enquiry_screen.dart';
 import '../../views/v2desgin/service/spare_parts/spare_parts_data.dart';
 import '../../views/v2desgin/service/spare_parts/spare_parts_details_screen.dart';
 import '../../views/v2desgin/service/spare_parts/spare_parts_home_screen.dart';
@@ -65,6 +70,7 @@ import '../../views/v2desgin/auth/v2_login_screen.dart';
 import '../../views/v2desgin/auth/v2_otp_screen.dart';
 import '../../views/v2desgin/auth/v2_signup_screen.dart';
 import '../../core/models/orders/orders_models.dart';
+import '../../core/storage/auth_storage.dart';
 import '../../models/product_model.dart';
 
 /// Flip to `false` to restore the previous splash → auth → main-nav flow.
@@ -133,6 +139,9 @@ class AppRouter {
   static const String v2OrderTracking = '/v2-order-tracking';
   static const String v2AiChat = '/v2-ai-chat';
   static const String v2Notifications = '/v2-notifications';
+  static const String v2Help = '/v2-help';
+  static const String v2About = '/v2-about';
+  static const String v2Rewards = '/v2-rewards';
   static const String kistcherHome = '/kistcher';
   static const String kistcherBlank = '/kistcher-blank';
   static const String kistcherSearch = '/kistcher-search';
@@ -147,6 +156,17 @@ class AppRouter {
   static const String serviceHome = '/our-services';
   static const String serviceProviders = '/our-services/providers';
   static const String serviceSchedule = '/our-services/schedule';
+  static const String serviceBookings = '/our-services/bookings';
+  static const String serviceChat = '/our-services/chat';
+  static const String serviceEnquiry = '/our-services/enquiry';
+  static const String serviceProfile = '/our-services/profile';
+  static const String serviceEditProfile = '/our-services/profile/edit';
+  static const String serviceAddresses = '/our-services/profile/addresses';
+  static const String serviceRewards = '/our-services/rewards';
+  static const String serviceHelp = '/our-services/help';
+  static const String servicePrivacy = '/our-services/privacy';
+  static const String serviceAbout = '/our-services/about';
+  static const String serviceNotifications = '/our-services/notifications';
   static const String realEstateHome = '/our-services/real-estate';
   static const String realEstateFeatured = '/our-services/real-estate/featured';
   static const String realEstateDetails = '/our-services/real-estate/details';
@@ -169,6 +189,21 @@ class AppRouter {
     // Old entry (`splash`) is hidden while V2 design preview is active.
     initialLocation: kUseV2DesignEntry ? v2Onboarding : splash,
     debugLogDiagnostics: false,
+    redirect: (context, state) {
+      if (!kUseV2DesignEntry) return null;
+      final token = AuthStorage().token;
+      final loggedIn = token != null && token.isNotEmpty;
+      if (!loggedIn) return null;
+      final path = state.uri.path;
+      const authEntry = {
+        v2Onboarding,
+        v2Login,
+        v2Signup,
+        v2Otp,
+      };
+      if (authEntry.contains(path)) return v2Home;
+      return null;
+    },
     routes: [
       GoRoute(
         path: v2Onboarding,
@@ -285,6 +320,21 @@ class AppRouter {
         builder: (context, state) => const V2NotificationsScreen(),
       ),
       GoRoute(
+        path: v2Help,
+        name: 'v2Help',
+        builder: (context, state) => const V2HelpScreen(),
+      ),
+      GoRoute(
+        path: v2About,
+        name: 'v2About',
+        builder: (context, state) => const V2AboutScreen(),
+      ),
+      GoRoute(
+        path: v2Rewards,
+        name: 'v2Rewards',
+        builder: (context, state) => const V2RewardsScreen(),
+      ),
+      GoRoute(
         path: kistcherHome,
         name: 'kistcherHome',
         builder: (context, state) => const KistcherShell(),
@@ -309,11 +359,78 @@ class AppRouter {
         name: 'serviceSchedule',
         builder: (context, state) {
           final extra = state.extra;
-          return ServiceScheduleScreen(
-            provider: extra is ServiceProvider
+          if (extra is! ServiceProvider) {
+            return const Scaffold(body: Center(child: Text('Choose a provider first')));
+          }
+          return ServiceScheduleScreen(provider: extra);
+        },
+      ),
+      GoRoute(
+        path: serviceBookings,
+        name: 'serviceBookings',
+        builder: (context, state) => const ServiceMyBookingsScreen(),
+      ),
+      GoRoute(
+        path: serviceEnquiry,
+        name: 'serviceEnquiry',
+        builder: (context, state) {
+          final extra = state.extra;
+          return ServiceEnquiryScreen(
+            args: extra is ServiceEnquiryArgs
                 ? extra
-                : ServiceData.providers.first,
+                : const ServiceEnquiryArgs(),
           );
+        },
+      ),
+      GoRoute(
+        path: serviceProfile,
+        name: 'serviceProfile',
+        builder: (context, state) => const ServiceProfileScreen(),
+      ),
+      GoRoute(
+        path: serviceEditProfile,
+        name: 'serviceEditProfile',
+        builder: (context, state) => const ServiceEditProfileScreen(),
+      ),
+      GoRoute(
+        path: serviceAddresses,
+        name: 'serviceAddresses',
+        builder: (context, state) => const ServiceAddressesScreen(),
+      ),
+      GoRoute(
+        path: serviceRewards,
+        name: 'serviceRewards',
+        builder: (context, state) => const ServiceRewardsScreen(),
+      ),
+      GoRoute(
+        path: serviceHelp,
+        name: 'serviceHelp',
+        builder: (context, state) => const ServiceHelpScreen(),
+      ),
+      GoRoute(
+        path: servicePrivacy,
+        name: 'servicePrivacy',
+        builder: (context, state) => const ServicePrivacyScreen(),
+      ),
+      GoRoute(
+        path: serviceAbout,
+        name: 'serviceAbout',
+        builder: (context, state) => const ServiceAboutScreen(),
+      ),
+      GoRoute(
+        path: serviceNotifications,
+        name: 'serviceNotifications',
+        builder: (context, state) => const ServiceNotificationsScreen(),
+      ),
+      GoRoute(
+        path: serviceChat,
+        name: 'serviceChat',
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is! ServiceProvider) {
+            return const Scaffold(body: Center(child: Text('Choose a provider first')));
+          }
+          return ServiceChatScreen(provider: extra);
         },
       ),
       GoRoute(
@@ -331,9 +448,10 @@ class AppRouter {
         name: 'realEstateDetails',
         builder: (context, state) {
           final extra = state.extra;
-          return RealEstateDetailsScreen(
-            property: extra is Property ? extra : RealEstateData.nearby[1],
-          );
+          if (extra is! Property) {
+            return const Scaffold(body: Center(child: Text('Property not found')));
+          }
+          return RealEstateDetailsScreen(property: extra);
         },
       ),
       GoRoute(
@@ -351,9 +469,10 @@ class AppRouter {
         name: 'sparePartsDetails',
         builder: (context, state) {
           final extra = state.extra;
-          return SparePartsDetailsScreen(
-            part: extra is SparePart ? extra : SparePartsData.engine,
-          );
+          if (extra is! SparePart) {
+            return const Scaffold(body: Center(child: Text('Part not found')));
+          }
+          return SparePartsDetailsScreen(part: extra);
         },
       ),
       GoRoute(
@@ -384,9 +503,10 @@ class AppRouter {
         name: 'buySellDetails',
         builder: (context, state) {
           final extra = state.extra;
-          return BuySellDetailsScreen(
-            listing: extra is BuySellListing ? extra : BuySellData.iphone15,
-          );
+          if (extra is! BuySellListing) {
+            return const Scaffold(body: Center(child: Text('Listing not found')));
+          }
+          return BuySellDetailsScreen(listing: extra);
         },
       ),
       GoRoute(

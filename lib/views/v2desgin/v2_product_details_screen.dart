@@ -8,6 +8,8 @@ import '../../core/models/catalog/catalog_product.dart';
 import '../../core/models/catalog/product_detail_dto.dart';
 import '../../core/providers/cart_providers.dart';
 import '../../core/providers/catalog_providers.dart';
+import '../../core/providers/favorites_providers.dart';
+import '../../core/providers/marketplace_providers.dart';
 import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
 import 'v2_assets.dart';
@@ -125,6 +127,8 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
                   SliverToBoxAdapter(child: _buildDescription(detail?.description)),
                   SliverToBoxAdapter(child: _buildNutritions()),
                   SliverToBoxAdapter(child: _buildReview()),
+                  if (id != null && id.isNotEmpty)
+                    SliverToBoxAdapter(child: _buildReviews(id)),
                   SliverToBoxAdapter(child: _buildSimilar(similar)),
                   SliverToBoxAdapter(
                     child: SizedBox(height: 110 + bottomPad),
@@ -160,7 +164,22 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
           const Spacer(),
           _circleIcon(
             bg: const Color(0xFFEAF6E0),
-            onTap: () => setState(() => _liked = !_liked),
+            onTap: () async {
+              final productId = widget.productId;
+              if (productId == null || productId.isEmpty) return;
+              final next = !_liked;
+              setState(() => _liked = next);
+              try {
+                final repo = ref.read(favoritesRepositoryProvider);
+                if (next) {
+                  await repo.addFavorite(int.tryParse(productId) ?? 0);
+                } else {
+                  await repo.removeFavorite(productId);
+                }
+              } catch (_) {
+                if (mounted) setState(() => _liked = !next);
+              }
+            },
             child: Image.asset(
               V2Assets.prodDetailHeart,
               width: 18,
@@ -462,6 +481,37 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
           trailing,
           const Icon(Icons.chevron_right_rounded, color: Colors.black54),
         ],
+      ),
+    );
+  }
+
+  Widget _buildReviews(String productId) {
+    final reviews = ref.watch(productReviewsProvider(productId));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: reviews.when(
+        loading: () => const SizedBox.shrink(),
+        error: (_, __) => const SizedBox.shrink(),
+        data: (data) {
+          if (data.reviews.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Reviews ${data.average} (${data.total})',
+                style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              for (final review in data.reviews.take(3))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '${review.userName}  ${review.rating}/5\n${review.comment}',
+                    style: GoogleFonts.poppins(fontSize: 12.5, height: 1.35),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

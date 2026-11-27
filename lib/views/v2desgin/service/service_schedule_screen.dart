@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/models/user/user_address_models.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/location_user_providers.dart';
+import '../../../core/providers/marketplace_providers.dart';
 import '../../../core/routes/app_router.dart';
 import 'service_assets.dart';
 import 'service_data.dart';
@@ -119,7 +120,36 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
       return;
     }
     setState(() => _submitting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final date = _dates[_dateIndex];
+    final iso =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final pay = switch (_pay) {
+      _PayMethod.online => 'online',
+      _PayMethod.cash => 'cash',
+      _PayMethod.later => 'later',
+    };
+    try {
+      await ref.read(marketplaceRepositoryProvider).createBooking(
+            providerId: _p.id,
+            issueIds: [
+              for (final i in _selectedIssues)
+                if (i < _p.issues.length && _p.issues[i].id.isNotEmpty)
+                  _p.issues[i].id,
+            ],
+            date: iso,
+            timeSlot: _slot,
+            addressId: _address()?.id,
+            paymentMethod: pay,
+            amount: _total,
+          );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
+    }
     if (!mounted) return;
     setState(() => _submitting = false);
     await showDialog<void>(

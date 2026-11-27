@@ -72,6 +72,30 @@ final notificationsProvider =
   return ref.watch(contentRepositoryProvider).fetchNotifications();
 });
 
+final helpFaqsProvider = FutureProvider.autoDispose<
+    List<({String question, String answer})>>((ref) async {
+  return ref.watch(contentRepositoryProvider).fetchHelp();
+});
+
+final helpCenterProvider = FutureProvider.autoDispose<HelpCenter>((ref) async {
+  return ref.watch(contentRepositoryProvider).fetchHelpCenter();
+});
+
+final privacyPolicyProvider =
+    FutureProvider.autoDispose<PrivacyPolicy>((ref) async {
+  return ref.watch(contentRepositoryProvider).fetchPrivacy();
+});
+
+final aboutProvider =
+    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  return ref.watch(contentRepositoryProvider).fetchAbout();
+});
+
+final rewardWalletProvider =
+    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  return ref.watch(userProfileRepositoryProvider).fetchRewardWallet();
+});
+
 final aiSuggestionsProvider = FutureProvider.autoDispose<List<String>>((ref) async {
   return ref.watch(contentRepositoryProvider).fetchAiSuggestions();
 });

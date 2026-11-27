@@ -3,11 +3,11 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../service_widgets.dart';
 import 'real_estate_data.dart';
 import 'real_estate_widgets.dart';
+import '../service_enquiry_screen.dart';
 
 /// Figma property details — hero photo, specs, gallery, about, localities.
 class RealEstateDetailsScreen extends StatelessWidget {
@@ -17,15 +17,16 @@ class RealEstateDetailsScreen extends StatelessWidget {
 
   static const _localityBg = Color(0xFFE8F2FC);
 
-  Future<void> _call(BuildContext context) async {
-    final uri = Uri(scheme: 'tel', path: property.phone);
-    final ok = await canLaunchUrl(uri) && await launchUrl(uri);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Call ${property.phone}')));
-    }
-  }
+  /// Get in touch → Service Enquiry form (Real Estate pre-selected).
+  void _call(BuildContext context) => openServiceEnquiry(
+        context,
+        ServiceEnquiryArgs(
+          service: 'Real Estate',
+          referenceType: 'property',
+          referenceId: property.id,
+          title: property.name,
+        ),
+      );
 
   void _openGallery(BuildContext context, int initial) {
     final photos = [

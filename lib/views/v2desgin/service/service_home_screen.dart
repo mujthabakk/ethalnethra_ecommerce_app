@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/models/user/user_address_models.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/location_user_providers.dart';
+import '../../../core/providers/marketplace_providers.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/widgets/app_network_image.dart';
 import '../v2_assets.dart';
 import 'service_assets.dart';
 import 'service_data.dart';
@@ -53,33 +55,33 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
     if (i == 1) context.go(AppRouter.kistcherHome);
   }
 
-  void _openCategory(String name) {
-    if (name == 'Real Estate') {
-      context.push(AppRouter.realEstateHome);
-      return;
+  void _openCategory(ServiceCategory category) {
+    switch (category.route) {
+      case 'real_estate':
+        context.push(AppRouter.realEstateHome);
+      case 'buy_sell':
+        context.push(AppRouter.buySellHome);
+      case 'spare_parts':
+        context.push(AppRouter.sparePartsHome);
+      default:
+        context.push(AppRouter.serviceProviders, extra: category.name);
     }
-    if (name == 'Buy & Sell') {
-      context.push(AppRouter.buySellHome);
-      return;
-    }
-    if (name == 'Spare Parts') {
-      context.push(AppRouter.sparePartsHome);
-      return;
-    }
-    context.push(AppRouter.serviceProviders, extra: name);
   }
 
-  List<ServiceCategory> get _filtered {
+  List<ServiceCategory> _filtered(List<ServiceCategory> categories) {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return ServiceData.categories;
-    return ServiceData.categories
+    if (q.isEmpty) return categories;
+    return categories
         .where((c) => c.name.toLowerCase().contains(q))
         .toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final items = _filtered;
+    final catalog = ref.watch(serviceCatalogProvider);
+    final categories = catalog.value?.categories ?? const <ServiceCategory>[];
+    final recommended = catalog.value?.recommended ?? const <RecommendedService>[];
+    final items = _filtered(categories);
     return ServiceScaffold(
       body: SafeArea(
         bottom: false,
@@ -91,9 +93,9 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
               SliverToBoxAdapter(child: _buildHeader()),
               SliverToBoxAdapter(child: _buildServiceTabs()),
               SliverToBoxAdapter(child: _buildSearch()),
-              if (_query.trim().isEmpty) ...[
+              if (_query.trim().isEmpty && recommended.isNotEmpty) ...[
                 SliverToBoxAdapter(child: _buildRecommendedTitle()),
-                SliverToBoxAdapter(child: _buildCarousel()),
+                SliverToBoxAdapter(child: _buildCarousel(recommended)),
               ],
               SliverToBoxAdapter(
                 child: Padding(
@@ -104,7 +106,14 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
                   ),
                 ),
               ),
-              if (items.isEmpty)
+              if (catalog.isLoading)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                )
+              else if (items.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.all(32),
@@ -135,7 +144,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
                   delegate: SliverChildBuilderDelegate(
                     (context, i) => _ServiceTile(
                       category: items[i],
-                      onTap: () => _openCategory(items[i].name),
+                      onTap: () => _openCategory(items[i]),
                     ),
                     childCount: items.length,
                   ),
@@ -199,7 +208,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
             children: [
               ServiceCircleButton(
                 size: 46,
-                onTap: () => context.push(AppRouter.v2Notifications),
+                onTap: () => context.push(AppRouter.serviceNotifications),
                 child: const ServiceIcon(
                   ServiceAssets.bell,
                   size: 18,
@@ -222,7 +231,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
           ),
           const SizedBox(width: 12),
           GestureDetector(
-            onTap: () => context.push(AppRouter.v2Profile),
+            onTap: () => context.push(AppRouter.serviceProfile),
             child: ClipOval(
               child: Image.asset(
                 ServiceAssets.avatar,
@@ -346,7 +355,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
           const SizedBox(width: 12),
           ServiceCircleButton(
             size: 52,
-            onTap: () => _openCategory('Services'),
+            onTap: () => context.push(AppRouter.serviceProviders, extra: 'Services'),
             child: const ServiceIcon(
               ServiceAssets.filter,
               size: 22,
@@ -370,7 +379,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
             ),
           ),
           GestureDetector(
-            onTap: () => _openCategory('Services'),
+            onTap: () => context.push(AppRouter.serviceProviders, extra: 'Services'),
             child: Text(
               'see all',
               style: servicePoppins(size: 15, color: ServiceColors.primary),
@@ -381,8 +390,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
     );
   }
 
-  Widget _buildCarousel() {
-    const items = ServiceData.recommended;
+  Widget _buildCarousel(List<RecommendedService> items) {
     return Column(
       children: [
         AspectRatio(
@@ -395,7 +403,10 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: _RecommendedCard(
                 item: items[i],
-                onTap: () => _openCategory(items[i].category),
+                onTap: () => context.push(
+                  AppRouter.serviceProviders,
+                  extra: items[i].category,
+                ),
               ),
             ),
           ),
@@ -472,12 +483,13 @@ class _RecommendedCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              item.image,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) =>
-                  const ColoredBox(color: ServiceColors.addressChip),
-            ),
+            if (item.image.isEmpty)
+              const ColoredBox(color: Color(0xFF0E4A8A))
+            else
+              AppImage(
+                path: item.image,
+                fit: BoxFit.cover,
+              ),
             Positioned(
               left: 14,
               top: 12,
@@ -594,12 +606,8 @@ class _ServiceTile extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (category.image != null)
-                Image.asset(
-                  category.image!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => placeholder,
-                )
+              if (category.image != null && category.image!.isNotEmpty)
+                AppImage(path: category.image!, fit: BoxFit.cover)
               else
                 placeholder,
               Positioned(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/marketplace_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_widgets.dart';
 import 'buy_sell_data.dart';
@@ -168,18 +169,20 @@ class _BuySellSearchScreenState extends ConsumerState<BuySellSearchScreen> {
               style: servicePoppins(size: 14, weight: FontWeight.w500),
             ),
             const SizedBox(height: 6),
-            for (final c in BuySellData.popularCategories)
+            for (final c
+                in ref.watch(buySellCategoriesProvider).value ??
+                    const <BuySellCategory>[])
               InkWell(
                 onTap: () => context.push(
                   AppRouter.buySellResults,
-                  extra: {'category': c.$2, 'title': c.$1},
+                  extra: {'category': c.key, 'title': c.name},
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(c.$1, style: servicePoppins(size: 13)),
+                        child: Text(c.name, style: servicePoppins(size: 13)),
                       ),
                       const Icon(Icons.chevron_right, size: 26),
                     ],

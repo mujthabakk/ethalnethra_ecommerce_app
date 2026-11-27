@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/models/user/user_details_models.dart';
+import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/location_user_providers.dart';
 import '../../../core/routes/app_router.dart';
 import 'kistcher_assets.dart';
@@ -46,7 +47,7 @@ class KistcherProfileScreen extends ConsumerWidget {
         icon: _assetIcon(KistcherAssets.profileRewards, 20, 19),
         title: 'Your rewards',
         subtitle: 'see your earned rewards',
-        onTap: () => _blank(context, 'Your rewards'),
+        onTap: () => context.push(AppRouter.v2Rewards),
       ),
       _MenuEntry(
         icon: _assetIcon(KistcherAssets.profileWishlist, 20, 19),
@@ -73,13 +74,13 @@ class KistcherProfileScreen extends ConsumerWidget {
         icon: _assetIcon(KistcherAssets.profileHelp, 21, 20),
         title: 'Help & Support',
         subtitle: 'Get help and find answers',
-        onTap: () => _blank(context, 'Help & Support'),
+        onTap: () => context.push(AppRouter.v2Help),
       ),
       _MenuEntry(
         icon: _assetIcon(KistcherAssets.profileInfo, 20, 19),
         title: 'About the app',
         subtitle: 'Quickly access your saved groceries',
-        onTap: () => _blank(context, 'About the app'),
+        onTap: () => context.push(AppRouter.v2About),
       ),
       _MenuEntry(
         icon: const Icon(
@@ -94,7 +95,10 @@ class KistcherProfileScreen extends ConsumerWidget {
       _MenuEntry(
         icon: const Icon(Icons.logout, size: 21, color: _iconYellow),
         title: 'Log Out',
-        onTap: () => context.go(AppRouter.v2Login),
+        onTap: () async {
+          await ref.read(authRepositoryProvider).logout();
+          if (context.mounted) context.go(AppRouter.v2Login);
+        },
       ),
     ];
 

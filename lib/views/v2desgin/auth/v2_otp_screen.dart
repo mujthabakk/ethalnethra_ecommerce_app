@@ -88,7 +88,7 @@ class _V2OtpScreenState extends ConsumerState<V2OtpScreen> {
       }
     }
     if (!mounted) return;
-    context.go(AppRouter.selectLocation);
+    context.go(AppRouter.v2Home);
   }
 
   void _onChanged(int i, String v) {

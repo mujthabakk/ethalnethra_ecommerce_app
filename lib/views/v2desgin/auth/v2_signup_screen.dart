@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/utils/phone_utils.dart';
 import 'v2_auth_colors.dart';
 import 'v2_auth_shell.dart';
 import 'v2_auth_widgets.dart';
@@ -19,6 +20,7 @@ class V2SignupScreen extends ConsumerStatefulWidget {
 class _V2SignupScreenState extends ConsumerState<V2SignupScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _pass = TextEditingController();
   final _confirm = TextEditingController();
   var _obscurePass = true;
@@ -28,6 +30,7 @@ class _V2SignupScreenState extends ConsumerState<V2SignupScreen> {
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _phone.dispose();
     _pass.dispose();
     _confirm.dispose();
     super.dispose();
@@ -73,6 +76,14 @@ class _V2SignupScreenState extends ConsumerState<V2SignupScreen> {
           ),
           const SizedBox(height: 14),
           V2GlassField(
+            label: 'Phone',
+            hint: '10-digit mobile number',
+            controller: _phone,
+            prefixIcon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 14),
+          V2GlassField(
             label: 'Password',
             hint: 'Enter your password',
             controller: _pass,
@@ -98,20 +109,38 @@ class _V2SignupScreenState extends ConsumerState<V2SignupScreen> {
           const SizedBox(height: 22),
           V2GradientCtaButton(
             label: 'Sign Up',
-            onTap: () {
+            onTap: () async {
               final name = _name.text.trim();
               final email = _email.text.trim();
-              if (name.isEmpty || !email.contains('@')) {
+              final phone = normalizeIndianPhone(_phone.text);
+              if (name.isEmpty || !email.contains('@') || phone.length < 10) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Enter your name and email')),
+                  const SnackBar(content: Text('Enter name, email, and phone')),
                 );
                 return;
               }
-              ref.read(pendingSignupProvider.notifier).state = PendingSignup(
-                name: name,
-                email: email,
-              );
-              context.go(AppRouter.v2Login);
+              if (_pass.text.length < 6 || _pass.text != _confirm.text) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Passwords must match')),
+                );
+                return;
+              }
+              try {
+                await ref.read(authRepositoryProvider).signup(
+                      name: name,
+                      email: email,
+                      phone: phone,
+                      password: _pass.text,
+                    );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('$e')),
+                );
+                return;
+              }
+              if (!context.mounted) return;
+              context.go(AppRouter.v2Home);
             },
           ),
           const SizedBox(height: 16),

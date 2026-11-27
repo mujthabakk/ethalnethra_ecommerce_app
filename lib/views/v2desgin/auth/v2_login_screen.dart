@@ -37,12 +37,25 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
 
   Future<void> _submit() async {
     if (_isEmail) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sign in with your phone number to receive an OTP'),
-        ),
-      );
-      setState(() => _isEmail = false);
+      final email = _emailCtrl.text.trim();
+      if (!email.contains('@') || _passwordCtrl.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter your email and password')),
+        );
+        return;
+      }
+      try {
+        await ref.read(authRepositoryProvider).login(
+              email: email,
+              password: _passwordCtrl.text,
+            );
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        return;
+      }
+      if (!mounted) return;
+      context.go(AppRouter.v2Home);
       return;
     }
     final phone = normalizeIndianPhone(_phoneCtrl.text);
@@ -111,6 +124,29 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
             V2RememberRow(
               value: _remember,
               onChanged: (v) => setState(() => _remember = v),
+              onForgot: () async {
+                final email = _emailCtrl.text.trim();
+                if (!email.contains('@')) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Enter your email first')),
+                  );
+                  return;
+                }
+                try {
+                  final message = await ref
+                      .read(authRepositoryProvider)
+                      .forgotPassword(email);
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(message)),
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('$e')),
+                  );
+                }
+              },
             ),
             const SizedBox(height: 20),
             V2GradientCtaButton(label: 'Login', onTap: _submit),

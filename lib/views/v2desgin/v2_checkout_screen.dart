@@ -10,6 +10,7 @@ import '../../core/models/user/user_address_models.dart';
 import '../../core/providers/cart_providers.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
+import '../cart/payment_webview_screen.dart';
 import 'v2_assets.dart';
 
 /// Figma Check Out — delivery address + payment methods.
@@ -80,19 +81,35 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
       final hasPreorder = cart?.preorder.isNotEmpty ?? false;
       final hasInstant = cart == null || cart.instant.isNotEmpty || !hasPreorder;
       if (method == PaymentMethod.online && widget.total > 0) {
+        CreatePaymentResponse? payment;
         try {
-          await orders.createPaymentOrder(amount: widget.total);
+          payment = await orders.createPaymentOrder(amount: widget.total);
         } on DioException catch (e) {
           if (e.response?.statusCode != 404) rethrow;
+        }
+        final link = payment?.paymentLink.trim() ?? '';
+        if (link.isNotEmpty) {
+          final paid = await Navigator.of(context).push<PlaceOrderResponse?>(
+            MaterialPageRoute(
+              builder: (_) => PaymentWebViewScreen(
+                paymentLink: link,
+                payment: payment,
+              ),
+            ),
+          );
+          if (!mounted) return;
+          if (paid == null) {
+            setState(() => _placing = false);
+            return;
+          }
         }
       }
       PlaceOrderResponse? result;
       if (hasInstant) {
         await orders.checkout(addressId: address.id, type: 'instant');
-        result = await orders.placeOrder(
+        result = await orders.placeInstant(
           addressId: address.id,
-          paymentMethod: method,
-          isInstantCart: true,
+          paymentMethod: method.apiValue,
         );
       }
       if (hasPreorder) {

@@ -21,6 +21,7 @@ class V2NotificationsScreen extends ConsumerWidget {
     return items
         .map(
           (item) => _Notif(
+            id: item.id,
             icon: '',
             fallback: Icons.notifications_none_rounded,
             title: item.title,
@@ -43,7 +44,7 @@ class V2NotificationsScreen extends ConsumerWidget {
         body: SafeArea(
           child: Column(
             children: [
-              _header(context),
+              _header(context, ref),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -79,6 +80,7 @@ class V2NotificationsScreen extends ConsumerWidget {
                         bg: _todayBg,
                         iconBg: _green,
                         iconColor: Colors.white,
+                        onTap: () => _markRead(ref, n.id),
                       ),
                     ),
                     ],
@@ -92,6 +94,7 @@ class V2NotificationsScreen extends ConsumerWidget {
                         bg: _yesterdayBg,
                         iconBg: _iconBg,
                         iconColor: Colors.black,
+                        onTap: () => _markRead(ref, n.id),
                       ),
                     ),
                     ],
@@ -105,7 +108,15 @@ class V2NotificationsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _header(BuildContext context) {
+  Future<void> _markRead(WidgetRef ref, String id) async {
+    if (id.isEmpty) return;
+    try {
+      await ref.read(contentRepositoryProvider).markNotificationRead(id);
+      ref.invalidate(notificationsProvider);
+    } catch (_) {}
+  }
+
+  Widget _header(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
@@ -130,6 +141,16 @@ class V2NotificationsScreen extends ConsumerWidget {
                 size: 16,
                 color: Colors.black,
               ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              await ref.read(contentRepositoryProvider).markAllNotificationsRead();
+              ref.invalidate(notificationsProvider);
+            },
+            child: Text(
+              'Read all',
+              style: GoogleFonts.poppins(fontSize: 12, color: _green),
             ),
           ),
           Expanded(
@@ -163,6 +184,7 @@ class V2NotificationsScreen extends ConsumerWidget {
 
 class _Notif {
   const _Notif({
+    required this.id,
     required this.icon,
     required this.fallback,
     required this.title,
@@ -170,6 +192,7 @@ class _Notif {
     required this.body,
   });
 
+  final String id;
   final String icon;
   final IconData fallback;
   final String title;
@@ -183,16 +206,20 @@ class _NotifCard extends StatelessWidget {
     required this.bg,
     required this.iconBg,
     required this.iconColor,
+    this.onTap,
   });
 
   final _Notif notif;
+  final VoidCallback? onTap;
   final Color bg;
   final Color iconBg;
   final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       decoration: BoxDecoration(
@@ -266,6 +293,7 @@ class _NotifCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

@@ -42,6 +42,12 @@ class FavoritesNotifier
     state = AsyncValue.data(await _repo.fetchFavorites());
   }
 
+  Future<void> moveOneToCart(String productId) async {
+    await _repo.moveOneFavoriteToCart(productId);
+    ref.invalidate(cartNotifierProvider);
+    state = AsyncValue.data(await _repo.fetchFavorites());
+  }
+
   Future<void> moveSelectedToCart(List<String> productIds) async {
     if (productIds.isEmpty) return;
     final ids = productIds.map(int.parse).toList();

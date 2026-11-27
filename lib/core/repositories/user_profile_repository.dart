@@ -45,6 +45,73 @@ class UserProfileRepository {
     return UpdateUserDetailsResponse.fromJson(data);
   }
 
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _dio.post<void>(
+      ApiEndpoints.userChangePassword,
+      data: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchRewardWallet() async {
+    final response =
+        await _dio.get<Map<String, dynamic>>(ApiEndpoints.userRewardWallet);
+    return response.data ?? const {};
+  }
+
+  Future<void> saveFcmToken(String token) async {
+    await _dio.post<void>(
+      ApiEndpoints.userFcmToken,
+      data: {'fcm_token': token},
+    );
+  }
+
+  Future<void> saveLocationPreference({
+    required int zoneId,
+    required int areaId,
+  }) async {
+    await _dio.post<void>(
+      ApiEndpoints.userLocation,
+      data: {'zone_id': zoneId, 'area_id': areaId},
+    );
+  }
+
+  Future<void> saveAddressWithLocation({
+    required String name,
+    required String phone,
+    required String addressLine1,
+    required String city,
+    required String state,
+    required String pincode,
+    required double latitude,
+    required double longitude,
+    String addressLine2 = '',
+    String type = 'home',
+    bool isDefault = true,
+  }) async {
+    await _dio.post<void>(
+      ApiEndpoints.userAddressWithLocation,
+      data: {
+        'name': name,
+        'phone': phone,
+        'address_line1': addressLine1,
+        'address_line2': addressLine2,
+        'city': city,
+        'state': state,
+        'pincode': pincode,
+        'latitude': latitude,
+        'longitude': longitude,
+        'type': type,
+        'is_default': isDefault,
+      },
+    );
+  }
+
   Map<String, dynamic> _addressPayload({
     required String label,
     required int zoneId,

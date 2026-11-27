@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/marketplace_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../real_estate/real_estate_data.dart';
 import '../real_estate/real_estate_widgets.dart';
@@ -9,14 +11,15 @@ import 'spare_parts_data.dart';
 import 'spare_parts_widgets.dart';
 
 /// Figma "Find Your Genuine Parts" home.
-class SparePartsHomeScreen extends StatefulWidget {
+class SparePartsHomeScreen extends ConsumerStatefulWidget {
   const SparePartsHomeScreen({super.key});
 
   @override
-  State<SparePartsHomeScreen> createState() => _SparePartsHomeScreenState();
+  ConsumerState<SparePartsHomeScreen> createState() =>
+      _SparePartsHomeScreenState();
 }
 
-class _SparePartsHomeScreenState extends State<SparePartsHomeScreen> {
+class _SparePartsHomeScreenState extends ConsumerState<SparePartsHomeScreen> {
   String _chip = 'All';
 
   void _open(SparePart p) =>
@@ -24,11 +27,12 @@ class _SparePartsHomeScreenState extends State<SparePartsHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final parts = SparePartsData.byChip(_chip);
-    final featured = parts.firstWhere(
-      (p) => p.chip == 'Engine' && p.model.isNotEmpty,
-      orElse: () => parts.isEmpty ? SparePartsData.engine : parts.first,
-    );
+    final all = ref.watch(sparePartsProvider).value ?? const <SparePart>[];
+    final chips = ref.watch(spareChipsProvider).value ?? const ['All'];
+    final parts = _chip == 'All'
+        ? all
+        : all.where((p) => p.chip == _chip).toList();
+    final featured = parts.isEmpty ? null : parts.first;
 
     return ServiceScaffold(
       body: SafeArea(
@@ -66,10 +70,10 @@ class _SparePartsHomeScreenState extends State<SparePartsHomeScreen> {
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.symmetric(horizontal: 26),
-                  itemCount: SparePartsData.chips.length,
+                  itemCount: chips.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 14),
                   itemBuilder: (_, i) {
-                    final label = SparePartsData.chips[i];
+                    final label = chips[i];
                     return _SmallChip(
                       label: label,
                       selected: label == _chip,
@@ -79,15 +83,16 @@ class _SparePartsHomeScreenState extends State<SparePartsHomeScreen> {
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 24, 26, 0),
-                child: _FeaturedBanner(
-                  part: featured,
-                  onTap: () => _open(featured),
+            if (featured != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 24, 26, 0),
+                  child: _FeaturedBanner(
+                    part: featured,
+                    onTap: () => _open(featured),
+                  ),
                 ),
               ),
-            ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(28, 34, 26, 22),

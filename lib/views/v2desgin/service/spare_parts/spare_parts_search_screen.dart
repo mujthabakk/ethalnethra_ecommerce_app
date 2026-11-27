@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/marketplace_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_widgets.dart';
 import 'spare_parts_data.dart';
 import 'spare_parts_widgets.dart';
 
 /// Figma "Search Parts" — category cards + Recommended for you.
-class SparePartsSearchScreen extends StatefulWidget {
+class SparePartsSearchScreen extends ConsumerStatefulWidget {
   const SparePartsSearchScreen({super.key});
 
   @override
-  State<SparePartsSearchScreen> createState() => _SparePartsSearchScreenState();
+  ConsumerState<SparePartsSearchScreen> createState() =>
+      _SparePartsSearchScreenState();
 }
 
-class _SparePartsSearchScreenState extends State<SparePartsSearchScreen> {
+class _SparePartsSearchScreenState
+    extends ConsumerState<SparePartsSearchScreen> {
   final _controller = TextEditingController();
   String _query = '';
   String? _category;
@@ -28,10 +32,25 @@ class _SparePartsSearchScreenState extends State<SparePartsSearchScreen> {
   void _open(SparePart p) =>
       context.push(AppRouter.sparePartsDetails, extra: p);
 
+  List<PartCategory> get _categories =>
+      ref.watch(spareCategoriesProvider).value ?? const <PartCategory>[];
+
   List<SparePart> get _results {
-    if (_query.trim().isNotEmpty) return SparePartsData.search(_query);
-    if (_category != null) return SparePartsData.byCategory(_category!);
-    return SparePartsData.parts.take(4).toList();
+    final all = ref.watch(sparePartsProvider).value ?? const <SparePart>[];
+    final q = _query.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      return all
+          .where(
+            (p) =>
+                p.name.toLowerCase().contains(q) ||
+                p.category.toLowerCase().contains(q),
+          )
+          .toList();
+    }
+    if (_category != null) {
+      return all.where((p) => p.category == _category).toList();
+    }
+    return all.take(4).toList();
   }
 
   String get _resultsTitle {
@@ -64,7 +83,7 @@ class _SparePartsSearchScreenState extends State<SparePartsSearchScreen> {
                   : null,
               onTap: () => Navigator.pop(sheet, ''),
             ),
-            for (final c in SparePartsData.categories)
+            for (final c in _categories)
               ListTile(
                 title: Text(c.name, style: servicePoppins()),
                 trailing: _category == c.name
@@ -112,7 +131,7 @@ class _SparePartsSearchScreenState extends State<SparePartsSearchScreen> {
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (_, i) {
-                        final c = SparePartsData.categories[i];
+                        final c = _categories[i];
                         return _CategoryCard(
                           category: c,
                           selected: _category == c.name,
@@ -121,7 +140,7 @@ class _SparePartsSearchScreenState extends State<SparePartsSearchScreen> {
                           ),
                         );
                       },
-                      childCount: SparePartsData.categories.length,
+                      childCount: _categories.length,
                     ),
                   ),
                 ),

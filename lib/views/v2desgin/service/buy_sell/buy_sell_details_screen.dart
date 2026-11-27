@@ -2,11 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../service_widgets.dart';
 import 'buy_sell_data.dart';
 import 'buy_sell_widgets.dart';
+import '../service_enquiry_screen.dart';
 
 /// Figma Buy & Sell item details.
 class BuySellDetailsScreen extends StatefulWidget {
@@ -24,15 +24,16 @@ class _BuySellDetailsScreenState extends State<BuySellDetailsScreen> {
 
   BuySellListing get _l => widget.listing;
 
-  Future<void> _call() async {
-    final uri = Uri(scheme: 'tel', path: _l.phone);
-    final ok = await canLaunchUrl(uri) && await launchUrl(uri);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Call ${_l.phone}')));
-    }
-  }
+  /// Get in touch → Service Enquiry form (Buy & Sell pre-selected).
+  void _call() => openServiceEnquiry(
+        context,
+        ServiceEnquiryArgs(
+          service: 'Buy & Sell',
+          referenceType: 'buy_sell_listing',
+          referenceId: _l.id,
+          title: _l.fullTitle,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {

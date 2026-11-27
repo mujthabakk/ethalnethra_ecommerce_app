@@ -89,6 +89,40 @@ class OrdersRepository {
     return PlaceOrderResponse.fromJson(data);
   }
 
+  Future<PlaceOrderResponse> placeInstant({
+    required int addressId,
+    required String paymentMethod,
+    bool useRewardCoins = false,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      ApiEndpoints.ordersPlaceInstant,
+      data: {
+        'address_id': addressId,
+        'payment_method': paymentMethod,
+        'use_reward_coins': useRewardCoins,
+      },
+    );
+    final data = response.data;
+    if (data == null) throw Exception('Empty place order response');
+    return PlaceOrderResponse.fromJson(data);
+  }
+
+  Future<Map<String, dynamic>> verifyPayment({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      ApiEndpoints.ordersVerifyPayment,
+      data: {
+        'razorpay_order_id': razorpayOrderId,
+        'razorpay_payment_id': razorpayPaymentId,
+        'razorpay_signature': razorpaySignature,
+      },
+    );
+    return response.data ?? const {};
+  }
+
   Future<OrderDetailResponse> fetchOrderDetail(String orderId) async {
     final response = await _dio.get<Map<String, dynamic>>(
       ApiEndpoints.orderById(orderId),

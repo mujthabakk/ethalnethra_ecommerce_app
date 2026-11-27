@@ -100,7 +100,7 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
                       try {
                         await ref
                             .read(favoritesNotifierProvider.notifier)
-                            .moveSelectedToCart([items[i].id]);
+                            .moveOneToCart(items[i].id);
                         if (context.mounted) context.push(AppRouter.v2Cart);
                       } catch (e) {
                         if (!context.mounted) return;

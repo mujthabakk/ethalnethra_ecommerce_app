@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routes/app_router.dart';
+import '../../../../core/providers/marketplace_providers.dart';
+import '../../../../core/widgets/app_network_image.dart';
 import '../service_widgets.dart';
 import 'buy_sell_data.dart';
 
@@ -66,11 +68,17 @@ class BuySellHeart extends ConsumerWidget {
     final liked = ref.watch(buySellFavoritesProvider).contains(id);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {
+      onTap: () async {
         final n = ref.read(buySellFavoritesProvider.notifier);
         final next = {...n.state};
         liked ? next.remove(id) : next.add(id);
         n.state = next;
+        try {
+          await ref.read(marketplaceRepositoryProvider).toggleListingFavorite(
+                id,
+                add: !liked,
+              );
+        } catch (_) {}
       },
       child: ClipOval(
         child: BackdropFilter(
@@ -117,15 +125,17 @@ class BuySellCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              l.image,
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.medium,
-              errorBuilder: (_, __, ___) => const ColoredBox(
-                color: Color(0xFFB9CDE0),
-                child: Icon(Icons.image_outlined, color: Colors.white),
-              ),
-            ),
+            l.image.startsWith('http')
+                ? AppImage(path: l.image, fit: BoxFit.cover)
+                : Image.asset(
+                    l.image,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, __, ___) => const ColoredBox(
+                      color: Color(0xFFB9CDE0),
+                      child: Icon(Icons.image_outlined, color: Colors.white),
+                    ),
+                  ),
             if (showFeatured && l.featured)
               Positioned(
                 left: 12,

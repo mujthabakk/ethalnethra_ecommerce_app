@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,6 +10,8 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
+import '../../core/providers/auth_providers.dart';
+import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
 
 /// Figma: Choose delivery location — exact layout + light map style.
@@ -670,7 +673,27 @@ class _SelectDeliveryLocationScreenState
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        final container = ProviderScope.containerOf(context);
+                        final token = container.read(authStorageProvider).token;
+                        final user = container.read(authStorageProvider).user;
+                        if (token != null && token.isNotEmpty) {
+                          try {
+                            await container
+                                .read(userProfileRepositoryProvider)
+                                .saveAddressWithLocation(
+                                  name: user?.name ?? 'Home',
+                                  phone: user?.phone ?? '',
+                                  addressLine1: _titleLine,
+                                  city: 'Thrissur',
+                                  state: 'Kerala',
+                                  pincode: '680001',
+                                  latitude: _selectedPosition.latitude,
+                                  longitude: _selectedPosition.longitude,
+                                );
+                          } catch (_) {}
+                        }
+                        if (!mounted) return;
                         if (context.canPop()) {
                           context.pop({
                             'lat': _selectedPosition.latitude,

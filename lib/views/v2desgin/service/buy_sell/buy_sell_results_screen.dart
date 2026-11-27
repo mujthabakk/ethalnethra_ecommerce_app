@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/marketplace_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_widgets.dart';
 import 'buy_sell_data.dart';
@@ -46,7 +47,10 @@ class _BuySellResultsScreenState extends ConsumerState<BuySellResultsScreen> {
   Widget build(BuildContext context) {
     final filter = ref.watch(buySellFilterProvider);
     final location = ref.watch(buySellLocationProvider) ?? 'Thrissur, Kerala';
+    final listings =
+        ref.watch(buySellListingsProvider).value ?? const <BuySellListing>[];
     final results = BuySellData.search(
+      source: listings,
       query: _query,
       category: _query.isEmpty ? widget.category : null,
       filter: filter,

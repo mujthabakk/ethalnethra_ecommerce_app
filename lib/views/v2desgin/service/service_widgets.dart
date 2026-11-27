@@ -274,7 +274,7 @@ class ServiceLocationHeader extends ConsumerWidget {
             ),
           ),
           GestureDetector(
-            onTap: () => context.push(AppRouter.v2Profile),
+            onTap: () => context.push(AppRouter.serviceProfile),
             child: Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,

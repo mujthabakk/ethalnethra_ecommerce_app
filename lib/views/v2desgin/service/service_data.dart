@@ -9,9 +9,13 @@ class ServiceCategory {
     this.image,
     this.fallbackIcon = Icons.miscellaneous_services_rounded,
     this.providerTags = const [],
+    this.route = 'providers',
+    this.code = '',
   });
 
   final String name;
+  final String route;
+  final String code;
 
   /// Asset path; `null` renders a gradient + icon placeholder.
   final String? image;
@@ -42,8 +46,9 @@ class RecommendedService {
 
 /// A bookable job type with its price (e.g. "Tap Leaking — ₹250").
 class ServiceIssue {
-  const ServiceIssue(this.title, this.price, {this.minutes = 30});
+  const ServiceIssue(this.title, this.price, {this.minutes = 30, this.id = ''});
 
+  final String id;
   final String title;
   final int price;
   final int minutes;
@@ -52,6 +57,7 @@ class ServiceIssue {
 /// Service provider shown on the providers list / schedule page.
 class ServiceProvider {
   const ServiceProvider({
+    this.id = '',
     required this.name,
     required this.tag,
     required this.title,
@@ -64,6 +70,7 @@ class ServiceProvider {
     this.distanceKm = '1.4',
   });
 
+  final String id;
   final String name;
   final String tag;
   final String title;

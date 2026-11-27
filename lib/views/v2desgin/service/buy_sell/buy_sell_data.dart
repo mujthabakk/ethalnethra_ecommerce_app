@@ -248,10 +248,12 @@ abstract final class BuySellData {
   }
 
   static List<BuySellListing> search({
+    List<BuySellListing>? source,
     String query = '',
     String? category,
     BuySellFilter filter = const BuySellFilter(),
   }) {
+    final listings = source ?? BuySellData.listings;
     final words = query
         .toLowerCase()
         .replaceAll('iphone', 'i phone')

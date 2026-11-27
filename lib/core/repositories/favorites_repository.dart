@@ -49,6 +49,15 @@ class FavoritesRepository {
     }
   }
 
+  /// Moves one bookmarked product into the cart.
+  Future<void> moveOneFavoriteToCart(String productId) async {
+    try {
+      await _dio.post<void>(ApiEndpoints.favoriteMoveOne(productId));
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   /// Moves only the given products from favorites to cart.
   Future<void> moveFavoritesToCart(List<int> productIds) async {
     try {

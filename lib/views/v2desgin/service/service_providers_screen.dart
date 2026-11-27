@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/marketplace_providers.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/widgets/app_network_image.dart';
 import 'service_assets.dart';
 import 'service_data.dart';
 import 'service_widgets.dart';
+import 'service_enquiry_screen.dart';
 
 /// Figma "Services" — list of providers with Message / Book Now.
-class ServiceProvidersScreen extends StatelessWidget {
+class ServiceProvidersScreen extends ConsumerWidget {
   const ServiceProvidersScreen({super.key, this.category = 'Services'});
 
   final String category;
 
   @override
-  Widget build(BuildContext context) {
-    final providers = ServiceData.providersFor(category);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(serviceProvidersProvider(category));
+    final providers = async.value ?? const <ServiceProvider>[];
     return ServiceScaffold(
       body: SafeArea(
         bottom: false,
@@ -22,7 +27,16 @@ class ServiceProvidersScreen extends StatelessWidget {
           children: [
             ServicePageHeader(title: category.isEmpty ? 'Services' : category),
             Expanded(
-              child: ListView.separated(
+              child: async.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : providers.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No providers yet',
+                            style: servicePoppins(color: ServiceColors.textSecondary),
+                          ),
+                        )
+                      : ListView.separated(
                 physics: const BouncingScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(
                   16,
@@ -34,9 +48,15 @@ class ServiceProvidersScreen extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 16),
                 itemBuilder: (context, i) => ProviderCard(
                   provider: providers[i],
-                  onBook: () => context.push(
-                    AppRouter.serviceSchedule,
-                    extra: providers[i],
+                  onBook: () => openServiceEnquiry(
+                    context,
+                    ServiceEnquiryArgs(
+                      service: category == 'Services' ? '' : category,
+                      providerId: providers[i].id,
+                      referenceType: 'provider',
+                      referenceId: providers[i].id,
+                      title: providers[i].name,
+                    ),
                   ),
                 ),
               ),
@@ -65,12 +85,16 @@ class ProviderCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Image.asset(
-                provider.avatar,
-                width: 80,
-                height: 80,
-                errorBuilder: (_, __, ___) =>
-                    const CircleAvatar(radius: 40, child: Icon(Icons.person)),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(40),
+                child: provider.avatar.isEmpty
+                    ? const CircleAvatar(radius: 40, child: Icon(Icons.person))
+                    : AppImage(
+                        path: provider.avatar,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                      ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -138,13 +162,10 @@ class ProviderCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _OutlineAction(
-                  onTap: () => ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(
-                        content: Text('Chat with ${provider.name} coming soon'),
-                      ),
-                    ),
+                  onTap: () => context.push(
+                    AppRouter.serviceChat,
+                    extra: provider,
+                  ),
                 ),
               ),
               const SizedBox(width: 28),

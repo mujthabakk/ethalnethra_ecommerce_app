@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/marketplace_providers.dart';
+import '../../../../core/widgets/app_network_image.dart';
 import '../service_widgets.dart';
 import 'real_estate_data.dart';
 
@@ -134,11 +136,17 @@ class RealEstateHeart extends ConsumerWidget {
     final liked = ref.watch(realEstateFavoritesProvider).contains(propertyId);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {
+      onTap: () async {
         final notifier = ref.read(realEstateFavoritesProvider.notifier);
         final next = {...notifier.state};
         liked ? next.remove(propertyId) : next.add(propertyId);
         notifier.state = next;
+        try {
+          await ref.read(marketplaceRepositoryProvider).togglePropertyFavorite(
+                propertyId,
+                add: !liked,
+              );
+        } catch (_) {}
       },
       child: ClipOval(
         child: BackdropFilter(
@@ -231,6 +239,9 @@ class _SpecChip extends StatelessWidget {
 }
 
 Widget realEstateImage(String path, {BoxFit fit = BoxFit.cover}) {
+  if (path.startsWith('http')) {
+    return AppImage(path: path, fit: fit);
+  }
   return Image.asset(
     path,
     fit: fit,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/marketplace_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_widgets.dart';
 import 'buy_sell_data.dart';
@@ -16,6 +17,7 @@ class BuySellHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
+  int _recommendCount = 1;
   static const _gap = 12.0;
   static const _side = 26.0;
   ScrollController? _scroll;
@@ -33,10 +35,8 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
   }
 
   void _onScroll() {
-    final i = ((_scroll!.offset) / (_cardW + _gap)).round().clamp(
-          0,
-          BuySellData.recommended.length - 1,
-        );
+    final max = _recommendCount <= 1 ? 0 : _recommendCount - 1;
+    final i = ((_scroll!.offset) / (_cardW + _gap)).round().clamp(0, max);
     if (i != _page) setState(() => _page = i);
   }
 
@@ -58,7 +58,13 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final recent = BuySellData.recentlyViewed;
+    final listings =
+        ref.watch(buySellListingsProvider).value ?? const <BuySellListing>[];
+    final recommended =
+        listings.where((item) => item.featured).toList();
+    final shown = recommended.isEmpty ? listings : recommended;
+    _recommendCount = shown.length;
+    final recent = listings;
     final bottom = MediaQuery.paddingOf(context).bottom;
 
     return ServiceScaffold(
@@ -97,7 +103,7 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
                 ),
               ),
             ),
-            SliverToBoxAdapter(child: _buildCarousel()),
+            SliverToBoxAdapter(child: _buildCarousel(shown)),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(26, 28, 26, 18),
@@ -107,7 +113,12 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
                 ),
               ),
             ),
-            SliverToBoxAdapter(child: _buildCategories()),
+            SliverToBoxAdapter(
+              child: _buildCategories(
+                ref.watch(buySellCategoriesProvider).value ??
+                    const <BuySellCategory>[],
+              ),
+            ),
             SliverToBoxAdapter(child: _buildPromo()),
             SliverToBoxAdapter(
               child: Padding(
@@ -241,8 +252,7 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
     );
   }
 
-  Widget _buildCarousel() {
-    final items = BuySellData.recommended;
+  Widget _buildCarousel(List<BuySellListing> items) {
     return Column(
       children: [
         SizedBox(
@@ -285,8 +295,7 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
     );
   }
 
-  Widget _buildCategories() {
-    const cats = BuySellData.categories;
+  Widget _buildCategories(List<BuySellCategory> cats) {
     return SizedBox(
       height: 92,
       child: ListView.separated(

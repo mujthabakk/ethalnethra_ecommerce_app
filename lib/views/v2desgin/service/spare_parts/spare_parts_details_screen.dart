@@ -1,11 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../service_widgets.dart';
 import 'spare_parts_data.dart';
 import 'spare_parts_widgets.dart';
+import '../service_enquiry_screen.dart';
 
 /// Figma spare part "Details" — photo carousel, description, spec gauges.
 class SparePartsDetailsScreen extends StatefulWidget {
@@ -30,15 +30,16 @@ class _SparePartsDetailsScreenState extends State<SparePartsDetailsScreen> {
     super.dispose();
   }
 
-  Future<void> _call() async {
-    final uri = Uri(scheme: 'tel', path: _p.phone);
-    final ok = await canLaunchUrl(uri) && await launchUrl(uri);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Call ${_p.phone}')));
-    }
-  }
+  /// Get in touch → Service Enquiry form (Spare Parts pre-selected).
+  void _call() => openServiceEnquiry(
+        context,
+        ServiceEnquiryArgs(
+          service: 'Spare Parts',
+          referenceType: 'spare_part',
+          referenceId: _p.id,
+          title: _p.name,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {

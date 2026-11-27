@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/models/orders/orders_models.dart';
+import '../../core/providers/location_user_providers.dart';
 
 /// In-app Razorpay payment link browser.
 ///
@@ -172,7 +174,26 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
     if (!_isSuccessUrl(url)) return;
 
     _completed = true;
-    Navigator.of(context).pop(_successResult());
+    _verifyFromUrl(url).whenComplete(() {
+      if (mounted) Navigator.of(context).pop(_successResult());
+    });
+  }
+
+  Future<void> _verifyFromUrl(String url) async {
+    final params = Uri.tryParse(url)?.queryParameters ?? const {};
+    final orderId = params['razorpay_order_id'] ?? '';
+    final paymentId = params['razorpay_payment_id'] ?? '';
+    final signature = params['razorpay_signature'] ?? '';
+    if (orderId.isEmpty || paymentId.isEmpty || signature.isEmpty) return;
+    try {
+      await ProviderScope.containerOf(context)
+          .read(ordersRepositoryProvider)
+          .verifyPayment(
+            razorpayOrderId: orderId,
+            razorpayPaymentId: paymentId,
+            razorpaySignature: signature,
+          );
+    } catch (_) {}
   }
 
   Future<void> _onClose() async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/marketplace_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_widgets.dart';
 import 'real_estate_data.dart';
@@ -50,9 +51,20 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final featured = _apply(RealEstateData.featured);
-    final nearby = _apply(RealEstateData.nearby, nearby: _nearbyFilter);
+    final all = ref.watch(propertiesProvider).value ?? const <Property>[];
+    final featured = _apply(all.where((p) => p.popular).toList());
+    final nearby = _apply(
+      all.where((p) => !p.popular).toList(),
+      nearby: _nearbyFilter,
+    );
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final filters = ref.watch(realEstateFiltersProvider).value;
+    final typeLabels = (filters != null && filters.types.isNotEmpty)
+        ? filters.types
+        : RealEstateData.propertyTypes;
+    final listingLabels = (filters != null && filters.listings.isNotEmpty)
+        ? filters.listings
+        : RealEstateData.nearbyFilters;
 
     return ServiceScaffold(
       body: SafeArea(
@@ -73,7 +85,7 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 34),
                   child: RealEstateChipRow(
-                    labels: RealEstateData.propertyTypes,
+                    labels: typeLabels,
                     isSelected: (l) => l == _type,
                     onTap: (l) =>
                         setState(() => _type = _type == l ? null : l),
@@ -104,7 +116,7 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
               ),
               SliverToBoxAdapter(
                 child: RealEstateChipRow(
-                  labels: RealEstateData.nearbyFilters,
+                  labels: listingLabels,
                   isSelected: (l) => l == _nearbyFilter,
                   onTap: (l) => setState(() => _nearbyFilter = l),
                 ),
@@ -240,6 +252,13 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
   }
 
   Future<void> _showFilterSheet() async {
+    final filters = ref.read(realEstateFiltersProvider).value;
+    final typeLabels = (filters != null && filters.types.isNotEmpty)
+        ? filters.types
+        : RealEstateData.propertyTypes;
+    final listingLabels = (filters != null && filters.listings.isNotEmpty)
+        ? filters.listings
+        : RealEstateData.nearbyFilters;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
@@ -290,9 +309,9 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  group('Property type', RealEstateData.propertyTypes,
+                  group('Property type', typeLabels,
                       (l) => l == _type, (l) => _type = _type == l ? null : l),
-                  group('Listing', RealEstateData.nearbyFilters,
+                  group('Listing', listingLabels,
                       (l) => l == _nearbyFilter, (l) => _nearbyFilter = l),
                   SizedBox(
                     width: double.infinity,

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/models/user/user_details_models.dart';
+import '../../core/providers/auth_providers.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
 import 'v2_assets.dart';
@@ -41,7 +42,7 @@ class V2ProfileScreen extends ConsumerWidget {
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottomPad),
                   physics: const BouncingScrollPhysics(),
                   children: [
-                    _buildUserRow(context, name, contact),
+                    _buildUserRow(context, ref, name, contact),
                     const SizedBox(height: 16),
                     _buildReferBanner(),
                     const SizedBox(height: 20),
@@ -60,6 +61,7 @@ class V2ProfileScreen extends ConsumerWidget {
                         fallback: Icons.card_giftcard_outlined,
                         title: 'Your rewards',
                         subtitle: 'see your earned rewards',
+                        onTap: () => context.push(AppRouter.v2Rewards),
                       ),
                       _MenuItem(
                         icon: V2Assets.profileWishlist,
@@ -73,6 +75,7 @@ class V2ProfileScreen extends ConsumerWidget {
                         fallback: Icons.shopping_cart_outlined,
                         title: 'Your Orders',
                         subtitle: 'Quickly access your saved groceries',
+                        onTap: () => context.push(AppRouter.v2OrderTracking),
                       ),
                       _MenuItem(
                         icon: V2Assets.profileAddress,
@@ -98,12 +101,14 @@ class V2ProfileScreen extends ConsumerWidget {
                         fallback: Icons.help_outline,
                         title: 'Help & Support',
                         subtitle: 'Get help and find answers',
+                        onTap: () => context.push(AppRouter.v2Help),
                       ),
                       _MenuItem(
                         icon: V2Assets.profileAbout,
                         fallback: Icons.info_outline,
                         title: 'About the app',
                         subtitle: 'Quickly access your saved groceries',
+                        onTap: () => context.push(AppRouter.v2About),
                       ),
                       _MenuItem(
                         icon: null,
@@ -116,7 +121,10 @@ class V2ProfileScreen extends ConsumerWidget {
                         fallback: Icons.logout_rounded,
                         title: 'Log Out',
                         subtitle: null,
-                        onTap: () => context.go(AppRouter.v2Login),
+                        onTap: () async {
+                          await ref.read(authRepositoryProvider).logout();
+                          if (context.mounted) context.go(AppRouter.v2Login);
+                        },
                       ),
                     ]),
                   ],
@@ -173,7 +181,7 @@ class V2ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildUserRow(BuildContext context, String name, String contact) {
+  Widget _buildUserRow(BuildContext context, WidgetRef ref, String name, String contact) {
     return Row(
       children: [
         Stack(
@@ -236,7 +244,43 @@ class V2ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               GestureDetector(
-                onTap: () {},
+                onTap: () async {
+                  final user = ref.read(userDetailsProvider).valueOrNull;
+                  final nameCtrl = TextEditingController(
+                    text: user?.displayName ?? name,
+                  );
+                  final saved = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('Edit Profile'),
+                      content: TextField(
+                        controller: nameCtrl,
+                        decoration: const InputDecoration(labelText: 'Name'),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, true),
+                          child: const Text('Save'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (saved != true || user == null) {
+                    nameCtrl.dispose();
+                    return;
+                  }
+                  await ref.read(userProfileRepositoryProvider).updateUserDetails(
+                        name: nameCtrl.text.trim(),
+                        email: user.email ?? '',
+                        phone: user.phone ?? '',
+                      );
+                  nameCtrl.dispose();
+                  ref.invalidate(userDetailsProvider);
+                },
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
