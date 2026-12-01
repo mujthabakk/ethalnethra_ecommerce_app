@@ -5,6 +5,8 @@ import '../../core/constants/app_colors.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/primary_button.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 /// Login Screen - Email and password login
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,22 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _onLogin() {
     // Handle login
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text(
-          'Logging in...',
-          style: TextStyle(
-            fontFamily: 'Gilroy',
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
+    showAppToast(context, 'Logging in...');
 
     // Redirect to home/main-nav
     context.go('/main-nav');

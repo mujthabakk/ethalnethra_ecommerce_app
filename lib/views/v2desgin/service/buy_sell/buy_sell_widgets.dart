@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/auth_providers.dart';
+import '../../../../core/providers/location_user_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../../../../core/providers/marketplace_providers.dart';
 import '../../../../core/widgets/app_network_image.dart';
@@ -35,6 +37,20 @@ Future<void> pickBuySellLocation(BuildContext context, WidgetRef ref) async {
     if (label.isNotEmpty) {
       ref.read(buySellLocationProvider.notifier).state = label;
     }
+    // Save on the server too (POST /api/user/location) when logged in.
+    final lat = result['lat'];
+    final lng = result['lng'];
+    final token = ref.read(authStorageProvider).token;
+    if (lat is num && lng is num && token != null && token.isNotEmpty) {
+      ref
+          .read(userProfileRepositoryProvider)
+          .saveMapLocation(
+            latitude: lat.toDouble(),
+            longitude: lng.toDouble(),
+            locationName: label,
+          )
+          .catchError((_) {});
+    }
   }
 }
 
@@ -65,6 +81,13 @@ class BuySellHeart extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Merge saved hearts from the server once they load.
+    ref.listen(listingFavoriteIdsProvider, (_, next) {
+      final ids = next.valueOrNull;
+      if (ids == null || ids.isEmpty) return;
+      final n = ref.read(buySellFavoritesProvider.notifier);
+      if (!n.state.containsAll(ids)) n.state = {...n.state, ...ids};
+    });
     final liked = ref.watch(buySellFavoritesProvider).contains(id);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -74,10 +97,9 @@ class BuySellHeart extends ConsumerWidget {
         liked ? next.remove(id) : next.add(id);
         n.state = next;
         try {
-          await ref.read(marketplaceRepositoryProvider).toggleListingFavorite(
-                id,
-                add: !liked,
-              );
+          await ref
+              .read(marketplaceRepositoryProvider)
+              .toggleListingFavorite(id, add: !liked);
         } catch (_) {}
       },
       child: ClipOval(
@@ -141,8 +163,10 @@ class BuySellCard extends StatelessWidget {
                 left: 12,
                 top: 14,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: BuySellColors.featured,
                     borderRadius: BorderRadius.circular(14),
@@ -351,7 +375,10 @@ Future<bool> showBuySellFilterSheet(BuildContext context, WidgetRef ref) async {
                     Expanded(
                       child: Text(
                         'Filters',
-                        style: servicePoppins(size: 17, weight: FontWeight.w500),
+                        style: servicePoppins(
+                          size: 17,
+                          weight: FontWeight.w500,
+                        ),
                       ),
                     ),
                     GestureDetector(
@@ -376,12 +403,21 @@ Future<bool> showBuySellFilterSheet(BuildContext context, WidgetRef ref) async {
                   spacing: 12,
                   runSpacing: 10,
                   children: [
-                    option('All', condition == BuySellCondition.all,
-                        () => condition = BuySellCondition.all),
-                    option('New', condition == BuySellCondition.newOnly,
-                        () => condition = BuySellCondition.newOnly),
-                    option('Used', condition == BuySellCondition.usedOnly,
-                        () => condition = BuySellCondition.usedOnly),
+                    option(
+                      'All',
+                      condition == BuySellCondition.all,
+                      () => condition = BuySellCondition.all,
+                    ),
+                    option(
+                      'New',
+                      condition == BuySellCondition.newOnly,
+                      () => condition = BuySellCondition.newOnly,
+                    ),
+                    option(
+                      'Used',
+                      condition == BuySellCondition.usedOnly,
+                      () => condition = BuySellCondition.usedOnly,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -391,12 +427,21 @@ Future<bool> showBuySellFilterSheet(BuildContext context, WidgetRef ref) async {
                   spacing: 12,
                   runSpacing: 10,
                   children: [
-                    option('Relevance', sort == BuySellSort.relevance,
-                        () => sort = BuySellSort.relevance),
-                    option('Price: Low to High', sort == BuySellSort.priceLow,
-                        () => sort = BuySellSort.priceLow),
-                    option('Price: High to Low', sort == BuySellSort.priceHigh,
-                        () => sort = BuySellSort.priceHigh),
+                    option(
+                      'Relevance',
+                      sort == BuySellSort.relevance,
+                      () => sort = BuySellSort.relevance,
+                    ),
+                    option(
+                      'Price: Low to High',
+                      sort == BuySellSort.priceLow,
+                      () => sort = BuySellSort.priceLow,
+                    ),
+                    option(
+                      'Price: High to Low',
+                      sort == BuySellSort.priceHigh,
+                      () => sort = BuySellSort.priceHigh,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -426,8 +471,10 @@ Future<bool> showBuySellFilterSheet(BuildContext context, WidgetRef ref) async {
   );
 
   if (applied == true) {
-    ref.read(buySellFilterProvider.notifier).state =
-        BuySellFilter(condition: condition, sort: sort);
+    ref.read(buySellFilterProvider.notifier).state = BuySellFilter(
+      condition: condition,
+      sort: sort,
+    );
     return true;
   }
   return false;
@@ -503,7 +550,10 @@ class BuySellContactButton extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFFEFF6FC),
                     shape: BoxShape.circle,
-                    border: Border.all(color: ServiceColors.primary, width: 1.5),
+                    border: Border.all(
+                      color: ServiceColors.primary,
+                      width: 1.5,
+                    ),
                   ),
                   child: const Icon(Icons.call, size: 18, color: Colors.black),
                 ),

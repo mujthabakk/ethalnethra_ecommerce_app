@@ -100,10 +100,10 @@ class _KistcherCurvedCategoriesState extends State<KistcherCurvedCategories>
       ),
       curve: Curves.easeOutCubic,
     );
-    if (i != _selected) {
-      _selected = i;
-      widget.onSelected?.call(i);
-    }
+    // Report every selection, including a tap on the centred item, so the
+    // parent can apply the first category too.
+    _selected = i;
+    widget.onSelected?.call(i);
   }
 
   @override

@@ -91,8 +91,9 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
           final categories = data.categories;
           final brands = data.brands;
           final categorySel = _effectiveChoice(_pickedCategory, categories);
-          final brandSel =
-              brands.isEmpty ? null : _effectiveChoice(_pickedBrand, brands);
+          final brandSel = brands.isEmpty
+              ? null
+              : _effectiveChoice(_pickedBrand, brands);
 
           return Column(
             children: [
@@ -163,8 +164,9 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
                 child: SafeArea(
                   top: false,
                   child: ElevatedButton(
-                    onPressed:
-                        categories.isEmpty ? null : () => _applyAndPop(data),
+                    onPressed: categories.isEmpty
+                        ? null
+                        : () => _applyAndPop(data),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       disabledBackgroundColor: const Color(0xFFE2E2E2),

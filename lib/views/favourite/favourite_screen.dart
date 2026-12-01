@@ -37,10 +37,7 @@ class _FavouriteScreenState extends ConsumerState<FavouriteScreen> {
       await ref.read(favoritesNotifierProvider.notifier).addAllToCart();
       if (!mounted) return;
       setState(() => _selectedIds.clear());
-      await showAddedToCartPopup(
-        context,
-        productName: 'All favorites',
-      );
+      await showAddedToCartPopup(context, productName: 'All favorites');
     } catch (e) {
       if (mounted) {
         await showCartOrAuthError(context, e);
@@ -60,10 +57,7 @@ class _FavouriteScreenState extends ConsumerState<FavouriteScreen> {
           .moveSelectedToCart(_selectedIds.toList());
       if (!mounted) return;
       setState(() => _selectedIds.clear());
-      await showAddedToCartPopup(
-        context,
-        productName: 'Selected items',
-      );
+      await showAddedToCartPopup(context, productName: 'Selected items');
     } catch (e) {
       if (mounted) {
         await showCartOrAuthError(context, e);
@@ -116,8 +110,7 @@ class _FavouriteScreenState extends ConsumerState<FavouriteScreen> {
                 Text('$e', textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: () =>
-                      ref.invalidate(favoritesNotifierProvider),
+                  onPressed: () => ref.invalidate(favoritesNotifierProvider),
                   child: const Text('Retry'),
                 ),
               ],
@@ -246,8 +239,9 @@ class _FavouriteScreenState extends ConsumerState<FavouriteScreen> {
                               onPressed: busy ? null : _addAllToCart,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
-                                disabledBackgroundColor:
-                                    const Color(0xFFE2E2E2),
+                                disabledBackgroundColor: const Color(
+                                  0xFFE2E2E2,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(19),
                                 ),

@@ -12,6 +12,8 @@ import '../home/widgets/search_bar_widget.dart';
 import 'widgets/cart_item_widget.dart';
 import 'widgets/checkout_bottom_sheet.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 class CartScreen extends ConsumerStatefulWidget {
   const CartScreen({super.key});
 
@@ -40,13 +42,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       await action();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$e'),
-          backgroundColor: Colors.red.shade600,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppToast(context, '$e', type: ToastType.error);
     }
   }
 
@@ -92,8 +88,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 Text('$e', textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: () =>
-                      ref.invalidate(cartNotifierProvider),
+                  onPressed: () => ref.invalidate(cartNotifierProvider),
                   child: const Text('Retry'),
                 ),
               ],
@@ -101,8 +96,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           ),
         ),
         data: (cart) {
-          final cartItems =
-              _isInstantCart ? cart.instant : cart.preorder;
+          final cartItems = _isInstantCart ? cart.instant : cart.preorder;
           final total = _tabTotal(cartItems);
           final acceptedLines = _acceptedLines(cartItems);
           final canCheckout = _canCheckout(cartItems, total);
@@ -160,49 +154,50 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         ),
                       )
                     else
-                    ListView.builder(
-                      itemCount: cartItems.length,
-                      padding: const EdgeInsets.only(
-                        left: 20,
-                        right: 20,
-                        top: 10,
-                        bottom: 100,
-                      ),
-                      itemBuilder: (context, index) {
-                        final item = cartItems[index];
-                        final weighted =
-                            item.isCustomOrder || item.isGramWise;
-                        return CartItemWidget(
-                          line: item,
-                          onIncrement: () => _runCartAction(() {
-                            final newQty = weighted
-                                ? CustomOrderQuantity.increment(
-                                    item.quantity,
-                                    isGramWise: item.isGramWise,
-                                  )
-                                : item.quantity.round() + 1;
-                            return notifier.setLineQuantity(item.id, newQty);
-                          }),
-                          onDecrement: () => _runCartAction(() {
-                            if (weighted) {
-                              final next = CustomOrderQuantity.decrement(
-                                item.quantity,
-                                isGramWise: item.isGramWise,
-                              );
-                              return next == null
+                      ListView.builder(
+                        itemCount: cartItems.length,
+                        padding: const EdgeInsets.only(
+                          left: 20,
+                          right: 20,
+                          top: 10,
+                          bottom: 100,
+                        ),
+                        itemBuilder: (context, index) {
+                          final item = cartItems[index];
+                          final weighted =
+                              item.isCustomOrder || item.isGramWise;
+                          return CartItemWidget(
+                            line: item,
+                            onIncrement: () => _runCartAction(() {
+                              final newQty = weighted
+                                  ? CustomOrderQuantity.increment(
+                                      item.quantity,
+                                      isGramWise: item.isGramWise,
+                                    )
+                                  : item.quantity.round() + 1;
+                              return notifier.setLineQuantity(item.id, newQty);
+                            }),
+                            onDecrement: () => _runCartAction(() {
+                              if (weighted) {
+                                final next = CustomOrderQuantity.decrement(
+                                  item.quantity,
+                                  isGramWise: item.isGramWise,
+                                );
+                                return next == null
+                                    ? notifier.removeLine(item.id)
+                                    : notifier.setLineQuantity(item.id, next);
+                              }
+                              final qty = item.quantity.round();
+                              return qty <= 1
                                   ? notifier.removeLine(item.id)
-                                  : notifier.setLineQuantity(item.id, next);
-                            }
-                            final qty = item.quantity.round();
-                            return qty <= 1
-                                ? notifier.removeLine(item.id)
-                                : notifier.setLineQuantity(item.id, qty - 1);
-                          }),
-                          onRemove: () =>
-                              _runCartAction(() => notifier.removeLine(item.id)),
-                        );
-                      },
-                    ),
+                                  : notifier.setLineQuantity(item.id, qty - 1);
+                            }),
+                            onRemove: () => _runCartAction(
+                              () => notifier.removeLine(item.id),
+                            ),
+                          );
+                        },
+                      ),
                     Positioned(
                       bottom: 25,
                       left: 20,
@@ -224,64 +219,64 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                               ),
                             ),
                           ElevatedButton(
-                        onPressed: !canCheckout
-                            ? null
-                            : () async {
-                                await refreshCheckoutSheetData(ref);
-                                if (!context.mounted) return;
-                                showModalBottomSheet(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  backgroundColor: Colors.transparent,
-                                  builder: (context) {
-                                    return CheckoutBottomSheet(
-                                      totalPrice: total,
-                                      isInstantCart: _isInstantCart,
+                            onPressed: !canCheckout
+                                ? null
+                                : () async {
+                                    await refreshCheckoutSheetData(ref);
+                                    if (!context.mounted) return;
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      backgroundColor: Colors.transparent,
+                                      builder: (context) {
+                                        return CheckoutBottomSheet(
+                                          totalPrice: total,
+                                          isInstantCart: _isInstantCart,
+                                        );
+                                      },
                                     );
                                   },
-                                );
-                              },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          disabledBackgroundColor: const Color(0xFFE2E2E2),
-                          minimumSize: const Size(double.infinity, 67),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(19),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const SizedBox(width: 50),
-                            Expanded(
-                              child: Text(
-                                'Go to Checkout',
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.cartButton,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              disabledBackgroundColor: const Color(0xFFE2E2E2),
+                              minimumSize: const Size(double.infinity, 67),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(19),
                               ),
+                              elevation: 0,
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF489E67),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                '₹${total.toStringAsFixed(2)}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const SizedBox(width: 50),
+                                Expanded(
+                                  child: Text(
+                                    'Go to Checkout',
+                                    textAlign: TextAlign.center,
+                                    style: AppTextStyles.cartButton,
+                                  ),
                                 ),
-                              ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF489E67),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    '₹${total.toStringAsFixed(2)}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
+                          ),
                         ],
                       ),
                     ),

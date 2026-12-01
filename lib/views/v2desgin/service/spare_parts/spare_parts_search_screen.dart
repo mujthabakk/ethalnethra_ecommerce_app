@@ -33,10 +33,11 @@ class _SparePartsSearchScreenState
       context.push(AppRouter.sparePartsDetails, extra: p);
 
   List<PartCategory> get _categories =>
-      ref.watch(spareCategoriesProvider).value ?? const <PartCategory>[];
+      ref.watch(spareCategoriesProvider).valueOrNull ?? const <PartCategory>[];
 
   List<SparePart> get _results {
-    final all = ref.watch(sparePartsProvider).value ?? const <SparePart>[];
+    final all =
+        ref.watch(sparePartsProvider).valueOrNull ?? const <SparePart>[];
     final q = _query.trim().toLowerCase();
     if (q.isNotEmpty) {
       return all
@@ -48,7 +49,24 @@ class _SparePartsSearchScreenState
           .toList();
     }
     if (_category != null) {
-      return all.where((p) => p.category == _category).toList();
+      // Match on the API key (engine) first, then name prefix.
+      final cats =
+          ref.read(spareCategoriesProvider).valueOrNull ??
+          const <PartCategory>[];
+      final key = cats
+          .firstWhere(
+            (c) => c.name == _category,
+            orElse: () => PartCategory(_category!, ''),
+          )
+          .key;
+      final name = _category!.toLowerCase();
+      return all.where((p) {
+        if (key.isNotEmpty && p.categoryKey.isNotEmpty) {
+          return p.categoryKey == key;
+        }
+        final pc = p.category.toLowerCase();
+        return pc.isNotEmpty && (pc == name || name.startsWith(pc));
+      }).toList();
     }
     return all.take(4).toList();
   }
@@ -124,24 +142,21 @@ class _SparePartsSearchScreenState
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 22,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: 163 / 76,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (_, i) {
-                        final c = _categories[i];
-                        return _CategoryCard(
-                          category: c,
-                          selected: _category == c.name,
-                          onTap: () => setState(
-                            () => _category = _category == c.name ? null : c.name,
-                          ),
-                        );
-                      },
-                      childCount: _categories.length,
-                    ),
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 22,
+                          crossAxisSpacing: 14,
+                          childAspectRatio: 163 / 76,
+                        ),
+                    delegate: SliverChildBuilderDelegate((_, i) {
+                      final c = _categories[i];
+                      return _CategoryCard(
+                        category: c,
+                        selected: _category == c.name,
+                        onTap: () => setState(
+                          () => _category = _category == c.name ? null : c.name,
+                        ),
+                      );
+                    }, childCount: _categories.length),
                   ),
                 ),
               SliverToBoxAdapter(

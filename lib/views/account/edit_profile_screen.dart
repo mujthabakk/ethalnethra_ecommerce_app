@@ -8,6 +8,8 @@ import '../../core/models/user/user_details_models.dart';
 import '../../core/providers/location_user_providers.dart';
 import 'widgets/profile_edit_popups.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -149,21 +151,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         );
     if (!mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully!'),
-          duration: Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppToast(context, 'Profile updated successfully!');
     } else {
       final err = ref.read(updateProfileNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(err ?? 'Update failed'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppToast(context, err ?? 'Update failed');
     }
   }
 

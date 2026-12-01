@@ -25,8 +25,7 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
   String? _cartError;
   bool _cartLoading = true;
 
-  int get _itemTotal =>
-      _items.fold(0, (sum, e) => sum + e.subtotal.round());
+  int get _itemTotal => _items.fold(0, (sum, e) => sum + e.subtotal.round());
 
   List<_CartItem> _mapLines(List<CartLineDto> lines) {
     const palettes = [
@@ -57,7 +56,7 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
     final cartAsync = ref.watch(cartNotifierProvider);
     _cartLoading = cartAsync.isLoading;
     _cartError = cartAsync.hasError ? cartAsync.error.toString() : null;
-    final cart = cartAsync.value;
+    final cart = cartAsync.valueOrNull;
     final lines = cart == null
         ? const <CartLineDto>[]
         : (_tab == 0 ? cart.instant : cart.preorder);
@@ -235,10 +234,7 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
               borderRadius: BorderRadius.circular(16),
             ),
             padding: const EdgeInsets.all(8),
-            child: AppImage(
-              path: item.image,
-              fit: BoxFit.contain,
-            ),
+            child: AppImage(path: item.image, fit: BoxFit.contain),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -368,10 +364,7 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
               ? LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color.lerp(color, Colors.white, 0.25)!,
-                    color,
-                  ],
+                  colors: [Color.lerp(color, Colors.white, 0.25)!, color],
                 )
               : null,
           color: filled ? null : Colors.white,
@@ -415,7 +408,11 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
           ),
           child: Row(
             children: [
-              Icon(Icons.discount_outlined, size: 22, color: Colors.grey.shade800),
+              Icon(
+                Icons.discount_outlined,
+                size: 22,
+                color: Colors.grey.shade800,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -493,11 +490,7 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(height: 1, color: Color(0xFFE0E0E0)),
               ),
-              _summaryRow(
-                'Grand total',
-                '₹ $total',
-                bold: true,
-              ),
+              _summaryRow('Grand total', '₹ $total', bold: true),
             ],
           ),
         ),
@@ -541,7 +534,13 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
       child: ElevatedButton(
         onPressed: _items.isEmpty
             ? null
-            : () => context.push(AppRouter.v2Checkout, extra: _itemTotal),
+            : () => context.push(
+                AppRouter.v2Checkout,
+                extra: {
+                  'total': _itemTotal,
+                  'type': _tab == 0 ? 'instant' : 'preorder',
+                },
+              ),
         style: ElevatedButton.styleFrom(
           backgroundColor: _green,
           foregroundColor: Colors.white,

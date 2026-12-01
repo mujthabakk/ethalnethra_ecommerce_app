@@ -4,8 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/repositories/account_repository.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_widgets.dart';
+
+import '../../../../core/widgets/app_toast.dart';
 
 /// Account / support pages (Figma "ethalnethra profile").
 abstract final class AccountColors {
@@ -96,9 +99,8 @@ class AccountLoading extends StatelessWidget {
   const AccountLoading({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(
-        child: CircularProgressIndicator(color: AccountColors.blue),
-      );
+  Widget build(BuildContext context) =>
+      const Center(child: CircularProgressIndicator(color: AccountColors.blue));
 }
 
 /// Error state: 401 shows a Log in button, anything else a Retry.
@@ -143,7 +145,9 @@ class AccountError extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
-              onPressed: login ? () => context.push(AppRouter.v2Login) : onRetry,
+              onPressed: login
+                  ? () => context.push(AppRouter.v2Login)
+                  : onRetry,
               child: Text(
                 login ? 'Log in' : 'Retry',
                 style: servicePoppins(size: 14, color: Colors.white),
@@ -187,11 +191,9 @@ class AccountEmpty extends StatelessWidget {
   }
 }
 
-void showAccountSnack(BuildContext context, String text) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
-}
+/// Kept for existing callers; shows the app-wide toast.
+void showAccountSnack(BuildContext context, String text) =>
+    showAppToast(context, text);
 
 String _digits(String v) => v.replaceAll(RegExp(r'[^\d+]'), '');
 
@@ -204,7 +206,11 @@ Future<void> callNumber(BuildContext context, String phone) async {
   if (!ok && context.mounted) showAccountSnack(context, 'Call $phone');
 }
 
-Future<void> emailTo(BuildContext context, String email, {String? subject}) async {
+Future<void> emailTo(
+  BuildContext context,
+  String email, {
+  String? subject,
+}) async {
   if (email.trim().isEmpty) {
     showAccountSnack(context, 'Email is not available yet');
     return;
@@ -232,13 +238,33 @@ Future<void> openWhatsApp(BuildContext context, String phone) async {
   if (!ok && context.mounted) showAccountSnack(context, 'WhatsApp $phone');
 }
 
+/// Copies the referral invite from GET /api/user/referral.
+Future<void> shareReferral(BuildContext context, Referral? referral) async {
+  final r = referral;
+  if (r == null || (r.code.isEmpty && r.shareLink.isEmpty)) {
+    return copyInvite(context);
+  }
+  final link = r.shareLink.isNotEmpty ? r.shareLink : 'https://ethalnethra.com';
+  await Clipboard.setData(
+    ClipboardData(
+      text: 'Join me on Ethalnethra and use my code ${r.code}. $link',
+    ),
+  );
+  if (context.mounted) {
+    showAccountSnack(
+      context,
+      'Invite copied (code ${r.code}). Paste it to your friends.',
+    );
+  }
+}
+
 /// Copies an invite message (no share plugin in the project).
 Future<void> copyInvite(BuildContext context, {String code = ''}) async {
   final text = code.isEmpty
       ? 'Join me on Ethalnethra — groceries, food and home services in one '
-          'app. https://ethalnethra.com'
+            'app. https://ethalnethra.com'
       : 'Join me on Ethalnethra and use my code $code. '
-          'https://ethalnethra.com';
+            'https://ethalnethra.com';
   await Clipboard.setData(ClipboardData(text: text));
   if (context.mounted) {
     showAccountSnack(context, 'Invite link copied. Paste it to your friends.');
@@ -247,8 +273,18 @@ Future<void> copyInvite(BuildContext context, {String code = ''}) async {
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 /// "2026-11-27" → "Sat, 27 Nov 2026"; unparseable input is returned as-is.
@@ -262,8 +298,18 @@ String formatDay(String raw, {bool weekday = true}) {
 /// "2026-11-20" → "20 November 2026"-style month name for headings.
 String formatMonthYear(String raw) {
   const full = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July',
-    'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
   final d = DateTime.tryParse(raw.trim());
   if (d == null) return raw;

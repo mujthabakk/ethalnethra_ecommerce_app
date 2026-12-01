@@ -6,9 +6,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/utils/phone_utils.dart';
+import '../../../core/utils/session_refresh.dart';
 import 'v2_auth_colors.dart';
 import 'v2_auth_shell.dart';
 import 'v2_auth_widgets.dart';
+
+import '../../../core/widgets/app_toast.dart';
 
 /// V2 Login — Figma exact (centered title + glass card).
 class V2LoginScreen extends ConsumerStatefulWidget {
@@ -28,6 +31,31 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
   final _phoneCtrl = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    final storage = ref.read(authStorageProvider);
+    final email = storage.rememberedEmail;
+    if (email.isNotEmpty) {
+      _emailCtrl.text = email;
+      _remember = true;
+    }
+    _phoneCtrl.text = storage.lastPhone;
+  }
+
+  /// Login opened from inside the app (account tab, login popup): go back
+  /// there after success. Opened from onboarding: go to Home.
+  bool get _returnBack => GoRouter.of(context).canPop();
+
+  void _onLoggedIn() {
+    refreshSessionProviders(ref);
+    if (_returnBack) {
+      context.pop();
+    } else {
+      context.go(AppRouter.v2Home);
+    }
+  }
+
+  @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
@@ -39,42 +67,43 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
     if (_isEmail) {
       final email = _emailCtrl.text.trim();
       if (!email.contains('@') || _passwordCtrl.text.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enter your email and password')),
-        );
+        showAppToast(context, 'Enter your email and password');
         return;
       }
       try {
-        await ref.read(authRepositoryProvider).login(
-              email: email,
-              password: _passwordCtrl.text,
-            );
+        await ref
+            .read(authRepositoryProvider)
+            .login(email: email, password: _passwordCtrl.text);
       } catch (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        showAppToast(context, e);
         return;
       }
+      await ref
+          .read(authStorageProvider)
+          .setRememberedEmail(_remember ? email : '');
       if (!mounted) return;
-      context.go(AppRouter.v2Home);
+      _onLoggedIn();
       return;
     }
     final phone = normalizeIndianPhone(_phoneCtrl.text);
     if (phone.length < 10) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid 10-digit mobile number')),
-      );
+      showAppToast(context, 'Enter a valid 10-digit mobile number');
       return;
     }
     final ok = await ref.read(sendOtpNotifierProvider.notifier).send(phone);
     if (!mounted) return;
     if (!ok) {
       final err = ref.read(sendOtpNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err ?? 'Could not send OTP')),
-      );
+      showAppToast(context, err ?? 'Could not send OTP');
       return;
     }
-    context.push(AppRouter.v2Otp, extra: phone);
+    await ref.read(authStorageProvider).setLastPhone(phone);
+    if (!mounted) return;
+    context.push(
+      AppRouter.v2Otp,
+      extra: {'phone': phone, 'returnBack': _returnBack},
+    );
   }
 
   @override
@@ -127,9 +156,7 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
               onForgot: () async {
                 final email = _emailCtrl.text.trim();
                 if (!email.contains('@')) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Enter your email first')),
-                  );
+                  showAppToast(context, 'Enter your email first');
                   return;
                 }
                 try {
@@ -137,14 +164,10 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
                       .read(authRepositoryProvider)
                       .forgotPassword(email);
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(message)),
-                  );
+                  showAppToast(context, message);
                 } catch (e) {
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('$e')),
-                  );
+                  showAppToast(context, e);
                 }
               },
             ),
@@ -156,7 +179,7 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
             V2AuthFooterLink(
               prefix: "Don't have an account ? ",
               action: 'Sign Up',
-              onTap: () => context.push(AppRouter.v2Signup),
+              onTap: () => context.push(AppRouter.v2Signup, extra: _returnBack),
             ),
           ] else ...[
             V2GlassField(
@@ -203,7 +226,7 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
             V2AuthFooterLink(
               prefix: "Don't have an account ? ",
               action: 'Sign Up',
-              onTap: () => context.push(AppRouter.v2Signup),
+              onTap: () => context.push(AppRouter.v2Signup, extra: _returnBack),
             ),
           ],
         ],

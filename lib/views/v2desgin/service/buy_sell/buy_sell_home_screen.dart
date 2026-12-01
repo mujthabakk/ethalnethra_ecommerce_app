@@ -59,9 +59,9 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final listings =
-        ref.watch(buySellListingsProvider).value ?? const <BuySellListing>[];
-    final recommended =
-        listings.where((item) => item.featured).toList();
+        ref.watch(buySellListingsProvider).valueOrNull ??
+        const <BuySellListing>[];
+    final recommended = listings.where((item) => item.featured).toList();
     final shown = recommended.isEmpty ? listings : recommended;
     _recommendCount = shown.length;
     final recent = listings;
@@ -115,7 +115,7 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
             ),
             SliverToBoxAdapter(
               child: _buildCategories(
-                ref.watch(buySellCategoriesProvider).value ??
+                ref.watch(buySellCategoriesProvider).valueOrNull ??
                     const <BuySellCategory>[],
               ),
             ),
@@ -204,10 +204,8 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
                 BuySellAssets.logo,
                 width: 30,
                 height: 30,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.storefront,
-                  color: ServiceColors.primary,
-                ),
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.storefront, color: ServiceColors.primary),
               ),
               const SizedBox(height: 4),
               Text(
@@ -402,7 +400,10 @@ class _BuySellHomeScreenState extends ConsumerState<BuySellHomeScreen> {
                       const SizedBox(height: 2),
                       Text(
                         'discount for new users',
-                        style: servicePoppins(size: 16, weight: FontWeight.w500),
+                        style: servicePoppins(
+                          size: 16,
+                          weight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       SizedBox(

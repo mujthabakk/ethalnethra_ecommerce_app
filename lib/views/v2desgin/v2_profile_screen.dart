@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/models/user/user_details_models.dart';
 import '../../core/providers/auth_providers.dart';
+import '../../core/utils/session_refresh.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
 import 'v2_assets.dart';
@@ -20,7 +21,7 @@ class V2ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(userDetailsProvider).value;
+    final user = ref.watch(userDetailsProvider).valueOrNull;
     final name = (user?.displayName.isNotEmpty ?? false)
         ? user!.displayName
         : 'Guest';
@@ -123,6 +124,7 @@ class V2ProfileScreen extends ConsumerWidget {
                         subtitle: null,
                         onTap: () async {
                           await ref.read(authRepositoryProvider).logout();
+                          refreshSessionProviders(ref);
                           if (context.mounted) context.go(AppRouter.v2Login);
                         },
                       ),
@@ -181,7 +183,12 @@ class V2ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildUserRow(BuildContext context, WidgetRef ref, String name, String contact) {
+  Widget _buildUserRow(
+    BuildContext context,
+    WidgetRef ref,
+    String name,
+    String contact,
+  ) {
     return Row(
       children: [
         Stack(
@@ -273,7 +280,9 @@ class V2ProfileScreen extends ConsumerWidget {
                     nameCtrl.dispose();
                     return;
                   }
-                  await ref.read(userProfileRepositoryProvider).updateUserDetails(
+                  await ref
+                      .read(userProfileRepositoryProvider)
+                      .updateUserDetails(
                         name: nameCtrl.text.trim(),
                         email: user.email ?? '',
                         phone: user.phone ?? '',
@@ -282,8 +291,10 @@ class V2ProfileScreen extends ConsumerWidget {
                   ref.invalidate(userDetailsProvider);
                 },
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
                   decoration: BoxDecoration(
                     color: _green,
                     borderRadius: BorderRadius.circular(10),

@@ -14,9 +14,10 @@ class RealEstateFeaturedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = (ref.watch(propertiesProvider).value ?? const <Property>[])
-        .where((p) => p.popular)
-        .toList();
+    final items =
+        (ref.watch(propertiesProvider).valueOrNull ?? const <Property>[])
+            .where((p) => p.featured)
+            .toList();
     return ServiceScaffold(
       body: SafeArea(
         bottom: false,

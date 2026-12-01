@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -13,6 +14,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/providers/auth_providers.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
+import '../../core/widgets/app_toast.dart';
 
 /// Figma: Choose delivery location — exact layout + light map style.
 class SelectDeliveryLocationScreen extends StatefulWidget {
@@ -76,6 +78,12 @@ class _SelectDeliveryLocationScreenState
 
   String _titleLine = 'APR 34 Karayil Lane,';
   String _subtitleLine = 'West Fort, Thrissur, 78655';
+
+  /// Pincode and city of the selected point, read from the geocoded address.
+  /// Empty until a location is resolved.
+  String _pincode = '';
+  String _city = 'Thrissur';
+  var _saving = false;
 
   final _searchController = TextEditingController();
   List<dynamic> _suggestions = [];
@@ -186,7 +194,14 @@ class _SelectDeliveryLocationScreenState
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if ((data['results'] as List).isNotEmpty) {
-          _applyAddress(data['results'][0]['formatted_address'] as String);
+          final first = data['results'][0] as Map;
+          for (final c in (first['address_components'] as List? ?? const [])) {
+            final types = (c['types'] as List? ?? const []).cast<Object?>();
+            final name = c['long_name']?.toString() ?? '';
+            if (types.contains('postal_code')) _pincode = name;
+            if (types.contains('locality') && name.isNotEmpty) _city = name;
+          }
+          _applyAddress(first['formatted_address'] as String);
         }
       }
     } catch (e) {
@@ -197,6 +212,9 @@ class _SelectDeliveryLocationScreenState
   void _applyAddress(String address) {
     if (!mounted) return;
     final parts = address.split(',').map((e) => e.trim()).toList();
+    // Search results only give the formatted text: take the 6-digit pincode.
+    final pin = RegExp(r'\b\d{6}\b').firstMatch(address)?.group(0);
+    if (pin != null) _pincode = pin;
     setState(() {
       _titleLine = parts.isNotEmpty ? '${parts.first},' : address;
       _subtitleLine = parts.length > 1
@@ -457,25 +475,30 @@ class _SelectDeliveryLocationScreenState
           ),
         ],
       ),
-      child: ListView.separated(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        itemCount: _suggestions.length.clamp(0, 6),
-        separatorBuilder: (_, __) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final s = _suggestions[index];
-          return ListTile(
-            dense: true,
-            leading: Image.asset(_vectorPin, width: 18, height: 22),
-            title: Text(
-              s['description'] ?? '',
-              style: GoogleFonts.poppins(fontSize: 13),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap: () => _getPlaceDetails(s['place_id']),
-          );
-        },
+      // ListTiles need a Material between them and the white Container,
+      // otherwise Flutter warns "ink splashes may be invisible".
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListView.separated(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          itemCount: _suggestions.length.clamp(0, 6),
+          separatorBuilder: (_, __) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final s = _suggestions[index];
+            return ListTile(
+              dense: true,
+              leading: Image.asset(_vectorPin, width: 18, height: 22),
+              title: Text(
+                s['description'] ?? '',
+                style: GoogleFonts.poppins(fontSize: 13),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onTap: () => _getPlaceDetails(s['place_id']),
+            );
+          },
+        ),
       ),
     );
   }
@@ -673,38 +696,80 @@ class _SelectDeliveryLocationScreenState
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () async {
-                        final container = ProviderScope.containerOf(context);
-                        final token = container.read(authStorageProvider).token;
-                        final user = container.read(authStorageProvider).user;
-                        if (token != null && token.isNotEmpty) {
-                          try {
-                            await container
-                                .read(userProfileRepositoryProvider)
-                                .saveAddressWithLocation(
-                                  name: user?.name ?? 'Home',
-                                  phone: user?.phone ?? '',
-                                  addressLine1: _titleLine,
-                                  city: 'Thrissur',
-                                  state: 'Kerala',
-                                  pincode: '680001',
-                                  latitude: _selectedPosition.latitude,
-                                  longitude: _selectedPosition.longitude,
-                                );
-                          } catch (_) {}
-                        }
-                        if (!mounted) return;
-                        if (context.canPop()) {
-                          context.pop({
-                            'lat': _selectedPosition.latitude,
-                            'lng': _selectedPosition.longitude,
-                            'title': _titleLine,
-                            'subtitle': _subtitleLine,
-                          });
-                        } else {
-                          context.go(AppRouter.v2Home);
-                        }
-                      },
+                      onPressed: _saving
+                          ? null
+                          : () async {
+                              final container = ProviderScope.containerOf(
+                                context,
+                              );
+                              final token = container
+                                  .read(authStorageProvider)
+                                  .token;
+                              final user = container
+                                  .read(authStorageProvider)
+                                  .user;
+                              if (token != null && token.isNotEmpty) {
+                                if (_pincode.length != 6) {
+                                  showAppToast(
+                                    context,
+                                    'Could not find the pincode here. Move the pin '
+                                    'or search your area.',
+                                  );
+                                  return;
+                                }
+                                setState(() => _saving = true);
+                                try {
+                                  await container
+                                      .read(userProfileRepositoryProvider)
+                                      .saveAddressWithLocation(
+                                        name: user?.name ?? 'Home',
+                                        phone: user?.phone ?? '',
+                                        addressLine1: _titleLine.replaceAll(
+                                          RegExp(r',$'),
+                                          '',
+                                        ),
+                                        addressLine2: _subtitleLine,
+                                        city: _city,
+                                        state: 'Kerala',
+                                        pincode: _pincode,
+                                        latitude: _selectedPosition.latitude,
+                                        longitude: _selectedPosition.longitude,
+                                      );
+                                  // Checkout / kitchen review watch this list.
+                                  container.invalidate(userAddressesProvider);
+                                } on DioException catch (e) {
+                                  if (!mounted) return;
+                                  setState(() => _saving = false);
+                                  final data = e.response?.data;
+                                  showAppToast(
+                                    context,
+                                    data is Map && data['message'] != null
+                                        ? data['message']
+                                        : 'Could not save this address',
+                                  );
+                                  return;
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  setState(() => _saving = false);
+                                  showAppToast(context, e);
+                                  return;
+                                }
+                                if (!mounted) return;
+                                setState(() => _saving = false);
+                                showAppToast(context, 'Delivery address saved');
+                              }
+                              if (!mounted) return;
+                              if (context.canPop()) {
+                                context.pop({
+                                  'lat': _selectedPosition.latitude,
+                                  'lng': _selectedPosition.longitude,
+                                  'title': _titleLine,
+                                  'subtitle': _subtitleLine,
+                                });
+                              } else {
+                                context.go(AppRouter.v2Home);
+                              }
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _green,
                         foregroundColor: Colors.white,

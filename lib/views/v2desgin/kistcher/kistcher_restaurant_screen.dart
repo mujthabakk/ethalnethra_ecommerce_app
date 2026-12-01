@@ -73,15 +73,17 @@ class _KistcherRestaurantScreenState
   List<_MenuItem> get _menu {
     if (_sections.isEmpty) return const [];
     final index = _catIndex.clamp(0, _sections.length - 1);
-    return _sections[index]
-        .items
+    // Kitchen "Veg" switch on: list only veg dishes.
+    final vegOnly = kitchenVegOnly(ref);
+    return _sections[index].items
+        .where((item) => !vegOnly || item.isVeg)
         .map(
           (item) => _MenuItem(
             id: item.id,
             name: item.name,
             price: item.price,
             image: item.imageUrl,
-            restaurantId: widget.restaurantId,
+            restaurantId: _restaurantId,
           ),
         )
         .toList();
@@ -96,32 +98,99 @@ class _KistcherRestaurantScreenState
     _load();
   }
 
+  /// Restaurant shown: the one opened, or (Kitchen tab, no id) the first
+  /// restaurant from the API that matches the Veg switch.
+  String _restaurantId = '';
+  bool _loading = true;
+
+  // From GET /api/kitchen/restaurants/{id}.
+  String _logoUrl = '';
+  List<String> _cuisines = const [];
+  String _rating = '';
+  String _etaMins = '';
+  String _deliveryFee = '';
+  String? _error;
+
+  Future<String> _resolveId() async {
+    if (widget.restaurantId.isNotEmpty) return widget.restaurantId;
+    final home = await ref.read(kitchenHomeProvider.future);
+    final vegOnly = kitchenVegOnly(ref);
+    final list = home.restaurants;
+    final pick =
+        list.where((r) => !vegOnly || r.isVeg).firstOrNull ?? list.firstOrNull;
+    return pick?.id ?? '';
+  }
+
   Future<void> _load() async {
-    final id = widget.restaurantId;
-    if (id.isEmpty) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     final repo = ref.read(kitchenRepositoryProvider);
+    String id;
     try {
-      final results = await Future.wait([
-        repo.fetchRestaurant(id),
-        repo.fetchOffers(id),
-        repo.fetchMenu(id),
-      ]);
+      id = await _resolveId();
+    } catch (e) {
       if (!mounted) return;
-      final restaurant = results[0] as KitchenRestaurant?;
-      final offers = results[1] as List<KitchenOffer>;
-      final menu = results[2] as List<KitchenMenuSection>;
       setState(() {
-        if (restaurant != null) {
-          if (restaurant.imageUrl.isNotEmpty) _heroImage = restaurant.imageUrl;
-          if (restaurant.name.isNotEmpty) _name = restaurant.name;
-          if (restaurant.subtitle.isNotEmpty) _subtitle = restaurant.subtitle;
-        }
-        _offers = offers.map((item) => (item.title, item.detail)).toList();
-        _sections = menu;
-        _categories = menu.map((item) => item.name).where((name) => name.isNotEmpty).toList();
-        _catIndex = 0;
+        _loading = false;
+        _error = 'Could not load restaurants. Check your connection.';
       });
-    } catch (_) {}
+      return;
+    }
+    if (!mounted) return;
+    if (id.isEmpty) {
+      setState(() {
+        _loading = false;
+        _error = 'No restaurants available right now.';
+      });
+      return;
+    }
+    _restaurantId = id;
+
+    // Each request on its own: a failed offers call must not hide the menu.
+    KitchenRestaurant? restaurant;
+    var offers = const <KitchenOffer>[];
+    var menu = const <KitchenMenuSection>[];
+    Object? menuError;
+    await Future.wait([
+      repo.fetchRestaurant(id).then((v) => restaurant = v).catchError((_) {
+        return null;
+      }),
+      repo.fetchOffers(id).then((v) => offers = v).catchError((_) {
+        return const <KitchenOffer>[];
+      }),
+      repo.fetchMenu(id).then((v) => menu = v).catchError((Object e) {
+        menuError = e;
+        return const <KitchenMenuSection>[];
+      }),
+    ]);
+    if (!mounted) return;
+    final r = restaurant;
+    setState(() {
+      if (r != null) {
+        final hero = r.heroImageUrl.isNotEmpty ? r.heroImageUrl : r.imageUrl;
+        if (hero.isNotEmpty) _heroImage = hero;
+        if (r.name.isNotEmpty) _name = r.name;
+        if (r.subtitle.isNotEmpty) _subtitle = r.subtitle;
+        _logoUrl = r.logoUrl;
+        _cuisines = r.cuisines;
+        _rating = r.rating;
+        _etaMins = r.etaMins;
+        _deliveryFee = r.deliveryFee;
+      }
+      _offers = offers.map((item) => (item.title, item.detail)).toList();
+      _sections = menu;
+      _categories = menu
+          .map((item) => item.name)
+          .where((name) => name.isNotEmpty)
+          .toList();
+      _catIndex = 0;
+      _loading = false;
+      _error = menuError != null && menu.isEmpty
+          ? 'Could not load the menu.'
+          : null;
+    });
   }
 
   @override
@@ -254,19 +323,23 @@ class _KistcherRestaurantScreenState
         border: Border.all(color: Colors.black, width: 1.2),
       ),
       padding: const EdgeInsets.all(14),
-      child: Image.asset(
-        KistcherAssets.restLogo,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Center(
-          child: Text(
-            _name,
-            style: GoogleFonts.poppins(
-              color: const Color(0xFFE4002B),
-              fontWeight: FontWeight.w800,
+      child: _logoUrl.isNotEmpty
+          ? ClipOval(
+              child: AppImage(path: _logoUrl, fit: BoxFit.contain),
+            )
+          : Image.asset(
+              KistcherAssets.restLogo,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Center(
+                child: Text(
+                  _name,
+                  style: GoogleFonts.poppins(
+                    color: const Color(0xFFE4002B),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -323,7 +396,7 @@ class _KistcherRestaurantScreenState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Chicken • Fast food • Burgers',
+                  _cuisines.join(' • '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
@@ -361,7 +434,7 @@ class _KistcherRestaurantScreenState
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  '4.3 (120)',
+                  _rating.isEmpty ? 'New' : _rating,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
@@ -412,7 +485,9 @@ class _KistcherRestaurantScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Delivery Time: 10 - 20 min',
+                    _etaMins.isEmpty
+                        ? 'Delivery time: —'
+                        : 'Delivery time: $_etaMins min',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
@@ -424,7 +499,11 @@ class _KistcherRestaurantScreenState
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Free delivery within 3 km',
+                    _deliveryFee.isEmpty
+                        ? ''
+                        : (_deliveryFee == '0'
+                              ? 'Free delivery'
+                              : 'Delivery fee ₹$_deliveryFee'),
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
@@ -496,20 +575,65 @@ class _KistcherRestaurantScreenState
   }
 
   Widget _buildMenuGrid() {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.all(32),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_error != null || (_sections.isEmpty)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(_hPad, 8, _hPad, 8),
+        child: Column(
+          children: [
+            Text(
+              _error ?? 'No dishes on the menu yet.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(fontSize: 13, color: Colors.black54),
+            ),
+            TextButton(onPressed: _load, child: const Text('Retry')),
+          ],
+        ),
+      );
+    }
+    final menu = _menu;
+    if (menu.isEmpty && _sections.isNotEmpty) {
+      final vegOnly = kitchenVegOnly(ref);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(_hPad, 12, _hPad, 12),
+        child: Column(
+          children: [
+            Text(
+              vegOnly
+                  ? 'No veg dishes here. Turn off Veg to see the full menu.'
+                  : 'No dishes in this category yet.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(fontSize: 13, color: Colors.black54),
+            ),
+            if (vegOnly)
+              TextButton(
+                onPressed: () =>
+                    ref.read(kitchenVegOnlyProvider.notifier).state = false,
+                child: const Text('Show all dishes'),
+              ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: _hPad),
       child: GridView.builder(
         shrinkWrap: true,
         padding: EdgeInsets.zero,
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: _menu.length,
+        itemCount: menu.length,
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
           mainAxisSpacing: 22,
           crossAxisSpacing: 14,
           mainAxisExtent: 191,
         ),
-        itemBuilder: (context, i) => _MenuCard(item: _menu[i]),
+        itemBuilder: (context, i) => _MenuCard(item: menu[i]),
       ),
     );
   }
@@ -672,10 +796,7 @@ class _MenuCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    AppImage(
-                      path: item.image,
-                      fit: BoxFit.cover,
-                    ),
+                    AppImage(path: item.image, fit: BoxFit.cover),
                     Positioned(
                       left: 0,
                       bottom: 15,

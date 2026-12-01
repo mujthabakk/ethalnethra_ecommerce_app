@@ -27,8 +27,9 @@ class _SparePartsHomeScreenState extends ConsumerState<SparePartsHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(sparePartsProvider).value ?? const <SparePart>[];
-    final chips = ref.watch(spareChipsProvider).value ?? const ['All'];
+    final all =
+        ref.watch(sparePartsProvider).valueOrNull ?? const <SparePart>[];
+    final chips = ref.watch(spareChipsProvider).valueOrNull ?? const ['All'];
     final parts = _chip == 'All'
         ? all
         : all.where((p) => p.chip == _chip).toList();
@@ -213,9 +214,9 @@ class _FeaturedBanner extends StatelessWidget {
                 children: [
                   Text(
                     part.chip,
-                    style: servicePoppins(size: 18).copyWith(
-                      fontStyle: FontStyle.italic,
-                    ),
+                    style: servicePoppins(
+                      size: 18,
+                    ).copyWith(fontStyle: FontStyle.italic),
                   ),
                   const SizedBox(height: 10),
                   Text(

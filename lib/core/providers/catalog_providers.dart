@@ -12,44 +12,51 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
   return CatalogRepository(ref.watch(dioProvider));
 });
 
-final homeBannersProvider = FutureProvider.autoDispose<List<BannerItem>>((ref) async {
+final homeBannersProvider = FutureProvider.autoDispose<List<BannerItem>>((
+  ref,
+) async {
   final res = await ref.watch(catalogRepositoryProvider).fetchBanners();
   return res.banners;
 });
 
-final homeCategoriesProvider =
-    FutureProvider.autoDispose<List<CategoryItem>>((ref) async {
+final homeCategoriesProvider = FutureProvider.autoDispose<List<CategoryItem>>((
+  ref,
+) async {
   final res = await ref.watch(catalogRepositoryProvider).fetchCategories();
   return res.categories;
 });
 
-final bestValueProvider =
-    FutureProvider.autoDispose<List<CatalogProduct>>((ref) async {
+final bestValueProvider = FutureProvider.autoDispose<List<CatalogProduct>>((
+  ref,
+) async {
   return ref.watch(catalogRepositoryProvider).fetchBestValue();
 });
 
-final todaysDealsProvider =
-    FutureProvider.autoDispose<List<CatalogProduct>>((ref) async {
+final todaysDealsProvider = FutureProvider.autoDispose<List<CatalogProduct>>((
+  ref,
+) async {
   return ref.watch(catalogRepositoryProvider).fetchTodaysDeals();
 });
 
-final homeProductsProvider =
-    FutureProvider.autoDispose<List<CatalogProduct>>((ref) async {
-  final res = await ref.watch(catalogRepositoryProvider).fetchProducts(
-        limit: 50,
-        page: 1,
-      );
+final homeProductsProvider = FutureProvider.autoDispose<List<CatalogProduct>>((
+  ref,
+) async {
+  final res = await ref
+      .watch(catalogRepositoryProvider)
+      .fetchProducts(limit: 50, page: 1);
   return res.products;
 });
 
-final filtersProvider = FutureProvider.autoDispose<FiltersResponse>((ref) async {
+final filtersProvider = FutureProvider.autoDispose<FiltersResponse>((
+  ref,
+) async {
   return ref.watch(catalogRepositoryProvider).fetchFilters();
 });
 
-final productDetailProvider =
-    FutureProvider.autoDispose.family<ProductDetailDto, String>((ref, id) async {
-  return ref.watch(catalogRepositoryProvider).fetchProductDetail(id);
-});
+final productDetailProvider = FutureProvider.autoDispose
+    .family<ProductDetailDto, String>((ref, id) async {
+      return ref.watch(catalogRepositoryProvider).fetchProductDetail(id);
+    });
 
 /// Normalized search query for client-side product filtering on home.
 final homeSearchQueryProvider = StateProvider<String>((ref) => '');
@@ -86,14 +93,16 @@ class CatalogQuery {
 
 final catalogQueryProvider = FutureProvider.autoDispose
     .family<List<CatalogProduct>, CatalogQuery>((ref, query) async {
-  final res = await ref.watch(catalogRepositoryProvider).fetchProducts(
-        limit: 40,
-        page: 1,
-        category: query.category,
-        categoryId: query.categoryId,
-        brandId: query.brandId,
-        sort: query.sort,
-        search: query.search,
-      );
-  return res.products;
-});
+      final res = await ref
+          .watch(catalogRepositoryProvider)
+          .fetchProducts(
+            limit: 40,
+            page: 1,
+            category: query.category,
+            categoryId: query.categoryId,
+            brandId: query.brandId,
+            sort: query.sort,
+            search: query.search,
+          );
+      return res.products;
+    });

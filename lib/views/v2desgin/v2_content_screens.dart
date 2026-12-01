@@ -9,6 +9,8 @@ import '../../core/repositories/marketplace_repository.dart';
 import 'service/service_data.dart';
 import 'service/service_widgets.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 class V2HelpScreen extends ConsumerWidget {
   const V2HelpScreen({super.key});
 
@@ -30,11 +32,17 @@ class V2HelpScreen extends ConsumerWidget {
             children: [
               for (final item in items)
                 ExpansionTile(
-                  title: Text(item.question, style: GoogleFonts.poppins(fontSize: 14)),
+                  title: Text(
+                    item.question,
+                    style: GoogleFonts.poppins(fontSize: 14),
+                  ),
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: Text(item.answer, style: GoogleFonts.poppins(fontSize: 13)),
+                      child: Text(
+                        item.answer,
+                        style: GoogleFonts.poppins(fontSize: 13),
+                      ),
                     ),
                   ],
                 ),
@@ -59,20 +67,28 @@ class V2AboutScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(e.toString())),
         data: (map) {
-          if (map.isEmpty) return const Center(child: Text('About is not published yet'));
-          final lines = [
-            map['app_name'],
-            map['version'] == null ? null : 'Version ${map['version']}',
-            map['description'],
-            map['company'],
-            map['headquarters'],
-            map['website'],
-          ].whereType<Object>().map((e) => e.toString()).where((e) => e.isNotEmpty);
+          if (map.isEmpty)
+            return const Center(child: Text('About is not published yet'));
+          final lines =
+              [
+                    map['app_name'],
+                    map['version'] == null ? null : 'Version ${map['version']}',
+                    map['description'],
+                    map['company'],
+                    map['headquarters'],
+                    map['website'],
+                  ]
+                  .whereType<Object>()
+                  .map((e) => e.toString())
+                  .where((e) => e.isNotEmpty);
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
               for (final line in lines) ...[
-                Text(line, style: GoogleFonts.poppins(fontSize: 14, height: 1.4)),
+                Text(
+                  line,
+                  style: GoogleFonts.poppins(fontSize: 14, height: 1.4),
+                ),
                 const SizedBox(height: 12),
               ],
             ],
@@ -102,16 +118,28 @@ class V2RewardsScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text('$coins coins', style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.w600)),
-              Text('Worth Rs $rupees', style: GoogleFonts.poppins(fontSize: 14)),
+              Text(
+                '$coins coins',
+                style: GoogleFonts.poppins(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                'Worth Rs $rupees',
+                style: GoogleFonts.poppins(fontSize: 14),
+              ),
               const SizedBox(height: 16),
               if (tx is List)
                 for (final item in tx.whereType<Map>())
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text((item['remarks'] ?? '').toString()),
-                    subtitle: Text((item['date'] ?? '').toString()),
-                    trailing: Text('${item['coins'] ?? ''}'),
+                  Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text((item['remarks'] ?? '').toString()),
+                      subtitle: Text((item['date'] ?? '').toString()),
+                      trailing: Text('${item['coins'] ?? ''}'),
+                    ),
                   ),
             ],
           );
@@ -161,8 +189,14 @@ class ServiceBookingsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(item.providerName, style: servicePoppins(size: 15)),
-          Text('${item.date}  ${item.timeSlot}', style: servicePoppins(size: 12)),
-          Text('Rs ${item.amount}  ${item.status}', style: servicePoppins(size: 12)),
+          Text(
+            '${item.date}  ${item.timeSlot}',
+            style: servicePoppins(size: 12),
+          ),
+          Text(
+            'Rs ${item.amount}  ${item.status}',
+            style: servicePoppins(size: 12),
+          ),
           if (item.addressLine.isNotEmpty)
             Text(item.addressLine, style: servicePoppins(size: 12)),
         ],
@@ -213,11 +247,13 @@ class _ServiceChatScreenState extends ConsumerState<ServiceChatScreen> {
     if (text.isEmpty || widget.provider.id.isEmpty) return;
     _text.clear();
     try {
-      await ref.read(marketplaceRepositoryProvider).sendChat(widget.provider.id, text);
+      await ref
+          .read(marketplaceRepositoryProvider)
+          .sendChat(widget.provider.id, text);
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      showAppToast(context, e);
     }
   }
 
@@ -237,7 +273,10 @@ class _ServiceChatScreenState extends ConsumerState<ServiceChatScreen> {
                         for (final m in _messages)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: Text('${m.from}: ${m.text}', style: servicePoppins(size: 14)),
+                            child: Text(
+                              '${m.from}: ${m.text}',
+                              style: servicePoppins(size: 14),
+                            ),
                           ),
                       ],
                     ),
@@ -263,14 +302,21 @@ class _ServiceChatScreenState extends ConsumerState<ServiceChatScreen> {
   }
 }
 
-Widget _page(BuildContext context, {required String title, required Widget body}) {
+Widget _page(
+  BuildContext context, {
+  required String title,
+  required Widget body,
+}) {
   return Scaffold(
     backgroundColor: Colors.white,
     appBar: AppBar(
       backgroundColor: Colors.white,
       foregroundColor: Colors.black,
       elevation: 0,
-      title: Text(title, style: GoogleFonts.poppins(fontSize: 16, color: Colors.black)),
+      title: Text(
+        title,
+        style: GoogleFonts.poppins(fontSize: 16, color: Colors.black),
+      ),
       leading: IconButton(
         onPressed: () => context.pop(),
         icon: const Icon(Icons.arrow_back),

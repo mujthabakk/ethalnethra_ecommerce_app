@@ -307,10 +307,7 @@ class _GoogleMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(22, 22),
-      painter: _GoogleGPainter(),
-    );
+    return CustomPaint(size: const Size(22, 22), painter: _GoogleGPainter());
   }
 }
 
@@ -422,10 +419,7 @@ class V2RememberRow extends StatelessWidget {
             height: 18,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: V2AuthUiColors.darkGreen,
-                width: 1.4,
-              ),
+              border: Border.all(color: V2AuthUiColors.darkGreen, width: 1.4),
               color: value ? V2AuthUiColors.darkGreen : Colors.transparent,
             ),
             child: value

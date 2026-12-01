@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 /// Landing page for home "Our Services" — banner + 2×2 service grid.
 class ServicesScreen extends StatelessWidget {
   const ServicesScreen({super.key});
@@ -11,22 +13,10 @@ class ServicesScreen extends StatelessWidget {
   static const _cardFill = Color(0xFFE8F5E9);
 
   static const List<({String title, String imagePath})> _services = [
-    (
-      title: 'Mechanical Services',
-      imagePath: 'asstes/images/Rectangle 86.png',
-    ),
-    (
-      title: 'Plumbing Services',
-      imagePath: 'asstes/images/Rectangle 87.png',
-    ),
-    (
-      title: 'Electrical Services',
-      imagePath: 'asstes/images/Rectangle 88.png',
-    ),
-    (
-      title: 'Travel Services',
-      imagePath: 'asstes/images/Rectangle 89.png',
-    ),
+    (title: 'Mechanical Services', imagePath: 'asstes/images/Rectangle 86.png'),
+    (title: 'Plumbing Services', imagePath: 'asstes/images/Rectangle 87.png'),
+    (title: 'Electrical Services', imagePath: 'asstes/images/Rectangle 88.png'),
+    (title: 'Travel Services', imagePath: 'asstes/images/Rectangle 89.png'),
   ];
 
   @override
@@ -62,7 +52,10 @@ class ServicesScreen extends StatelessWidget {
             children: [
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 32,
+                  horizontal: 20,
+                ),
                 decoration: BoxDecoration(
                   color: _bannerBg,
                   borderRadius: BorderRadius.circular(20),
@@ -95,12 +88,7 @@ class ServicesScreen extends StatelessWidget {
                     title: s.title,
                     imagePath: s.imagePath,
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${s.title} — coming soon'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                      showAppToast(context, '${s.title} — coming soon');
                     },
                   );
                 },

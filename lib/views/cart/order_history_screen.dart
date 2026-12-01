@@ -11,6 +11,8 @@ import '../../core/routes/app_router.dart';
 import '../../core/utils/auth_guard.dart';
 import '../../core/widgets/app_network_image.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 class OrderHistoryScreen extends ConsumerWidget {
   const OrderHistoryScreen({super.key, required this.orderId});
 
@@ -31,14 +33,14 @@ class OrderHistoryScreen extends ConsumerWidget {
     OrderDetailItem item,
   ) async {
     if (item.productId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cannot reorder this item')),
-      );
+      showAppToast(context, 'Cannot reorder this item');
       return;
     }
     if (!await ensureLoggedIn(context, ref)) return;
     try {
-      await ref.read(cartNotifierProvider.notifier).addToCart(
+      await ref
+          .read(cartNotifierProvider.notifier)
+          .addToCart(
             item.productId,
             quantity: item.quantity.round().clamp(1, 999),
             preorder: item.isPreorder,
@@ -110,8 +112,7 @@ class OrderHistoryScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 TextButton(
-                  onPressed: () =>
-                      ref.invalidate(orderDetailProvider(orderId)),
+                  onPressed: () => ref.invalidate(orderDetailProvider(orderId)),
                   child: const Text('Retry'),
                 ),
               ],
@@ -251,10 +252,8 @@ class _TotalsSection extends StatelessWidget {
       ),
       child: Column(
         children: [
-          if (detail.subtotal > 0)
-            _totalRow('Subtotal', detail.subtotal),
-          if (detail.discount > 0)
-            _totalRow('Discount', -detail.discount),
+          if (detail.subtotal > 0) _totalRow('Subtotal', detail.subtotal),
+          if (detail.discount > 0) _totalRow('Discount', -detail.discount),
           if (detail.deliveryCharge > 0)
             _totalRow('Delivery', detail.deliveryCharge),
           _totalRow('Total', detail.total, bold: true),
@@ -337,10 +336,7 @@ class _OrderLineTile extends StatelessWidget {
 }
 
 class _HistoryProductCard extends StatelessWidget {
-  const _HistoryProductCard({
-    required this.item,
-    required this.onReorder,
-  });
+  const _HistoryProductCard({required this.item, required this.onReorder});
 
   final OrderDetailItem item;
   final VoidCallback onReorder;
@@ -362,8 +358,10 @@ class _HistoryProductCard extends StatelessWidget {
             child: GestureDetector(
               onTap: onReorder,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: const Color(0xFFE2E2E2)),
                   borderRadius: BorderRadius.circular(15),
@@ -425,10 +423,7 @@ class _PastOrderCard extends StatelessWidget {
                     ),
                     if (order.date.isNotEmpty) ...[
                       const SizedBox(height: 5),
-                      Text(
-                        order.date,
-                        style: AppTextStyles.cartItemSubtitle,
-                      ),
+                      Text(order.date, style: AppTextStyles.cartItemSubtitle),
                     ],
                   ],
                 ),

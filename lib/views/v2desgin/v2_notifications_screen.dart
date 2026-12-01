@@ -72,31 +72,31 @@ class V2NotificationsScreen extends ConsumerWidget {
                         ),
                       ),
                     if (today.isNotEmpty) ...[
-                    _sectionLabel('Today'),
-                    const SizedBox(height: 10),
-                    ...today.map(
-                      (n) => _NotifCard(
-                        notif: n,
-                        bg: _todayBg,
-                        iconBg: _green,
-                        iconColor: Colors.white,
-                        onTap: () => _markRead(ref, n.id),
+                      _sectionLabel('Today'),
+                      const SizedBox(height: 10),
+                      ...today.map(
+                        (n) => _NotifCard(
+                          notif: n,
+                          bg: _todayBg,
+                          iconBg: _green,
+                          iconColor: Colors.white,
+                          onTap: () => _markRead(ref, n.id),
+                        ),
                       ),
-                    ),
                     ],
                     if (yesterday.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    _sectionLabel('Yesterday'),
-                    const SizedBox(height: 10),
-                    ...yesterday.map(
-                      (n) => _NotifCard(
-                        notif: n,
-                        bg: _yesterdayBg,
-                        iconBg: _iconBg,
-                        iconColor: Colors.black,
-                        onTap: () => _markRead(ref, n.id),
+                      const SizedBox(height: 18),
+                      _sectionLabel('Yesterday'),
+                      const SizedBox(height: 10),
+                      ...yesterday.map(
+                        (n) => _NotifCard(
+                          notif: n,
+                          bg: _yesterdayBg,
+                          iconBg: _iconBg,
+                          iconColor: Colors.black,
+                          onTap: () => _markRead(ref, n.id),
+                        ),
                       ),
-                    ),
                     ],
                   ],
                 ),
@@ -145,7 +145,9 @@ class V2NotificationsScreen extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () async {
-              await ref.read(contentRepositoryProvider).markAllNotificationsRead();
+              await ref
+                  .read(contentRepositoryProvider)
+                  .markAllNotificationsRead();
               ref.invalidate(notificationsProvider);
             },
             child: Text(
@@ -220,80 +222,77 @@ class _NotifCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: Image.asset(
-              notif.icon,
-              width: 20,
-              height: 20,
-              color: iconColor,
-              colorBlendMode: BlendMode.srcIn,
-              errorBuilder: (_, __, ___) => Icon(
-                notif.fallback,
-                size: 20,
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: Image.asset(
+                notif.icon,
+                width: 20,
+                height: 20,
                 color: iconColor,
+                colorBlendMode: BlendMode.srcIn,
+                errorBuilder: (_, __, ___) =>
+                    Icon(notif.fallback, size: 20, color: iconColor),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        notif.title,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                          height: 1.25,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          notif.title,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                            height: 1.25,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      notif.time,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: Colors.grey.shade600,
+                      const SizedBox(width: 8),
+                      Text(
+                        notif.time,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  notif.body,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    height: 1.35,
-                    color: Colors.black87,
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    notif.body,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      height: 1.35,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }

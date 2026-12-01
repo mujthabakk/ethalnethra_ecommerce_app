@@ -61,9 +61,7 @@ class BannerShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const AppShimmer(
-      child: ShimmerBone(height: 115, borderRadius: 8),
-    );
+    return const AppShimmer(child: ShimmerBone(height: 115, borderRadius: 8));
   }
 }
 
@@ -132,11 +130,8 @@ class CategoryStripShimmer extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           itemCount: 3,
           separatorBuilder: (_, __) => const SizedBox(width: 15),
-          itemBuilder: (_, __) => ShimmerBone(
-            width: itemWidth,
-            height: 105,
-            borderRadius: 18,
-          ),
+          itemBuilder: (_, __) =>
+              ShimmerBone(width: itemWidth, height: 105, borderRadius: 18),
         ),
       ),
     );
@@ -188,11 +183,7 @@ class LocationZonesShimmer extends StatelessWidget {
           children: [
             const SizedBox(height: 10),
             Center(
-              child: ShimmerBone(
-                width: 250,
-                height: 200,
-                borderRadius: 16,
-              ),
+              child: ShimmerBone(width: 250, height: 200, borderRadius: 16),
             ),
             const SizedBox(height: 40),
             ShimmerBone(width: 280, height: 28, borderRadius: 8),
@@ -230,11 +221,7 @@ class AreaDropdownShimmer extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, c) {
           return AppShimmer(
-            child: ShimmerBone(
-              width: c.maxWidth,
-              height: 52,
-              borderRadius: 8,
-            ),
+            child: ShimmerBone(width: c.maxWidth, height: 52, borderRadius: 8),
           );
         },
       ),
@@ -297,11 +284,7 @@ class ShimmerButtonFill extends StatelessWidget {
 
 /// Network image placeholder shimmer.
 class ImageLoadingShimmer extends StatelessWidget {
-  const ImageLoadingShimmer({
-    super.key,
-    this.width,
-    this.height,
-  });
+  const ImageLoadingShimmer({super.key, this.width, this.height});
 
   final double? width;
   final double? height;

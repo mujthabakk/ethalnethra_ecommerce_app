@@ -4,12 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/models/orders/orders_models.dart';
 import '../../../core/models/user/user_address_models.dart';
+import '../../cart/payment_webview_screen.dart';
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/providers/location_user_providers.dart';
 import '../../../core/routes/app_router.dart';
 import 'kistcher_assets.dart';
 import 'kistcher_page_header.dart';
+
+import '../../../core/widgets/app_toast.dart';
+
+import '../../../core/utils/delivery_address.dart';
 
 /// Figma Kitchen "Review" (payment) — address card, payment method chips,
 /// pill input fields, Confirm / Cancel order buttons.
@@ -22,8 +28,6 @@ class KistcherReviewScreen extends ConsumerStatefulWidget {
   ConsumerState<KistcherReviewScreen> createState() =>
       _KistcherReviewScreenState();
 }
-
-enum _PayMethod { card, cash, upi }
 
 class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
   static const _accent = Color(0xFFF2D262);
@@ -43,7 +47,16 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
     stops: [0.0, 0.18, 0.36, 0.55, 0.73],
   );
 
-  _PayMethod _method = _PayMethod.card;
+  /// POST /api/kitchen/orders/checkout response for [_checkoutAddressId]:
+  /// address, payment_methods, subtotal, delivery_charge, discount,
+  /// saved_amount, total.
+  Map<String, dynamic>? _checkout;
+  int? _checkoutAddressId;
+  bool _loadingCheckout = false;
+  String? _checkoutError;
+
+  /// Selected method, one of the API's `payment_methods` (card|cash|upi).
+  String _method = '';
   bool _placing = false;
 
   UserAddressDto? get _address {
@@ -55,39 +68,163 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
     return list.first;
   }
 
-  Future<void> _confirm() async {
-    final list = ref.read(userAddressesProvider).valueOrNull ?? const [];
-    final address = list.isEmpty
-        ? null
-        : list.firstWhere((item) => item.isDefault, orElse: () => list.first);
-    if (address == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add a delivery address first')),
-      );
-      return;
+  List<String> get _methods {
+    final raw = _checkout?['payment_methods'];
+    final list = raw is List
+        ? raw.map((e) => e.toString().toLowerCase()).toList()
+        : const <String>[];
+    return list.isEmpty ? const ['cash'] : list;
+  }
+
+  num _num(String key) {
+    final v = _checkout?[key];
+    if (v is num) return v;
+    return num.tryParse('${v ?? ''}') ?? 0;
+  }
+
+  String _money(num v) =>
+      '₹${v == v.roundToDouble() ? v.toInt() : v.toStringAsFixed(2)}';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCheckout());
+  }
+
+  /// Loads totals and payment options for the default address.
+  Future<void> _loadCheckout({UserAddressDto? address}) async {
+    UserAddressDto? target = address;
+    if (target == null) {
+      try {
+        final list = await ref.read(userAddressesProvider.future);
+        target = list.where((a) => a.isDefault).firstOrNull ?? list.firstOrNull;
+      } catch (_) {}
     }
-    setState(() => _placing = true);
-    final method = _method == _PayMethod.cash ? 'COD' : 'ONLINE';
+    if (target == null || !mounted) return;
+    setState(() {
+      _loadingCheckout = true;
+      _checkoutError = null;
+    });
     try {
-      final repo = ref.read(kitchenRepositoryProvider);
-      await repo.checkout(addressId: address.id);
-      await repo.placeOrder(
-        addressId: address.id,
-        paymentMethod: method,
-      );
+      final data = await ref
+          .read(kitchenRepositoryProvider)
+          .checkout(addressId: target.id);
       if (!mounted) return;
+      setState(() {
+        _checkout = data;
+        _checkoutAddressId = target!.id;
+        _loadingCheckout = false;
+        if (!_methods.contains(_method)) _method = _methods.first;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCheckout = false;
+        _checkoutError = '$e';
+      });
+    }
+  }
+
+  Future<void> _confirm() async {
+    if (_placing) return;
+    final address = await resolveDeliveryAddress(context, ref);
+    if (address == null || !mounted) return;
+    setState(() => _placing = true);
+    try {
+      // Fresh totals for the chosen address (cart may have changed).
+      if (_checkout == null || _checkoutAddressId != address.id) {
+        await _loadCheckout(address: address);
+        if (!mounted) return;
+        if (_checkout == null) {
+          showAppToast(context, _checkoutError ?? 'Could not load your bill');
+          return;
+        }
+      }
+      final total = _num('total');
+      final method = _method.isEmpty ? _methods.first : _method;
+
+      if (method != 'cash' && total > 0) {
+        // Card / UPI: pay on the Razorpay page first, then place the order.
+        final paid = await _payOnline(total);
+        if (!mounted || !paid) return;
+      }
+
+      final repo = ref.read(kitchenRepositoryProvider);
+      final Map<String, dynamic> result;
+      try {
+        result = await repo.placeOrder(
+          addressId: address.id,
+          paymentMethod: method,
+        );
+      } catch (e) {
+        if (!mounted) return;
+        showAppToast(
+          context,
+          method == 'cash'
+              ? e
+              : 'Payment received but the order could not be placed. '
+                    'Please contact support.',
+          type: ToastType.error,
+        );
+        return;
+      }
+      if (!mounted) return;
+      final saved = _num('saved_amount') > 0
+          ? _num('saved_amount')
+          : _num('discount');
       await showKistcherOrderConfirmed(
         context,
-        savedAmount: widget.savedAmount,
+        savedAmount: saved.round(),
+        orderId: '${result['order_id'] ?? ''}',
+        orderNumber: '${result['order_number'] ?? ''}',
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      showAppToast(context, e);
     } finally {
       if (mounted) setState(() => _placing = false);
     }
+  }
+
+  /// Opens the Razorpay payment page for [amount]. `true` when paid.
+  Future<bool> _payOnline(num amount) async {
+    CreatePaymentResponse payment;
+    try {
+      payment = await ref
+          .read(ordersRepositoryProvider)
+          .createPaymentOrder(amount: amount);
+    } catch (e) {
+      if (mounted) showAppToast(context, e);
+      return false;
+    }
+    final link = payment.paymentLink.trim();
+    if (link.isEmpty) {
+      if (mounted) {
+        showAppToast(
+          context,
+          'Online payment is not available right now. Please choose Cash.',
+          type: ToastType.error,
+        );
+      }
+      return false;
+    }
+    if (!mounted) return false;
+    final result = await Navigator.of(context).push<PlaceOrderResponse?>(
+      MaterialPageRoute(
+        builder: (_) =>
+            PaymentWebViewScreen(paymentLink: link, payment: payment),
+      ),
+    );
+    if (result == null) {
+      if (mounted) {
+        showAppToast(
+          context,
+          'Payment not completed. Your order was not placed.',
+        );
+      }
+      return false;
+    }
+    return true;
   }
 
   @override
@@ -136,8 +273,10 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
                         ),
                         const SizedBox(height: 12),
                         _buildMethods(),
-                        const SizedBox(height: 43),
-                        ..._buildFields(),
+                        const SizedBox(height: 10),
+                        _buildMethodNote(),
+                        const SizedBox(height: 28),
+                        _buildBill(),
                         const SizedBox(height: 14),
                         _buildProtected(),
                         const Spacer(),
@@ -159,6 +298,11 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
   }
 
   Widget _buildAddress() {
+    final apiAddress = _checkout?['address'];
+    final line =
+        apiAddress is Map && '${apiAddress['address_line'] ?? ''}'.isNotEmpty
+        ? '${apiAddress['address_line']}'
+        : (_address?.addressLine ?? '');
     return Container(
       height: 73,
       padding: const EdgeInsets.only(left: 15, right: 13),
@@ -184,9 +328,7 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  _address?.addressLine.isNotEmpty == true
-                      ? _address!.addressLine
-                      : 'Add a delivery address',
+                  line.isNotEmpty ? line : 'Add a delivery address',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
@@ -201,7 +343,13 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
           ),
           Container(width: 1, height: 43, color: const Color(0xFF838381)),
           GestureDetector(
-            onTap: () => context.push(AppRouter.selectLocation),
+            onTap: () async {
+              await context.push(AppRouter.selectLocation);
+              if (!mounted) return;
+              ref.invalidate(userAddressesProvider);
+              _checkout = null;
+              _loadCheckout();
+            },
             child: SizedBox(
               width: 75,
               child: Column(
@@ -233,45 +381,40 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
     );
   }
 
+  /// Chips for the API's `payment_methods` (card / cash / upi).
   Widget _buildMethods() {
-    Widget chip(
-      _PayMethod? method,
-      String label,
-      Widget trailing, {
-      VoidCallback? onTap,
-    }) {
-      final on = method != null && _method == method;
-      return GestureDetector(
-        onTap: onTap ?? () => setState(() => _method = method!),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
-          decoration: BoxDecoration(
-            color: on ? _accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: on ? _accent : _chipBorder,
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w400,
-                  color: Colors.black,
-                  height: 1.2,
-                ),
-              ),
-              const SizedBox(width: 8),
-              trailing,
-            ],
-          ),
-        ),
+    Widget iconFor(String m) => switch (m) {
+      'card' => Image.asset(
+        KistcherAssets.reviewCardChip,
+        width: 15,
+        height: 12,
+        errorBuilder: (_, __, ___) => const Icon(Icons.credit_card, size: 15),
+      ),
+      'cash' => Image.asset(
+        KistcherAssets.reviewCash,
+        width: 21,
+        height: 17,
+        errorBuilder: (_, __, ___) => const Icon(Icons.payments, size: 15),
+      ),
+      'upi' => Image.asset(
+        KistcherAssets.reviewUpi,
+        width: 26,
+        height: 9,
+        errorBuilder: (_, __, ___) => const Icon(Icons.qr_code, size: 15),
+      ),
+      _ => const Icon(Icons.account_balance_wallet_outlined, size: 15),
+    };
+    String labelFor(String m) => switch (m) {
+      'card' => 'Card',
+      'cash' => 'Cash',
+      'upi' => 'UPI',
+      _ => m.isEmpty ? m : m[0].toUpperCase() + m.substring(1),
+    };
+
+    if (_loadingCheckout && _checkout == null) {
+      return const SizedBox(
+        height: 41,
+        child: Center(child: LinearProgressIndicator(color: _accent)),
       );
     }
 
@@ -286,71 +429,121 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
         fit: BoxFit.scaleDown,
         child: Row(
           children: [
-            chip(
-              _PayMethod.card,
-              'Card',
-              Image.asset(KistcherAssets.reviewCardChip, width: 15, height: 12),
-            ),
-            const SizedBox(width: 14),
-            chip(
-              _PayMethod.cash,
-              'Cash',
-              Image.asset(KistcherAssets.reviewCash, width: 21, height: 17),
-            ),
-            const SizedBox(width: 14),
-            chip(
-              _PayMethod.upi,
-              'UPI',
-              Image.asset(KistcherAssets.reviewUpi, width: 26, height: 9),
-            ),
-            const SizedBox(width: 14),
-            chip(
-              null,
-              'Add',
-              const Icon(Icons.add, size: 17, color: Colors.black),
-              onTap: () {},
-            ),
+            for (final m in _methods) ...[
+              if (m != _methods.first) const SizedBox(width: 14),
+              GestureDetector(
+                onTap: () => setState(() => _method = m),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  height: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 11),
+                  decoration: BoxDecoration(
+                    color: _method == m ? _accent : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _method == m ? _accent : _chipBorder,
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        labelFor(m),
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.black,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      iconFor(m),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _buildFields() {
-    final fields = switch (_method) {
-      _PayMethod.card => const [
-          (KistcherAssets.reviewPerson, 19.0, 21.0, 'Card holder name',
-              TextInputType.name),
-          (KistcherAssets.reviewCardField, 21.0, 17.0, 'Card Number',
-              TextInputType.number),
-          (KistcherAssets.reviewLock, 18.0, 21.0, 'CVV',
-              TextInputType.number),
-          (KistcherAssets.reviewCalendar, 22.0, 21.0, 'Expiry Date',
-              TextInputType.datetime),
-        ],
-      _PayMethod.upi => const [
-          (KistcherAssets.reviewPerson, 19.0, 21.0, 'UPI ID',
-              TextInputType.emailAddress),
-        ],
-      _PayMethod.cash => const <(String, double, double, String, TextInputType)>[],
-    };
-
-    return [
-      for (var i = 0; i < fields.length; i++) ...[
-        if (i > 0) const SizedBox(height: 18),
-        Padding(
-          padding: const EdgeInsets.only(left: 7),
-          child: _InputPill(
-            icon: fields[i].$1,
-            iconW: fields[i].$2,
-            iconH: fields[i].$3,
-            hint: fields[i].$4,
-            keyboard: fields[i].$5,
-            obscure: fields[i].$4 == 'CVV',
-          ),
+  Widget _buildMethodNote() {
+    final text = _method == 'cash'
+        ? 'Pay in cash when your food arrives.'
+        : 'You will pay securely on the Razorpay page after you confirm.';
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text,
+        style: GoogleFonts.poppins(
+          fontSize: 12,
+          color: const Color(0xFF5E5E5C),
         ),
-      ],
-    ];
+      ),
+    );
+  }
+
+  /// Bill from the checkout API.
+  Widget _buildBill() {
+    if (_checkoutError != null && _checkout == null) {
+      return Column(
+        children: [
+          Text(
+            _checkoutError!,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(fontSize: 12.5, color: Colors.black54),
+          ),
+          TextButton(onPressed: _loadCheckout, child: const Text('Retry')),
+        ],
+      );
+    }
+    if (_checkout == null) {
+      return _loadingCheckout
+          ? const Center(child: CircularProgressIndicator(color: _accent))
+          : const SizedBox.shrink();
+    }
+    Widget row(
+      String label,
+      num value, {
+      bool bold = false,
+      bool minus = false,
+    }) {
+      final style = GoogleFonts.poppins(
+        fontSize: bold ? 15 : 13,
+        fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+        color: Colors.black,
+      );
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: style)),
+            Text('${minus ? '- ' : ''}${_money(value)}', style: style),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          row('Subtotal', _num('subtotal')),
+          row('Delivery', _num('delivery_charge')),
+          if (_num('discount') > 0)
+            row('Discount', _num('discount'), minus: true),
+          const Divider(height: 16),
+          row('Total', _num('total'), bold: true),
+        ],
+      ),
+    );
   }
 
   Widget _buildProtected() {
@@ -377,6 +570,11 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
       fontWeight: FontWeight.w400,
       color: Colors.black,
     );
+    final payLabel = _placing
+        ? 'Please wait...'
+        : (_method == 'cash' || _method.isEmpty)
+        ? 'Confirm Order'
+        : 'Pay ${_checkout == null ? '' : _money(_num('total'))}'.trim();
     return Column(
       children: [
         GestureDetector(
@@ -390,7 +588,7 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('Confirm Order', style: label),
+                Text(payLabel, style: label),
                 const SizedBox(width: 12),
                 const Icon(Icons.arrow_forward, size: 22, color: Colors.black),
               ],
@@ -421,79 +619,13 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
   }
 }
 
-class _InputPill extends StatelessWidget {
-  const _InputPill({
-    required this.icon,
-    required this.iconW,
-    required this.iconH,
-    required this.hint,
-    required this.keyboard,
-    this.obscure = false,
-  });
-
-  final String icon;
-  final double iconW;
-  final double iconH;
-  final String hint;
-  final TextInputType keyboard;
-  final bool obscure;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.only(left: 19, right: 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFFFFFFFC),
-            const Color(0xFFFFFFFC).withValues(alpha: 0.7),
-          ],
-          stops: const [0.7, 1.0],
-        ),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 22,
-            child: Image.asset(icon, width: iconW, height: iconH),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: TextField(
-              keyboardType: keyboard,
-              obscureText: obscure,
-              cursorColor: Colors.black,
-              style: GoogleFonts.poppins(fontSize: 13, color: Colors.black),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-                hintText: hint,
-                hintStyle: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF454544),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Figma "Order Confirmed !" sheet — rounded card, `#F2D264 → white`
 /// gradient, concentric badge, Track Order / Back to home.
 Future<void> showKistcherOrderConfirmed(
   BuildContext context, {
-  int savedAmount = 100,
+  int savedAmount = 0,
+  String orderId = '',
+  String orderNumber = '',
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -501,14 +633,24 @@ Future<void> showKistcherOrderConfirmed(
     useRootNavigator: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: 0.45),
-    builder: (_) => _OrderConfirmedSheet(savedAmount: savedAmount),
+    builder: (_) => _OrderConfirmedSheet(
+      savedAmount: savedAmount,
+      orderId: orderId,
+      orderNumber: orderNumber,
+    ),
   );
 }
 
 class _OrderConfirmedSheet extends StatelessWidget {
-  const _OrderConfirmedSheet({required this.savedAmount});
+  const _OrderConfirmedSheet({
+    required this.savedAmount,
+    this.orderId = '',
+    this.orderNumber = '',
+  });
 
   final int savedAmount;
+  final String orderId;
+  final String orderNumber;
 
   @override
   Widget build(BuildContext context) {
@@ -567,18 +709,33 @@ class _OrderConfirmedSheet extends StatelessWidget {
                 fontWeight: FontWeight.w300,
                 color: const Color(0xFF434136),
               ),
-              children: [
-                const TextSpan(text: 'you saved '),
-                TextSpan(
-                  text: '₹$savedAmount',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black,
-                  ),
-                ),
-                const TextSpan(text: ' with this order'),
-              ],
+              children: savedAmount <= 0
+                  ? [
+                      TextSpan(
+                        text: orderNumber.isEmpty
+                            ? 'Your order has been placed'
+                            : 'Order $orderNumber',
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ]
+                  : [
+                      if (orderNumber.isNotEmpty)
+                        TextSpan(text: 'Order $orderNumber · '),
+                      const TextSpan(text: 'you saved '),
+                      TextSpan(
+                        text: '₹$savedAmount',
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const TextSpan(text: ' with this order'),
+                    ],
             ),
           ),
           const SizedBox(height: 62),
@@ -587,7 +744,7 @@ class _OrderConfirmedSheet extends StatelessWidget {
             filled: true,
             onTap: () {
               Navigator.of(context).pop();
-              context.push(AppRouter.kistcherOrderTracking);
+              context.push(AppRouter.kistcherOrderTracking, extra: orderId);
             },
           ),
           const SizedBox(height: 18),

@@ -43,7 +43,9 @@ class RealEstatePillChip extends StatelessWidget {
           color: selected ? ServiceColors.primary : RealEstateColors.chipFill,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? ServiceColors.primary : RealEstateColors.chipBorder,
+            color: selected
+                ? ServiceColors.primary
+                : RealEstateColors.chipBorder,
           ),
         ),
         child: Text(
@@ -93,7 +95,11 @@ class RealEstateChipRow extends StatelessWidget {
 
 /// Section title + "see all".
 class RealEstateSectionHeader extends StatelessWidget {
-  const RealEstateSectionHeader({super.key, required this.title, this.onSeeAll});
+  const RealEstateSectionHeader({
+    super.key,
+    required this.title,
+    this.onSeeAll,
+  });
 
   final String title;
   final VoidCallback? onSeeAll;
@@ -133,6 +139,13 @@ class RealEstateHeart extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Merge saved hearts from the server once they load.
+    ref.listen(propertyFavoriteIdsProvider, (_, next) {
+      final ids = next.valueOrNull;
+      if (ids == null || ids.isEmpty) return;
+      final n = ref.read(realEstateFavoritesProvider.notifier);
+      if (!n.state.containsAll(ids)) n.state = {...n.state, ...ids};
+    });
     final liked = ref.watch(realEstateFavoritesProvider).contains(propertyId);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -142,10 +155,9 @@ class RealEstateHeart extends ConsumerWidget {
         liked ? next.remove(propertyId) : next.add(propertyId);
         notifier.state = next;
         try {
-          await ref.read(marketplaceRepositoryProvider).togglePropertyFavorite(
-                propertyId,
-                add: !liked,
-              );
+          await ref
+              .read(marketplaceRepositoryProvider)
+              .togglePropertyFavorite(propertyId, add: !liked);
         } catch (_) {}
       },
       child: ClipOval(

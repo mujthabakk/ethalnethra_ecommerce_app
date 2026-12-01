@@ -23,6 +23,10 @@ class KistcherShell extends StatefulWidget {
 class _KistcherShellState extends State<KistcherShell> {
   int _navIndex = 0;
 
+  /// Bumped when Wishlist / Cart tabs open, so they reload from the API
+  /// (items may have been added from pushed screens meanwhile).
+  int _reloadKey = 0;
+
   /// Scroll padding so tab content clears the floating nav bar.
   static const _navClearance = 84.0;
 
@@ -58,10 +62,12 @@ class _KistcherShellState extends State<KistcherShell> {
                     bottomInset: _navClearance,
                   ),
                   KistcherWishlistScreen(
+                    key: ValueKey('wish$_reloadKey'),
                     onBack: _goHome,
                     bottomInset: _navClearance,
                   ),
                   KistcherCartScreen(
+                    key: ValueKey('cart$_reloadKey'),
                     onBack: _goHome,
                     bottomInset: _navClearance,
                   ),
@@ -110,7 +116,10 @@ class _KistcherShellState extends State<KistcherShell> {
               final active = _navIndex == i;
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _navIndex = i),
+                onTap: () => setState(() {
+                  if (i == 2 || i == 3) _reloadKey++;
+                  _navIndex = i;
+                }),
                 child: SizedBox(
                   width: 56,
                   height: 56,
@@ -175,12 +184,13 @@ class KistcherBlankScreen extends ConsumerWidget {
       ),
       body: services.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const SizedBox.expand(
-          child: ColoredBox(color: Colors.white),
-        ),
+        error: (_, __) =>
+            const SizedBox.expand(child: ColoredBox(color: Colors.white)),
         data: (items) {
           if (items.isEmpty) {
-            return const SizedBox.expand(child: ColoredBox(color: Colors.white));
+            return const SizedBox.expand(
+              child: ColoredBox(color: Colors.white),
+            );
           }
           return ListView.separated(
             padding: const EdgeInsets.all(20),

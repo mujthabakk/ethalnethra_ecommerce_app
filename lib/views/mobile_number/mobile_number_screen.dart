@@ -9,6 +9,8 @@ import '../../core/utils/phone_utils.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/green_fab.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 /// Mobile Number Screen — confirms/edits phone, then calls send-OTP API.
 class MobileNumberScreen extends ConsumerStatefulWidget {
   const MobileNumberScreen({super.key, this.initialPhone = ''});
@@ -17,8 +19,7 @@ class MobileNumberScreen extends ConsumerStatefulWidget {
   final String initialPhone;
 
   @override
-  ConsumerState<MobileNumberScreen> createState() =>
-      _MobileNumberScreenState();
+  ConsumerState<MobileNumberScreen> createState() => _MobileNumberScreenState();
 }
 
 class _MobileNumberScreenState extends ConsumerState<MobileNumberScreen> {
@@ -42,38 +43,17 @@ class _MobileNumberScreenState extends ConsumerState<MobileNumberScreen> {
     final phone = normalizeIndianPhone(_phoneController.text);
     if (phone.length < 10) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Enter a valid 10-digit mobile number',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      showAppToast(context, 'Enter a valid 10-digit mobile number');
       return;
     }
 
-    final ok =
-        await ref.read(sendOtpNotifierProvider.notifier).send(phone);
+    final ok = await ref.read(sendOtpNotifierProvider.notifier).send(phone);
     if (!mounted) return;
     if (ok) {
       context.push(AppRouter.otpVerification, extra: phone);
     } else {
       final err = ref.read(sendOtpNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            err ?? 'Could not send OTP',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      showAppToast(context, err ?? 'Could not send OTP');
     }
   }
 

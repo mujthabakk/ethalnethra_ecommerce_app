@@ -14,6 +14,8 @@ import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
 import 'v2_assets.dart';
 
+import '../../core/utils/auth_guard.dart';
+
 /// Figma Product Details — exact layout (#0E5A03 / #5AA000).
 class V2ProductDetailsScreen extends ConsumerStatefulWidget {
   const V2ProductDetailsScreen({
@@ -38,7 +40,8 @@ class V2ProductDetailsScreen extends ConsumerStatefulWidget {
       _V2ProductDetailsScreenState();
 }
 
-class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen> {
+class _V2ProductDetailsScreenState
+    extends ConsumerState<V2ProductDetailsScreen> {
   static const _darkGreen = Color(0xFF0E5A03);
   static const _lime = Color(0xFF5AA000);
 
@@ -74,7 +77,7 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
             ),
           )
         : ref.watch(productDetailProvider(id));
-    final detail = detailAsync.value;
+    final detail = detailAsync.valueOrNull;
     final title = (detail != null && detail.name.isNotEmpty)
         ? detail.name
         : widget.title;
@@ -91,14 +94,16 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
     final similar = detail == null || detail.category.isEmpty
         ? const <CatalogProduct>[]
         : ref
-                .watch(
-                  catalogQueryProvider(CatalogQuery(category: detail.category)),
-                )
-                .value
-                ?.where((item) => item.id != detail.id)
-                .take(8)
-                .toList() ??
-            const <CatalogProduct>[];
+                  .watch(
+                    catalogQueryProvider(
+                      CatalogQuery(category: detail.category),
+                    ),
+                  )
+                  .valueOrNull
+                  ?.where((item) => item.id != detail.id)
+                  .take(8)
+                  .toList() ??
+              const <CatalogProduct>[];
 
     final bottomPad = MediaQuery.paddingOf(context).bottom;
 
@@ -122,17 +127,19 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
                       ),
                     ),
                   SliverToBoxAdapter(child: _buildHero(images)),
-                  SliverToBoxAdapter(child: _buildInfo(title, weight, price, oldPrice, detail)),
+                  SliverToBoxAdapter(
+                    child: _buildInfo(title, weight, price, oldPrice, detail),
+                  ),
                   SliverToBoxAdapter(child: _buildFeatures()),
-                  SliverToBoxAdapter(child: _buildDescription(detail?.description)),
+                  SliverToBoxAdapter(
+                    child: _buildDescription(detail?.description),
+                  ),
                   SliverToBoxAdapter(child: _buildNutritions()),
                   SliverToBoxAdapter(child: _buildReview()),
                   if (id != null && id.isNotEmpty)
                     SliverToBoxAdapter(child: _buildReviews(id)),
                   SliverToBoxAdapter(child: _buildSimilar(similar)),
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: 110 + bottomPad),
-                  ),
+                  SliverToBoxAdapter(child: SizedBox(height: 110 + bottomPad)),
                 ],
               ),
             ),
@@ -167,6 +174,7 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
             onTap: () async {
               final productId = widget.productId;
               if (productId == null || productId.isEmpty) return;
+              if (!await ensureLoggedIn(context, ref)) return;
               final next = !_liked;
               setState(() => _liked = next);
               try {
@@ -457,7 +465,11 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
         mainAxisSize: MainAxisSize.min,
         children: List.generate(
           5,
-          (_) => const Icon(Icons.star_rounded, size: 18, color: Color(0xFFFFC107)),
+          (_) => const Icon(
+            Icons.star_rounded,
+            size: 18,
+            color: Color(0xFFFFC107),
+          ),
         ),
       ),
     );
@@ -499,7 +511,10 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
             children: [
               Text(
                 'Reviews ${data.average} (${data.total})',
-                style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               for (final review in data.reviews.take(3))
                 Padding(
@@ -638,6 +653,7 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
                         : () async {
                             final id = detail?.id ?? widget.productId;
                             if (id == null || id.isEmpty) return;
+                            if (!await ensureLoggedIn(context, ref)) return;
                             setState(() => _adding = true);
                             try {
                               await ref
@@ -648,9 +664,7 @@ class _V2ProductDetailsScreenState extends ConsumerState<V2ProductDetailsScreen>
                               }
                             } catch (e) {
                               if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(e.toString())),
-                                );
+                                await showCartOrAuthError(context, e);
                               }
                             } finally {
                               if (mounted) setState(() => _adding = false);
@@ -769,11 +783,7 @@ class _SimilarCard extends StatelessWidget {
                   const Positioned(
                     right: 8,
                     top: 8,
-                    child: Icon(
-                      Icons.favorite,
-                      size: 14,
-                      color: Colors.white,
-                    ),
+                    child: Icon(Icons.favorite, size: 14, color: Colors.white),
                   ),
                 ],
               ),
@@ -849,7 +859,11 @@ class _SimilarCard extends StatelessWidget {
                           color: Color(0xFF5AA000),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.add, size: 16, color: Colors.black),
+                        child: const Icon(
+                          Icons.add,
+                          size: 16,
+                          color: Colors.black,
+                        ),
                       ),
                     ],
                   ),

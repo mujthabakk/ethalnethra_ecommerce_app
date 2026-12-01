@@ -23,9 +23,8 @@ class ZoneItem with _$ZoneItem {
 @freezed
 class ZonesListResponse with _$ZonesListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory ZonesListResponse({
-    required List<ZoneItem> zones,
-  }) = _ZonesListResponse;
+  const factory ZonesListResponse({required List<ZoneItem> zones}) =
+      _ZonesListResponse;
 
   factory ZonesListResponse.fromJson(Map<String, dynamic> json) =>
       ZonesListResponse(zones: zonesFromJsonLoose(json));

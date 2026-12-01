@@ -121,12 +121,24 @@ class BuySellFilter {
 
 abstract final class BuySellData {
   static const categories = [
-    BuySellCategory('Cars', 'cars',
-        image: BuySellAssets.toyota, icon: Icons.directions_car_outlined),
-    BuySellCategory('Mobiles', 'mobiles',
-        image: BuySellAssets.iphoneGoldBox, icon: Icons.smartphone),
-    BuySellCategory('Tablets', 'tablets',
-        image: BuySellAssets.galaxyTab, icon: Icons.tablet_mac),
+    BuySellCategory(
+      'Cars',
+      'cars',
+      image: BuySellAssets.toyota,
+      icon: Icons.directions_car_outlined,
+    ),
+    BuySellCategory(
+      'Mobiles',
+      'mobiles',
+      image: BuySellAssets.iphoneGoldBox,
+      icon: Icons.smartphone,
+    ),
+    BuySellCategory(
+      'Tablets',
+      'tablets',
+      image: BuySellAssets.galaxyTab,
+      icon: Icons.tablet_mac,
+    ),
     BuySellCategory('Bikes', 'bikes', icon: Icons.two_wheeler),
     BuySellCategory('Laptops', 'laptops', icon: Icons.laptop_mac),
   ];
@@ -234,11 +246,19 @@ abstract final class BuySellData {
     _iphone12('iphone-12-window', BuySellAssets.iphoneBlueWindow, 105000),
   ];
 
-  static List<BuySellListing> get recommended =>
-      [galaxyTab, toyota, iphone15, listings[4]];
+  static List<BuySellListing> get recommended => [
+    galaxyTab,
+    toyota,
+    iphone15,
+    listings[4],
+  ];
 
-  static List<BuySellListing> get recentlyViewed =>
-      [toyota, listings[3], galaxyTab, listings[4]];
+  static List<BuySellListing> get recentlyViewed => [
+    toyota,
+    listings[3],
+    galaxyTab,
+    listings[4],
+  ];
 
   static BuySellListing? byId(String id) {
     for (final l in listings) {
@@ -306,8 +326,9 @@ final buySellRecentSearchesProvider = StateProvider<List<String>>(
 final buySellLocationProvider = StateProvider<String?>((ref) => null);
 
 /// Condition / sort from the filter sheet.
-final buySellFilterProvider =
-    StateProvider<BuySellFilter>((ref) => const BuySellFilter());
+final buySellFilterProvider = StateProvider<BuySellFilter>(
+  (ref) => const BuySellFilter(),
+);
 
 /// Adds [term] to the top of recent searches (deduped, max 6).
 void rememberBuySellSearch(WidgetRef ref, String term) {

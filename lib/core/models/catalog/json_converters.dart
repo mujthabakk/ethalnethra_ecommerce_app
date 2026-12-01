@@ -63,12 +63,7 @@ Map<String, dynamic> mapFromJson(dynamic value) {
 List<dynamic> listFromJson(
   dynamic value, {
   String? key,
-  List<String> wrapKeys = const [
-    'data',
-    'result',
-    'items',
-    'records',
-  ],
+  List<String> wrapKeys = const ['data', 'result', 'items', 'records'],
 }) {
   if (value == null) return [];
   if (value is List) return value;
@@ -84,16 +79,15 @@ List<dynamic> listFromJson(
   return [];
 }
 
-List<Map<String, dynamic>> listOfMapsFromJson(
-  dynamic value, {
-  String? key,
-}) {
+List<Map<String, dynamic>> listOfMapsFromJson(dynamic value, {String? key}) {
   return listFromJson(value, key: key)
-      .map((e) => e is Map<String, dynamic>
-          ? e
-          : e is Map
-              ? Map<String, dynamic>.from(e)
-              : null)
+      .map(
+        (e) => e is Map<String, dynamic>
+            ? e
+            : e is Map
+            ? Map<String, dynamic>.from(e)
+            : null,
+      )
       .whereType<Map<String, dynamic>>()
       .toList();
 }
@@ -103,15 +97,20 @@ List<Map<String, dynamic>> listOfMapsFromJson(
 List<String> stringListFlexibleFromJson(dynamic json) {
   if (json == null) return [];
   if (json is! List) return [];
-  return json.map((e) {
-    if (e is String) return e;
-    if (e is Map) {
-      final m = e is Map<String, dynamic> ? e : Map<String, dynamic>.from(e);
-      final name = m['name'] ?? m['title'] ?? m['brand'];
-      if (name != null) return name.toString();
-    }
-    return e?.toString() ?? '';
-  }).where((s) => s.isNotEmpty).toList();
+  return json
+      .map((e) {
+        if (e is String) return e;
+        if (e is Map) {
+          final m = e is Map<String, dynamic>
+              ? e
+              : Map<String, dynamic>.from(e);
+          final name = m['name'] ?? m['title'] ?? m['brand'];
+          if (name != null) return name.toString();
+        }
+        return e?.toString() ?? '';
+      })
+      .where((s) => s.isNotEmpty)
+      .toList();
 }
 
 List<T> parseListLoose<T>(

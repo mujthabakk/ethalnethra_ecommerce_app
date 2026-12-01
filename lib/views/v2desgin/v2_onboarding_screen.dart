@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/routes/app_router.dart';
+import '../../core/storage/auth_storage.dart';
 import 'v2_assets.dart';
 
 class _OnboardPage {
@@ -81,7 +82,11 @@ class _V2OnboardingScreenState extends State<V2OnboardingScreen> {
     super.dispose();
   }
 
-  void _goLogin() => context.go(AppRouter.v2Login);
+  void _goLogin() {
+    // Show onboarding only once; next launches open on Login.
+    AuthStorage().markOnboardingSeen();
+    context.go(AppRouter.v2Login);
+  }
 
   void _onNext() {
     if (_page >= _pages.length - 1) {
@@ -217,10 +222,7 @@ class _OnboardingPageView extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                       color: Colors.white,
                       shadows: const [
-                        Shadow(
-                          color: Color(0x88000000),
-                          blurRadius: 8,
-                        ),
+                        Shadow(color: Color(0x88000000), blurRadius: 8),
                       ],
                     ),
                   ),
@@ -267,10 +269,7 @@ class _OnboardingPageView extends StatelessWidget {
               const SizedBox(height: 28),
               Padding(
                 padding: EdgeInsets.fromLTRB(24, 0, 24, 18 + bottom),
-                child: _GlassNextButton(
-                  label: page.buttonLabel,
-                  onTap: onNext,
-                ),
+                child: _GlassNextButton(label: page.buttonLabel, onTap: onNext),
               ),
             ],
           ),
@@ -348,10 +347,7 @@ class _PageDots extends StatelessWidget {
 }
 
 class _GlassNextButton extends StatelessWidget {
-  const _GlassNextButton({
-    required this.label,
-    required this.onTap,
-  });
+  const _GlassNextButton({required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;

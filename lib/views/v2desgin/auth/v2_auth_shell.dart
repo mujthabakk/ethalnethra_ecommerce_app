@@ -60,9 +60,9 @@ class V2AuthShell extends StatelessWidget {
                                     ? Align(
                                         alignment: Alignment.centerLeft,
                                         child: _BackButton(
-                                          onTap: onBack ??
-                                              () =>
-                                                  Navigator.maybePop(context),
+                                          onTap:
+                                              onBack ??
+                                              () => Navigator.maybePop(context),
                                         ),
                                       )
                                     : null,
@@ -95,10 +95,7 @@ class V2AuthShell extends StatelessWidget {
                                 ],
                                 const SizedBox(height: 18),
                               ],
-                              _GlassCard(
-                                padding: cardPadding,
-                                child: child,
-                              ),
+                              _GlassCard(padding: cardPadding, child: child),
                               const Spacer(flex: 2),
                             ],
                           ),
@@ -174,11 +171,7 @@ class _LiveMeshFallback extends StatelessWidget {
 }
 
 class _Blob extends StatelessWidget {
-  const _Blob({
-    required this.size,
-    required this.blur,
-    required this.colors,
-  });
+  const _Blob({required this.size, required this.blur, required this.colors});
 
   final double size;
   final double blur;

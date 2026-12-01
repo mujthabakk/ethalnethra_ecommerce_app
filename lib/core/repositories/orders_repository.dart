@@ -9,8 +9,7 @@ class OrdersRepository {
   final Dio _dio;
 
   Future<OrdersListResponse> fetchOrders() async {
-    final response =
-        await _dio.get<Map<String, dynamic>>(ApiEndpoints.orders);
+    final response = await _dio.get<Map<String, dynamic>>(ApiEndpoints.orders);
     final data = response.data;
     if (data == null) throw Exception('Empty orders response');
     return OrdersListResponse.fromJson(data);
@@ -22,10 +21,7 @@ class OrdersRepository {
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.ordersCheckout,
-      data: {
-        'address_id': addressId,
-        'type': type,
-      },
+      data: {'address_id': addressId, 'type': type},
     );
     final data = response.data;
     if (data == null) throw Exception('Empty checkout response');
@@ -39,10 +35,7 @@ class OrdersRepository {
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.ordersCreatePayment,
-      data: {
-        'amount': amount,
-        'currency': currency,
-      },
+      data: {'amount': amount, 'currency': currency},
     );
     final data = response.data;
     if (data == null) throw Exception('Empty create payment response');
@@ -132,13 +125,17 @@ class OrdersRepository {
     return OrderDetailResponse.fromJson(data);
   }
 
-  Future<OrderTrackResponse> fetchOrderTrack(String orderId) async {
+  Future<OrderTrackResponse> fetchOrderTrack(String orderId) async =>
+      OrderTrackResponse.fromJson(await fetchOrderTrackRaw(orderId));
+
+  /// Raw track JSON (status + rider/destination coordinates).
+  Future<Map<String, dynamic>> fetchOrderTrackRaw(String orderId) async {
     final response = await _dio.get<Map<String, dynamic>>(
       ApiEndpoints.orderTrack(orderId),
     );
     final data = response.data;
     if (data == null) throw Exception('Empty order track response');
-    return OrderTrackResponse.fromJson(data);
+    return data;
   }
 
   Future<CancelOrderResponse> cancelOrder(

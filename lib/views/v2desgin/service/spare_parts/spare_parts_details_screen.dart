@@ -32,14 +32,14 @@ class _SparePartsDetailsScreenState extends State<SparePartsDetailsScreen> {
 
   /// Get in touch → Service Enquiry form (Spare Parts pre-selected).
   void _call() => openServiceEnquiry(
-        context,
-        ServiceEnquiryArgs(
-          service: 'Spare Parts',
-          referenceType: 'spare_part',
-          referenceId: _p.id,
-          title: _p.name,
-        ),
-      );
+    context,
+    ServiceEnquiryArgs(
+      service: 'Spare Parts',
+      referenceType: 'spare_part',
+      referenceId: _p.id,
+      title: _p.name,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +98,10 @@ class _SparePartsDetailsScreenState extends State<SparePartsDetailsScreen> {
                       const SizedBox(height: 30),
                       Text(
                         'Product description',
-                        style: servicePoppins(size: 16, weight: FontWeight.w500),
+                        style: servicePoppins(
+                          size: 16,
+                          weight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -121,11 +124,11 @@ class _SparePartsDetailsScreenState extends State<SparePartsDetailsScreen> {
                           physics: const NeverScrollableScrollPhysics(),
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 18,
-                            crossAxisSpacing: 16,
-                            childAspectRatio: 157 / 88,
-                          ),
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 18,
+                                crossAxisSpacing: 16,
+                                childAspectRatio: 157 / 88,
+                              ),
                           itemCount: _p.specs.length,
                           itemBuilder: (_, i) => _SpecTile(spec: _p.specs[i]),
                         ),
@@ -252,11 +255,7 @@ class _SpecTile extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.75),
                   shape: BoxShape.circle,
                 ),
-                child: ServiceIcon(
-                  spec.icon,
-                  size: 18,
-                  fallback: Icons.speed,
-                ),
+                child: ServiceIcon(spec.icon, size: 18, fallback: Icons.speed),
               ),
             ],
           ),

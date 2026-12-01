@@ -25,9 +25,8 @@ class BannerItem with _$BannerItem {
 @freezed
 class BannerListResponse with _$BannerListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory BannerListResponse({
-    required List<BannerItem> banners,
-  }) = _BannerListResponse;
+  const factory BannerListResponse({required List<BannerItem> banners}) =
+      _BannerListResponse;
 
   factory BannerListResponse.fromJson(Map<String, dynamic> json) =>
       bannerListResponseFromJsonLoose(json);

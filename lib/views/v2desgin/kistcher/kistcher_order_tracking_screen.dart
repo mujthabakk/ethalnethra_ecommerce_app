@@ -10,6 +10,7 @@ import '../../../core/providers/location_user_providers.dart';
 import '../../../core/routes/app_router.dart';
 import '../v2_assets.dart';
 import 'kistcher_assets.dart';
+import '../../../core/models/orders/track_coords.dart';
 
 /// Figma Kitchen "Tracking Order" — light Google map with black route,
 /// rounded white sheet: status, stepper, partner, products, tip banner.
@@ -54,27 +55,38 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final track = ref.watch(kitchenTrackProvider(orderId)).valueOrNull;
-    final orders = ref.watch(ordersListProvider).valueOrNull?.orders ?? const [];
+    final orders =
+        ref.watch(ordersListProvider).valueOrNull?.orders ?? const [];
     final shop = orders.isEmpty ? null : orders.first;
     final shopTrack = shop == null
         ? null
         : ref.watch(orderTrackProvider(shop.id)).valueOrNull;
-    final status = (track?.status.isNotEmpty == true
-            ? track!.status
-            : shopTrack?.status ?? shop?.status ?? 'Order status')
-        .replaceAll('_', ' ');
+    final status =
+        (track?.status.isNotEmpty == true
+                ? track!.status
+                : shopTrack?.status ?? shop?.status ?? 'Order status')
+            .replaceAll('_', ' ');
     final code = (track?.orderNumber.isNotEmpty == true
-            ? track!.orderNumber
-            : shopTrack?.orderNumber ?? shop?.orderNumber ?? '');
+        ? track!.orderNumber
+        : shopTrack?.orderNumber ?? shop?.orderNumber ?? '');
     final eta = (track?.etaMins.isNotEmpty == true
-            ? '${track!.etaMins} mins'
-            : shopTrack?.eta ?? '');
+        ? '${track!.etaMins} mins'
+        : shopTrack?.eta ?? '');
     final driver = track?.driverName.isNotEmpty == true
         ? track!.driverName
         : 'Driver assigned after dispatch';
-    final activeStep = _stepFor(track?.status.isNotEmpty == true
-        ? track!.status
-        : shopTrack?.status ?? shop?.status ?? '');
+    final activeStep = _stepFor(
+      track?.status.isNotEmpty == true
+          ? track!.status
+          : shopTrack?.status ?? shop?.status ?? '',
+    );
+    // Live rider → drop route from the kitchen track API (fallback: demo).
+    final coords = track != null && track.coords.hasRoute
+        ? track.coords
+        : shopTrackCoords(ref, shop?.id);
+    final live = coords != null && coords.hasRoute;
+    final route = live ? [coords.rider!, coords.dest!] : _route;
+    final camera = live ? coords.center! : const LatLng(10.5288, 76.2140);
     final media = MediaQuery.of(context);
     // Sheet starts where the Figma map ends (302 of a 932 frame).
     final sheetTop = (media.padding.top + 255).clamp(0.0, media.size.height);
@@ -92,8 +104,9 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
               right: 0,
               height: sheetTop + 40,
               child: GoogleMap(
-                initialCameraPosition: const CameraPosition(
-                  target: LatLng(10.5288, 76.2140),
+                key: ValueKey(camera),
+                initialCameraPosition: CameraPosition(
+                  target: camera,
                   zoom: 15.6,
                 ),
                 style: _mapStyle,
@@ -103,18 +116,18 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                 compassEnabled: false,
                 mapToolbarEnabled: false,
                 polylines: {
-                  const Polyline(
-                    polylineId: PolylineId('route'),
+                  Polyline(
+                    polylineId: const PolylineId('route'),
                     color: Colors.black,
                     width: 5,
                     jointType: JointType.mitered,
-                    points: _route,
+                    points: route,
                   ),
                 },
                 circles: {
                   Circle(
                     circleId: const CircleId('dest'),
-                    center: _route.last,
+                    center: route.last,
                     radius: 14,
                     fillColor: Colors.white,
                     strokeColor: const Color(0xFFF3C046),
@@ -124,7 +137,7 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                 markers: {
                   Marker(
                     markerId: const MarkerId('rider'),
-                    position: _route.first,
+                    position: route.first,
                     icon: BitmapDescriptor.defaultMarkerWithHue(44),
                   ),
                 },
@@ -186,8 +199,9 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
               builder: (context, controller) => Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(35)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(35),
+                  ),
                   border: Border.all(color: const Color(0xFFCFCFCF)),
                 ),
                 child: ListView(
@@ -253,17 +267,17 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
 
   Widget _buildStatus(String status, String eta, String code) {
     TextStyle big() => GoogleFonts.poppins(
-          fontSize: 17,
-          fontWeight: FontWeight.w500,
-          color: _ink,
-          height: 1.3,
-        );
+      fontSize: 17,
+      fontWeight: FontWeight.w500,
+      color: _ink,
+      height: 1.3,
+    );
     TextStyle small() => GoogleFonts.poppins(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w300,
-          color: _ink,
-          height: 1.3,
-        );
+      fontSize: 12.5,
+      fontWeight: FontWeight.w300,
+      color: _ink,
+      height: 1.3,
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,7 +288,10 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
             children: [
               Text(status, style: big()),
               const SizedBox(height: 7),
-              Text(eta.isEmpty ? 'Tracking updates after dispatch' : eta, style: small()),
+              Text(
+                eta.isEmpty ? 'Tracking updates after dispatch' : eta,
+                style: small(),
+              ),
             ],
           ),
         ),
@@ -315,9 +332,7 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                   width: centers[i + 1] - centers[i],
                   top: circle / 2 - 1,
                   height: 2,
-                  child: ColoredBox(
-                    color: i < activeStep ? _accent : _pending,
-                  ),
+                  child: ColoredBox(color: i < activeStep ? _accent : _pending),
                 ),
               for (var i = 0; i < steps.length; i++) ...[
                 Positioned(
@@ -362,15 +377,12 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
 
   Widget _buildPartner(String driverName) {
     Widget action(String asset, double w, double h) => Container(
-          width: 43,
-          height: 43,
-          decoration: const BoxDecoration(
-            color: _cream,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Image.asset(asset, width: w, height: h),
-        );
+      width: 43,
+      height: 43,
+      decoration: const BoxDecoration(color: _cream, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Image.asset(asset, width: w, height: h),
+    );
 
     return Row(
       children: [
@@ -554,4 +566,10 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Shop order coordinates when the screen shows a shop order instead.
+TrackCoords? shopTrackCoords(WidgetRef ref, String? orderId) {
+  if (orderId == null || orderId.isEmpty) return null;
+  return ref.watch(orderTrackCoordsProvider(orderId)).valueOrNull;
 }

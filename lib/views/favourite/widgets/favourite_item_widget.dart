@@ -28,8 +28,9 @@ class FavouriteItemWidget extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 15.0),
         decoration: const BoxDecoration(
-          border:
-              Border(bottom: BorderSide(color: Color(0xFFE2E2E2), width: 1)),
+          border: Border(
+            bottom: BorderSide(color: Color(0xFFE2E2E2), width: 1),
+          ),
         ),
         child: Row(
           children: [

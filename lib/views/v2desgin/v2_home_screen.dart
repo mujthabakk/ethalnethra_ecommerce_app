@@ -9,6 +9,7 @@ import '../../core/models/catalog/banner_item.dart';
 import '../../core/models/catalog/catalog_product.dart';
 import '../../core/models/catalog/category_item.dart';
 import '../../core/models/user/user_address_models.dart';
+import '../../core/models/orders/orders_models.dart';
 import '../../core/providers/auth_providers.dart';
 import '../../core/providers/cart_providers.dart';
 import '../../core/providers/catalog_providers.dart';
@@ -17,6 +18,10 @@ import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
 import 'v2_assets.dart';
 import 'v2_colors.dart';
+
+import '../../core/widgets/app_toast.dart';
+
+import '../../core/utils/auth_guard.dart';
 
 /// V2 Ethalnethra home — layout kept, catalogue comes from the live API.
 class V2HomeScreen extends ConsumerStatefulWidget {
@@ -32,6 +37,19 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
   int _bestValuePage = 0;
   int _navIndex = 0;
   bool _showDeliveryBar = true;
+
+  /// Latest order still in progress (from GET /api/orders), or null.
+  OrderListItem? get _activeOrder {
+    if (!(ref.read(authStorageProvider).isLoggedIn)) return null;
+    final orders =
+        ref.watch(ordersListProvider).valueOrNull?.orders ?? const [];
+    const done = {'delivered', 'completed', 'cancelled', 'canceled', 'failed'};
+    for (final o in orders) {
+      if (!done.contains(o.status.toLowerCase())) return o;
+    }
+    return null;
+  }
+
   final Map<String, int> _qty = {};
   final _searchController = TextEditingController();
 
@@ -61,10 +79,7 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
   }
 
   void _openProduct(CatalogProduct product) {
-    context.push(
-      AppRouter.v2ProductDetails,
-      extra: {'id': product.id},
-    );
+    context.push(AppRouter.v2ProductDetails, extra: {'id': product.id});
   }
 
   void _openSearch([String? category]) {
@@ -165,7 +180,7 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
               ],
             ),
           ),
-          if (_isMart && _showDeliveryBar)
+          if (_isMart && _showDeliveryBar && _activeOrder != null)
             Positioned(
               left: 16,
               right: 16,
@@ -187,12 +202,12 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
     final token = ref.read(authStorageProvider).token;
     if (token == null || token.isEmpty) return 'Select location';
     final addresses = ref.watch(userAddressesProvider);
-    final list = addresses.value ?? const <UserAddressDto>[];
+    final list = addresses.valueOrNull ?? const <UserAddressDto>[];
     if (list.isEmpty) return 'Select location';
     final current = list.cast<UserAddressDto?>().firstWhere(
-          (item) => item?.isDefault == true,
-          orElse: () => list.first,
-        );
+      (item) => item?.isDefault == true,
+      orElse: () => list.first,
+    );
     if (current == null) return 'Select location';
     final line = current.addressLine.trim();
     if (line.isEmpty) return current.label;
@@ -319,8 +334,10 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 margin: const EdgeInsets.symmetric(horizontal: 4),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 6,
+                ),
                 decoration: BoxDecoration(
                   color: V2Colors.white,
                   borderRadius: BorderRadius.circular(14),
@@ -435,57 +452,63 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                           ),
                         ),
                         Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            20,
-                            18,
-                            imgW * 0.72,
-                            16,
-                          ),
+                          padding: EdgeInsets.fromLTRB(20, 18, imgW * 0.72, 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                banner.title,
-                                style: GoogleFonts.poppins(
-                                  fontSize: w < 360 ? 22 : 26,
-                                  fontWeight: FontWeight.w700,
-                                  color: V2Colors.textPrimary,
-                                  height: 1.1,
+                              // Long API titles ("Fresh Vegetables Sale -
+                              // Thrissur Central") wrapped to 4 lines and
+                              // overflowed the banner: cap at 2 lines.
+                              Flexible(
+                                child: Text(
+                                  banner.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: w < 360 ? 20 : 22,
+                                    fontWeight: FontWeight.w700,
+                                    color: V2Colors.textPrimary,
+                                    height: 1.15,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text(
-                                (banner.description ?? '').isEmpty
-                                    ? banner.title
-                                    : banner.description!,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: V2Colors.darkGreen,
-                                  height: 1.35,
+                              Flexible(
+                                child: Text(
+                                  (banner.description ?? '').isEmpty
+                                      ? banner.title
+                                      : banner.description!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: V2Colors.darkGreen,
+                                    height: 1.35,
+                                  ),
                                 ),
                               ),
                               const Spacer(),
                               GestureDetector(
                                 onTap: () => _openSearch(),
                                 child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: V2Colors.darkGreen,
-                                  borderRadius: BorderRadius.circular(24),
-                                ),
-                                child: Text(
-                                  'Shop Now',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: V2Colors.darkGreen,
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                  child: Text(
+                                    'Shop Now',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
-                              ),
                               ),
                             ],
                           ),
@@ -530,65 +553,65 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
       child: GestureDetector(
         onTap: () => context.push(AppRouter.v2AiChat),
         child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: V2Colors.darkGreen, width: 1.2),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: V2Colors.darkGreen,
-                borderRadius: BorderRadius.circular(12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: V2Colors.darkGreen, width: 1.2),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: V2Colors.darkGreen,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.smart_toy_outlined,
+                  color: Colors.white,
+                  size: 26,
+                ),
               ),
-              child: const Icon(
-                Icons.smart_toy_outlined,
-                color: Colors.white,
-                size: 26,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'New  ·  AI Assistant',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: V2Colors.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      'Ask Ethal AI anything',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: V2Colors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Just say it, find it, order it — grocery shopping made easy.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        color: V2Colors.textSecondary,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'New  ·  AI Assistant',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: V2Colors.textSecondary,
-                    ),
-                  ),
-                  Text(
-                    'Ask Ethal AI anything',
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: V2Colors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    'Just say it, find it, order it — grocery shopping made easy.',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: V2Colors.textSecondary,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: V2Colors.textPrimary,
               ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: V2Colors.textPrimary,
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
@@ -707,47 +730,53 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
               ? '${item.discountPercentage.round()}% OFF'
               : item.category;
           return GestureDetector(
-            onTap: () => _openProduct(item),
+            // /api/shop/best-value returns category tiles (no product id):
+            // open that category instead of a product that does not exist.
+            onTap: () => item.id.isEmpty
+                ? _openSearch(
+                    item.category.isNotEmpty ? item.category : item.name,
+                  )
+                : _openProduct(item),
             child: Container(
-            width: 128,
-            decoration: BoxDecoration(
-              gradient: V2Colors.promoGradient,
-              borderRadius: BorderRadius.circular(18),
+              width: 128,
+              decoration: BoxDecoration(
+                gradient: V2Colors.promoGradient,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    off,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: V2Colors.textPrimary,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: V2Colors.textSecondary,
+                    ),
+                  ),
+                  const Spacer(),
+                  Center(
+                    child: AppImage(
+                      path: item.imageUrl,
+                      height: 88,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  off,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: V2Colors.textPrimary,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  item.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: V2Colors.textSecondary,
-                  ),
-                ),
-                const Spacer(),
-                Center(
-                  child: AppImage(
-                    path: item.imageUrl,
-                    height: 88,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ],
-            ),
-          ),
           );
         },
       ),
@@ -759,23 +788,25 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
       padding: const EdgeInsets.only(top: 12, bottom: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: List.generate(_bestValues.isEmpty ? 0 : _bestValues.length.clamp(0, 8), (i) {
-          final active = _bestValuePage == i;
-          return GestureDetector(
-            onTap: () => setState(() => _bestValuePage = i),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: active ? 18 : 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color:
-                    active ? V2Colors.darkGreen : const Color(0xFFD0D0D0),
-                borderRadius: BorderRadius.circular(10),
+        children: List.generate(
+          _bestValues.isEmpty ? 0 : _bestValues.length.clamp(0, 8),
+          (i) {
+            final active = _bestValuePage == i;
+            return GestureDetector(
+              onTap: () => setState(() => _bestValuePage = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: active ? 18 : 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: active ? V2Colors.darkGreen : const Color(0xFFD0D0D0),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-            ),
-          );
-        }),
+            );
+          },
+        ),
       ),
     );
   }
@@ -800,190 +831,183 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
           return GestureDetector(
             onTap: () => _openProduct(item),
             child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE8E8E8)),
-            ),
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Stack(
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF7FBE8),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: const EdgeInsets.all(10),
-                        child: AppImage(
-                          path: item.imageUrl,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE8E8E8)),
+              ),
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7FBE8),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          decoration: const BoxDecoration(
-                            color: V2Colors.dealBadge,
-                            borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(12),
-                              bottomRight: Radius.circular(10),
+                          padding: const EdgeInsets.all(10),
+                          child: AppImage(
+                            path: item.imageUrl,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: const BoxDecoration(
+                              color: V2Colors.dealBadge,
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(12),
+                                bottomRight: Radius.circular(10),
+                              ),
+                            ),
+                            child: Text(
+                              item.hasDiscount
+                                  ? '${item.discountPercentage.round()}% OFF'
+                                  : item.weight,
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
-                          child: Text(
-                            item.hasDiscount
-                                ? '${item.discountPercentage.round()}% OFF'
-                                : item.weight,
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                        ),
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: const BoxDecoration(
                               color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.favorite_border,
+                              size: 16,
+                              color: V2Colors.darkGreen,
                             ),
                           ),
                         ),
-                      ),
-                      Positioned(
-                        right: 6,
-                        top: 6,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.favorite_border,
-                            size: 16,
-                            color: V2Colors.darkGreen,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  item.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: V2Colors.textPrimary,
-                  ),
-                ),
-                Text(
-                  item.weight,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: V2Colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Text(
-                      '₹ ${_money(item.displayPrice)}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: V2Colors.textPrimary,
-                      ),
+                      ],
                     ),
-                    if (showOld) ...[
-                      const SizedBox(width: 6),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: V2Colors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    item.weight,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: V2Colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
                       Text(
-                        '₹ ${_money(item.price)}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: V2Colors.textSecondary,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _qtyBtn(
-                      Icons.add,
-                      () => setState(() => _qty[item.id] = qty + 1),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Text(
-                        '$qty',
+                        '₹ ${_money(item.displayPrice)}',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: V2Colors.textPrimary,
+                        ),
+                      ),
+                      if (showOld) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '₹ ${_money(item.price)}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: V2Colors.textSecondary,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _qtyBtn(
+                        Icons.add,
+                        () => setState(() => _qty[item.id] = qty + 1),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Text(
+                          '$qty',
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      _qtyBtn(Icons.remove, () {
+                        if (qty > 1) setState(() => _qty[item.id] = qty - 1);
+                      }),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 36,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        if (!await ensureLoggedIn(context, ref)) return;
+                        try {
+                          await ref
+                              .read(cartNotifierProvider.notifier)
+                              .addToCart(item.id, quantity: qty);
+                          if (context.mounted) {
+                            showAppToast(context, 'Added to cart');
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            await showCartOrAuthError(context, e);
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: V2Colors.darkGreen,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        'Add to Cart',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                    _qtyBtn(
-                      Icons.remove,
-                      () {
-                        if (qty > 1) setState(() => _qty[item.id] = qty - 1);
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 36,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      try {
-                        await ref.read(cartNotifierProvider.notifier).addToCart(
-                              item.id,
-                              quantity: qty,
-                            );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Added to cart')),
-                          );
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(e.toString())),
-                          );
-                        }
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: V2Colors.darkGreen,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      'Add to Cart',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           );
         },
       ),
@@ -1003,6 +1027,13 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
         child: Icon(icon, size: 16, color: V2Colors.darkGreen),
       ),
     );
+  }
+
+  /// "out_for_delivery" → "Out for delivery".
+  String _statusLabel(String status) {
+    final s = status.replaceAll('_', ' ').trim();
+    if (s.isEmpty) return 'In progress';
+    return s[0].toUpperCase() + s.substring(1).toLowerCase();
   }
 
   Widget _buildDeliveryBar() {
@@ -1044,7 +1075,7 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Your delivery is on the way',
+                      'Order #${_activeOrder?.orderNumber ?? ''}',
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -1052,7 +1083,7 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                       ),
                     ),
                     Text(
-                      'Arriving in : 20-30 min',
+                      _statusLabel(_activeOrder?.status ?? ''),
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         color: Colors.white.withValues(alpha: 0.9),
@@ -1064,8 +1095,10 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
               GestureDetector(
                 onTap: () => context.push(AppRouter.v2OrderTracking),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),

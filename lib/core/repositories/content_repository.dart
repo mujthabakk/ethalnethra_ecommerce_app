@@ -9,12 +9,17 @@ class InboxNotification {
     required this.title,
     required this.message,
     required this.timestamp,
+    this.type = '',
   });
 
   final String id;
   final String title;
   final String message;
   final String timestamp;
+
+  /// provider_on_way | booking_confirmed | new_message | rescheduled |
+  /// completed | rate_experience | offer
+  final String type;
 }
 
 class GroupedNotifications {
@@ -36,7 +41,10 @@ class SupportContacts {
 }
 
 class HelpCenter {
-  const HelpCenter({this.faqs = const [], this.support = const SupportContacts()});
+  const HelpCenter({
+    this.faqs = const [],
+    this.support = const SupportContacts(),
+  });
 
   final List<({String question, String answer})> faqs;
   final SupportContacts support;
@@ -93,13 +101,17 @@ class ContentRepository {
       final data = response.data;
       final raw = data is Map ? data['faqs'] ?? data['data'] : data;
       if (raw is! List) return const [];
-      return raw.whereType<Map>().map((item) {
-        final map = Map<String, dynamic>.from(item);
-        return (
-          question: (map['question'] ?? '').toString(),
-          answer: (map['answer'] ?? '').toString(),
-        );
-      }).where((item) => item.question.isNotEmpty).toList();
+      return raw
+          .whereType<Map>()
+          .map((item) {
+            final map = Map<String, dynamic>.from(item);
+            return (
+              question: (map['question'] ?? '').toString(),
+              answer: (map['answer'] ?? '').toString(),
+            );
+          })
+          .where((item) => item.question.isNotEmpty)
+          .toList();
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return const [];
       throw ApiException.fromDio(e);
@@ -112,12 +124,16 @@ class ContentRepository {
       final data = response.data;
       final raw = data is Map ? data['faqs'] ?? data['data'] : data;
       final faqs = raw is List
-          ? raw.whereType<Map>().map((item) {
-              return (
-                question: (item['question'] ?? '').toString(),
-                answer: (item['answer'] ?? '').toString(),
-              );
-            }).where((item) => item.question.isNotEmpty).toList()
+          ? raw
+                .whereType<Map>()
+                .map((item) {
+                  return (
+                    question: (item['question'] ?? '').toString(),
+                    answer: (item['answer'] ?? '').toString(),
+                  );
+                })
+                .where((item) => item.question.isNotEmpty)
+                .toList()
           : <({String question, String answer})>[];
       final support = data is Map && data['support'] is Map
           ? data['support'] as Map
@@ -143,12 +159,16 @@ class ContentRepository {
       if (data is! Map) return const PrivacyPolicy();
       final rawSections = data['sections'];
       final sections = rawSections is List
-          ? rawSections.whereType<Map>().map((item) {
-              return (
-                title: (item['title'] ?? '').toString(),
-                content: (item['content'] ?? item['body'] ?? '').toString(),
-              );
-            }).where((item) => item.title.isNotEmpty).toList()
+          ? rawSections
+                .whereType<Map>()
+                .map((item) {
+                  return (
+                    title: (item['title'] ?? '').toString(),
+                    content: (item['content'] ?? item['body'] ?? '').toString(),
+                  );
+                })
+                .where((item) => item.title.isNotEmpty)
+                .toList()
           : <({String title, String content})>[];
       return PrivacyPolicy(
         title: (data['title'] ?? 'Privacy Policy').toString(),
@@ -179,7 +199,9 @@ class ContentRepository {
 
   Future<int> fetchUnreadCount() async {
     try {
-      final response = await _dio.get<dynamic>(ApiEndpoints.notificationsUnreadCount);
+      final response = await _dio.get<dynamic>(
+        ApiEndpoints.notificationsUnreadCount,
+      );
       final data = response.data;
       if (data is Map) {
         final count = data['count'] ?? data['unread_count'] ?? data['unread'];
@@ -205,7 +227,9 @@ class ContentRepository {
     try {
       final response = await _dio.get<dynamic>(ApiEndpoints.aiSuggestions);
       final data = response.data;
-      final raw = data is Map ? data['data'] ?? data['suggestions'] ?? data : data;
+      final raw = data is Map
+          ? data['data'] ?? data['suggestions'] ?? data
+          : data;
       if (raw is! List) return const [];
       return raw
           .map((item) {
@@ -275,7 +299,9 @@ class ContentRepository {
           id: (map['id'] ?? title).toString(),
           title: title,
           message: (map['message'] ?? map['body'] ?? '').toString(),
-          timestamp: (map['timestamp'] ?? map['time'] ?? '').toString(),
+          timestamp: (map['time_ago'] ?? map['timestamp'] ?? map['time'] ?? '')
+              .toString(),
+          type: (map['type'] ?? '').toString(),
         ),
       );
     }

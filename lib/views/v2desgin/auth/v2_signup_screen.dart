@@ -5,13 +5,20 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/utils/phone_utils.dart';
+import '../../../core/utils/session_refresh.dart';
 import 'v2_auth_colors.dart';
 import 'v2_auth_shell.dart';
 import 'v2_auth_widgets.dart';
 
+import '../../../core/widgets/app_toast.dart';
+
 /// V2 Create Account — Figma exact (centered title + glass fields).
 class V2SignupScreen extends ConsumerStatefulWidget {
-  const V2SignupScreen({super.key});
+  const V2SignupScreen({super.key, this.returnBack = false});
+
+  /// `true` when Login was opened from inside the app: after sign-up close
+  /// Sign Up and Login and return there instead of going Home.
+  final bool returnBack;
 
   @override
   ConsumerState<V2SignupScreen> createState() => _V2SignupScreenState();
@@ -114,19 +121,17 @@ class _V2SignupScreenState extends ConsumerState<V2SignupScreen> {
               final email = _email.text.trim();
               final phone = normalizeIndianPhone(_phone.text);
               if (name.isEmpty || !email.contains('@') || phone.length < 10) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Enter name, email, and phone')),
-                );
+                showAppToast(context, 'Enter name, email, and phone');
                 return;
               }
               if (_pass.text.length < 6 || _pass.text != _confirm.text) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Passwords must match')),
-                );
+                showAppToast(context, 'Passwords must match');
                 return;
               }
               try {
-                await ref.read(authRepositoryProvider).signup(
+                await ref
+                    .read(authRepositoryProvider)
+                    .signup(
                       name: name,
                       email: email,
                       phone: phone,
@@ -134,12 +139,17 @@ class _V2SignupScreenState extends ConsumerState<V2SignupScreen> {
                     );
               } catch (e) {
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('$e')),
-                );
+                showAppToast(context, e);
                 return;
               }
               if (!context.mounted) return;
+              refreshSessionProviders(ref);
+              if (widget.returnBack) {
+                final router = GoRouter.of(context);
+                router.pop();
+                if (router.canPop()) router.pop();
+                return;
+              }
               context.go(AppRouter.v2Home);
             },
           ),
@@ -149,7 +159,11 @@ class _V2SignupScreenState extends ConsumerState<V2SignupScreen> {
           V2AuthFooterLink(
             prefix: 'Already have an account? ',
             action: 'Login',
-            onTap: () => context.go(AppRouter.v2Login),
+            // Back to the Login screen that opened Sign Up (keeps the
+            // return-to-previous-screen behaviour).
+            onTap: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRouter.v2Login),
           ),
         ],
       ),

@@ -3,8 +3,10 @@ import '../core/utils/product_display_name.dart';
 /// UI product used across home, explore, favourites, and detail screens.
 class ProductModel {
   final String id;
+
   /// English name from API (`name`).
   final String name;
+
   /// Malayalam name from API (`name_ml`).
   final String nameMl;
   final String description;
@@ -56,11 +58,11 @@ class ProductModel {
     this.stock = 0,
     this.category = '',
     this.type = '',
-  })  : preorderAvailable = preorderAvailable ?? isPreOrder,
-        listPrice = listPrice ?? price,
-        ourPrice = ourPrice ?? price,
-        finalPrice = finalPrice ?? price,
-        displayPrice = displayPrice ?? price;
+  }) : preorderAvailable = preorderAvailable ?? isPreOrder,
+       listPrice = listPrice ?? price,
+       ourPrice = ourPrice ?? price,
+       finalPrice = finalPrice ?? price,
+       displayPrice = displayPrice ?? price;
 
   /// Malayalam primary, English in parentheses — for all product UI labels.
   String get displayName =>

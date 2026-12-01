@@ -1,8 +1,5 @@
 /// Malayalam label first; English in parentheses when both exist.
-String formatProductDisplayName({
-  String? nameMl,
-  String? nameEn,
-}) {
+String formatProductDisplayName({String? nameMl, String? nameEn}) {
   final ml = (nameMl ?? '').trim();
   final en = (nameEn ?? '').trim();
   if (ml.isNotEmpty && en.isNotEmpty) {

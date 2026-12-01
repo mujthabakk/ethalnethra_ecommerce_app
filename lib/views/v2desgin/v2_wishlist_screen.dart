@@ -8,6 +8,10 @@ import '../../core/providers/favorites_providers.dart';
 import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
 import 'v2_assets.dart';
+import '../../core/api/api_endpoints.dart';
+import '../../core/providers/marketplace_providers.dart';
+
+import '../../core/widgets/app_toast.dart';
 
 /// Figma My wishlist — search, chips, 2-col product cards.
 class V2WishlistScreen extends ConsumerStatefulWidget {
@@ -22,16 +26,25 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
   static const _grey = Color(0xFFDADADA);
   static const _chipBg = Color(0xFFF2F2F2);
 
-  static const _chips = ['All items', 'Fruits', 'Vegetables', 'Dairy'];
+  /// Chips from GET /api/favorites/categories.
+  List<String> get _chips {
+    final chips = ref
+        .watch(wishlistChipsProvider(ApiEndpoints.favoritesCategories))
+        .valueOrNull;
+    return chips == null || chips.isEmpty ? const ['All items'] : chips;
+  }
 
   int _chip = 0;
 
   @override
   Widget build(BuildContext context) {
     final favAsync = ref.watch(favoritesNotifierProvider);
-    final favorites = favAsync.value ?? const [];
+    final favorites = favAsync.valueOrNull ?? const [];
     final items = favorites
-        .map((item) => _WishItem(item.imageUrl, item.name, item.price.round(), item.id))
+        .map(
+          (item) =>
+              _WishItem(item.imageUrl, item.name, item.price.round(), item.id),
+        )
         .toList();
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -55,9 +68,7 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
                         if (context.mounted) context.push(AppRouter.v2Cart);
                       } catch (e) {
                         if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(e.toString())),
-                        );
+                        showAppToast(context, e);
                       }
                     },
                     child: Text(
@@ -73,44 +84,44 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
                 child: favAsync.isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : favAsync.hasError
-                        ? Center(child: Text(favAsync.error.toString()))
-                        : items.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'No saved products',
-                                  style: GoogleFonts.poppins(),
-                                ),
-                              )
-                            : GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  physics: const BouncingScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.58,
-                  ),
-                  itemCount: favAsync.isLoading ? 0 : items.length,
-                  itemBuilder: (context, i) => _WishCard(
-                    item: items[i],
-                    onRemove: () => ref
-                        .read(favoritesNotifierProvider.notifier)
-                        .toggleFavorite(items[i].id),
-                    onAddCart: () async {
-                      try {
-                        await ref
-                            .read(favoritesNotifierProvider.notifier)
-                            .moveOneToCart(items[i].id);
-                        if (context.mounted) context.push(AppRouter.v2Cart);
-                      } catch (e) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(e.toString())),
-                        );
-                      }
-                    },
-                  ),
-                ),
+                    ? Center(child: Text(favAsync.error.toString()))
+                    : items.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No saved products',
+                          style: GoogleFonts.poppins(),
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        physics: const BouncingScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 14,
+                              childAspectRatio: 0.58,
+                            ),
+                        itemCount: favAsync.isLoading ? 0 : items.length,
+                        itemBuilder: (context, i) => _WishCard(
+                          item: items[i],
+                          onRemove: () => ref
+                              .read(favoritesNotifierProvider.notifier)
+                              .toggleFavorite(items[i].id),
+                          onAddCart: () async {
+                            try {
+                              await ref
+                                  .read(favoritesNotifierProvider.notifier)
+                                  .moveOneToCart(items[i].id);
+                              if (context.mounted)
+                                context.push(AppRouter.v2Cart);
+                            } catch (e) {
+                              if (!context.mounted) return;
+                              showAppToast(context, e);
+                            }
+                          },
+                        ),
+                      ),
               ),
             ],
           ),
@@ -242,7 +253,7 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
         itemCount: _chips.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
-          final active = _chip == i;
+          final active = _chip.clamp(0, _chips.length - 1) == i;
           return GestureDetector(
             onTap: () => setState(() => _chip = i),
             child: Container(
@@ -251,9 +262,7 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
               decoration: BoxDecoration(
                 color: active ? _green : Colors.white,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: active ? _green : _grey,
-                ),
+                border: Border.all(color: active ? _green : _grey),
               ),
               child: Text(
                 _chips[i],
@@ -315,10 +324,7 @@ class _WishCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: AppImage(
-                      path: item.image,
-                      fit: BoxFit.cover,
-                    ),
+                    child: AppImage(path: item.image, fit: BoxFit.cover),
                   ),
                 ),
                 Positioned(
@@ -368,11 +374,7 @@ class _WishCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.check_circle,
-                        size: 14,
-                        color: _green,
-                      ),
+                      const Icon(Icons.check_circle, size: 14, color: _green),
                       const SizedBox(width: 4),
                       Text(
                         'In stock',

@@ -118,9 +118,9 @@ class _BuySellSearchScreenState extends ConsumerState<BuySellSearchScreen> {
                     ),
                   ),
                   GestureDetector(
-                    onTap: () => ref
-                        .read(buySellRecentSearchesProvider.notifier)
-                        .state = const [],
+                    onTap: () =>
+                        ref.read(buySellRecentSearchesProvider.notifier).state =
+                            const [],
                     child: Text(
                       'Clear all',
                       style: servicePoppins(
@@ -150,8 +150,7 @@ class _BuySellSearchScreenState extends ConsumerState<BuySellSearchScreen> {
                             final n = ref.read(
                               buySellRecentSearchesProvider.notifier,
                             );
-                            n.state =
-                                n.state.where((e) => e != term).toList();
+                            n.state = n.state.where((e) => e != term).toList();
                           },
                           child: const Padding(
                             padding: EdgeInsets.all(4),
@@ -170,7 +169,7 @@ class _BuySellSearchScreenState extends ConsumerState<BuySellSearchScreen> {
             ),
             const SizedBox(height: 6),
             for (final c
-                in ref.watch(buySellCategoriesProvider).value ??
+                in ref.watch(buySellCategoriesProvider).valueOrNull ??
                     const <BuySellCategory>[])
               InkWell(
                 onTap: () => context.push(

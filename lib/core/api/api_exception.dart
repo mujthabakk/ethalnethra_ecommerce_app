@@ -35,10 +35,7 @@ class ApiException implements Exception {
         return ApiException(fieldMsg, statusCode: status);
       }
     }
-    return ApiException(
-      e.message ?? 'Network error',
-      statusCode: status,
-    );
+    return ApiException(e.message ?? 'Network error', statusCode: status);
   }
 
   static String? _firstFieldError(Map<String, dynamic> data) {

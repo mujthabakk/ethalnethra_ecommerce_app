@@ -32,7 +32,9 @@ List<PincodeItem> pincodeItemsFromApi(dynamic raw) {
       return PincodeItem.fromJson(_normalizePincodeJson(e));
     }
     if (e is Map) {
-      return PincodeItem.fromJson(_normalizePincodeJson(Map<String, dynamic>.from(e)));
+      return PincodeItem.fromJson(
+        _normalizePincodeJson(Map<String, dynamic>.from(e)),
+      );
     }
     return PincodeItem(id: e.toString(), pincode: e.toString());
   }).toList();
@@ -50,9 +52,8 @@ Map<String, dynamic> _normalizePincodeJson(Map<String, dynamic> json) {
 @freezed
 class PincodesListResponse with _$PincodesListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory PincodesListResponse({
-    required List<PincodeItem> pincodes,
-  }) = _PincodesListResponse;
+  const factory PincodesListResponse({required List<PincodeItem> pincodes}) =
+      _PincodesListResponse;
 
   factory PincodesListResponse.fromJson(Map<String, dynamic> json) =>
       _$PincodesListResponseFromJson(json);

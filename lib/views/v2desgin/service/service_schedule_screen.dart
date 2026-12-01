@@ -11,6 +11,8 @@ import 'service_assets.dart';
 import 'service_data.dart';
 import 'service_widgets.dart';
 
+import '../../../core/widgets/app_toast.dart';
+
 enum _PayMethod { online, cash, later }
 
 /// Figma "Schedule Service" — issue, date/time, address, payment, confirm.
@@ -35,8 +37,18 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
   ];
   static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   final Set<int> _selectedIssues = {0};
@@ -71,7 +83,8 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
     final token = ref.read(authStorageProvider).token;
     if (token == null || token.isEmpty) return null;
     final list =
-        ref.watch(userAddressesProvider).value ?? const <UserAddressDto>[];
+        ref.watch(userAddressesProvider).valueOrNull ??
+        const <UserAddressDto>[];
     if (list.isEmpty) return null;
     return list.firstWhere((a) => a.isDefault, orElse: () => list.first);
   }
@@ -112,11 +125,7 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
 
   Future<void> _confirm() async {
     if (_selectedIssues.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Select at least one service')),
-        );
+      showAppToast(context, 'Select at least one service');
       return;
     }
     setState(() => _submitting = true);
@@ -129,7 +138,9 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
       _PayMethod.later => 'later',
     };
     try {
-      await ref.read(marketplaceRepositoryProvider).createBooking(
+      await ref
+          .read(marketplaceRepositoryProvider)
+          .createBooking(
             providerId: _p.id,
             issueIds: [
               for (final i in _selectedIssues)
@@ -145,9 +156,7 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.toString())));
+      showAppToast(context, e);
       return;
     }
     if (!mounted) return;
@@ -298,7 +307,10 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
                       _CheckBox(checked: checked),
                       const SizedBox(width: 18),
                       Expanded(
-                        child: Text(issue.title, style: servicePoppins(size: 16)),
+                        child: Text(
+                          issue.title,
+                          style: servicePoppins(size: 16),
+                        ),
                       ),
                       Text('₹ ${issue.price}', style: servicePoppins(size: 18)),
                     ],
@@ -333,7 +345,9 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
                 color: selected ? ServiceColors.primary : Colors.transparent,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: selected ? ServiceColors.primary : ServiceColors.border,
+                  color: selected
+                      ? ServiceColors.primary
+                      : ServiceColors.border,
                 ),
               ),
               child: Column(
@@ -421,9 +435,7 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
               ],
             ),
           ),
-          _ChangeButton(
-            onTap: () => context.push(AppRouter.selectLocation),
-          ),
+          _ChangeButton(onTap: () => context.push(AppRouter.selectLocation)),
         ],
       ),
     );
@@ -431,8 +443,18 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
 
   Widget _buildPayment() {
     final options = [
-      (_PayMethod.online, ServiceAssets.card, Icons.credit_card, 'UPI / Card / Wallet'),
-      (_PayMethod.cash, ServiceAssets.cash, Icons.payments_outlined, 'Cash on service completion'),
+      (
+        _PayMethod.online,
+        ServiceAssets.card,
+        Icons.credit_card,
+        'UPI / Card / Wallet',
+      ),
+      (
+        _PayMethod.cash,
+        ServiceAssets.cash,
+        Icons.payments_outlined,
+        'Cash on service completion',
+      ),
       (_PayMethod.later, ServiceAssets.payLater, Icons.schedule, 'Pay later'),
     ];
     return ServiceCard(
@@ -476,14 +498,14 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
     final label = servicePoppins(size: 14, color: ServiceColors.textSecondary);
     final value = servicePoppins(size: 15, weight: FontWeight.w500);
     Widget row(String l, String v) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Expanded(child: Text(l, style: label)),
-              Text(v, style: value),
-            ],
-          ),
-        );
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(child: Text(l, style: label)),
+          Text(v, style: value),
+        ],
+      ),
+    );
     return ServiceCard(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       radius: 12,
@@ -642,11 +664,8 @@ class _DashedLine extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(
             count,
-            (_) => Container(
-              width: dash,
-              height: 1,
-              color: ServiceColors.divider,
-            ),
+            (_) =>
+                Container(width: dash, height: 1, color: ServiceColors.divider),
           ),
         );
       },

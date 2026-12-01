@@ -8,6 +8,8 @@ import '../../core/models/orders/orders_models.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 class OrderStatusScreen extends ConsumerStatefulWidget {
   const OrderStatusScreen({super.key, required this.orderId});
 
@@ -75,10 +77,7 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
             TextButton(
               onPressed: () {
                 final text = controller.text.trim();
-                Navigator.pop(
-                  ctx,
-                  text.isEmpty ? 'Changed my mind' : text,
-                );
+                Navigator.pop(ctx, text.isEmpty ? 'Changed my mind' : text);
               },
               child: const Text('Cancel order'),
             ),
@@ -97,15 +96,11 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
       ref.invalidate(orderDetailProvider(widget.orderId));
       ref.invalidate(ordersListProvider);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(msg.message)));
+      showAppToast(context, msg.message);
       context.pop();
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      showAppToast(context, e);
     } finally {
       if (mounted) setState(() => _cancelling = false);
     }

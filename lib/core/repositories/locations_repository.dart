@@ -11,8 +11,9 @@ class LocationsRepository {
   final Dio _dio;
 
   Future<List<ZoneItem>> fetchZones() async {
-    final response =
-        await _dio.get<Map<String, dynamic>>(ApiEndpoints.locationsZones);
+    final response = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.locationsZones,
+    );
     final data = response.data;
     if (data == null) throw Exception('Empty zones response');
     return ZonesListResponse.fromJson(data).zones;

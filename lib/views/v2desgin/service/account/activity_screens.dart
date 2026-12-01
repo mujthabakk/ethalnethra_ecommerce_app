@@ -9,12 +9,14 @@ import '../../../../core/models/user/user_details_models.dart';
 import '../../../../core/providers/auth_providers.dart';
 import '../../../../core/providers/location_user_providers.dart';
 import '../../../../core/providers/marketplace_providers.dart';
+import '../../../../core/repositories/account_repository.dart';
 import '../../../../core/repositories/content_repository.dart';
 import '../../../../core/repositories/marketplace_repository.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_assets.dart';
 import '../service_widgets.dart';
 import 'account_widgets.dart';
+import '../../../../core/ads/rewarded_ads.dart';
 
 bool _loggedIn(WidgetRef ref) {
   final token = ref.read(authStorageProvider).token;
@@ -44,32 +46,32 @@ _Status _statusOf(String raw) {
 }
 
 ({String label, Color fg, Color bg}) _statusStyle(_Status s) => switch (s) {
-      _Status.upcoming => (
-          label: 'Upcoming',
-          fg: AccountColors.blue,
-          bg: const Color(0xFFC9DDF0),
-        ),
-      _Status.inProgress => (
-          label: 'In Progress',
-          fg: const Color(0xFFF57C00),
-          bg: const Color(0xFFF6DCC5),
-        ),
-      _Status.cancelled => (
-          label: 'Cancelled',
-          fg: const Color(0xFFD32F2F),
-          bg: const Color(0xFFF2C9C9),
-        ),
-      _Status.completed => (
-          label: 'Completed',
-          fg: const Color(0xFF2E7D32),
-          bg: const Color(0xFFD3EDD0),
-        ),
-      _Status.payment => (
-          label: 'Payment pending',
-          fg: const Color(0xFFF57C00),
-          bg: const Color(0xFFF6DCC5),
-        ),
-    };
+  _Status.upcoming => (
+    label: 'Upcoming',
+    fg: AccountColors.blue,
+    bg: const Color(0xFFC9DDF0),
+  ),
+  _Status.inProgress => (
+    label: 'In Progress',
+    fg: const Color(0xFFF57C00),
+    bg: const Color(0xFFF6DCC5),
+  ),
+  _Status.cancelled => (
+    label: 'Cancelled',
+    fg: const Color(0xFFD32F2F),
+    bg: const Color(0xFFF2C9C9),
+  ),
+  _Status.completed => (
+    label: 'Completed',
+    fg: const Color(0xFF2E7D32),
+    bg: const Color(0xFFD3EDD0),
+  ),
+  _Status.payment => (
+    label: 'Payment pending',
+    fg: const Color(0xFFF57C00),
+    bg: const Color(0xFFF6DCC5),
+  ),
+};
 
 /// Local photo for a booking when the API sends no image.
 String? _bookingImage(String text) {
@@ -148,13 +150,16 @@ class ServiceMyBookingsScreen extends ConsumerWidget {
                   ),
                   itemCount: items.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 16),
-                  itemBuilder: (_, i) => _BookingCard(
-                    booking: items[i],
-                    onContact: () => callNumber(
-                      context,
-                      items[i].phone.isNotEmpty
-                          ? items[i].phone
-                          : support?.phone ?? '',
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => _showBookingDetail(context, items[i]),
+                    child: _BookingCard(
+                      booking: items[i],
+                      onContact: () => callNumber(
+                        context,
+                        items[i].phone.isNotEmpty
+                            ? items[i].phone
+                            : support?.phone ?? '',
+                      ),
                     ),
                   ),
                 ),
@@ -162,6 +167,123 @@ class ServiceMyBookingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Booking detail sheet — GET /api/services/bookings/{id}.
+void _showBookingDetail(BuildContext context, ServiceBooking summary) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (_) => Consumer(
+      builder: (context, ref, _) {
+        final async = ref.watch(serviceBookingDetailProvider(summary.id));
+        final detail = async.valueOrNull;
+        final b = detail?.booking ?? summary;
+        final style = _statusStyle(_statusOf(b.status));
+        Widget row(String label, String value) => value.isEmpty
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 110,
+                      child: Text(
+                        label,
+                        style: servicePoppins(
+                          size: 12.5,
+                          color: AccountColors.grey,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(value, style: servicePoppins(size: 13)),
+                    ),
+                  ],
+                ),
+              );
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Booking #${b.id}',
+                        style: servicePoppins(
+                          size: 17,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      style.label,
+                      style: servicePoppins(size: 12.5, color: style.fg),
+                    ),
+                  ],
+                ),
+                if (async.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+                const SizedBox(height: 12),
+                row('Provider', b.providerName),
+                row('Date', formatDay(b.date)),
+                row('Time', b.timeSlot),
+                row('Address', b.addressLine),
+                row('Payment', detail?.paymentStatus ?? ''),
+                row('Amount', b.amount > 0 ? '₹ ${b.amount}' : ''),
+                if ((detail?.issues ?? const []).isNotEmpty) ...[
+                  const Divider(height: 22),
+                  for (final issue in detail!.issues)
+                    row(issue.title, issue.price > 0 ? '₹ ${issue.price}' : ''),
+                ],
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AccountColors.blue,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                    ),
+                    onPressed: () => callNumber(
+                      context,
+                      b.phone.isNotEmpty
+                          ? b.phone
+                          : ref
+                                    .read(helpCenterProvider)
+                                    .valueOrNull
+                                    ?.support
+                                    .phone ??
+                                '',
+                    ),
+                    icon: const Icon(Icons.call, size: 18),
+                    label: Text(
+                      'Contact Us',
+                      style: servicePoppins(size: 14, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class _BookingCard extends StatelessWidget {
@@ -290,8 +412,10 @@ class _BookingCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: style.bg,
                   borderRadius: BorderRadius.circular(12),
@@ -326,8 +450,10 @@ class _BookingCard extends StatelessWidget {
               GestureDetector(
                 onTap: onContact,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AccountColors.blue,
                     borderRadius: BorderRadius.circular(14),
@@ -358,7 +484,10 @@ class _BookingCard extends StatelessWidget {
     }
     return const ColoredBox(
       color: AccountColors.chip,
-      child: Icon(Icons.home_repair_service_outlined, color: AccountColors.blue),
+      child: Icon(
+        Icons.home_repair_service_outlined,
+        color: AccountColors.blue,
+      ),
     );
   }
 }
@@ -368,7 +497,87 @@ class _BookingCard extends StatelessWidget {
 class ServiceRewardsScreen extends ConsumerWidget {
   const ServiceRewardsScreen({super.key});
 
-  static const _days = [20, 20, 20, 20, 20, 40, 50];
+  static const _fallbackDays = [10, 15, 20, 25, 30, 40, 50];
+
+  Future<void> _watchAd(
+    BuildContext context,
+    WidgetRef ref,
+    AdsProgress ads,
+  ) async {
+    if (ads.watched >= ads.limit) {
+      showAccountSnack(context, 'Daily ad limit reached');
+      return;
+    }
+    showAccountSnack(context, 'Loading ad…');
+    final earned = await showRewardedAd(
+      androidUnitId: ads.androidAdUnitId,
+      iosUnitId: ads.iosAdUnitId,
+    );
+    if (!context.mounted) return;
+    if (!earned) {
+      showAccountSnack(context, 'Ad not completed. No coins added.');
+      return;
+    }
+    await _award(
+      context,
+      ref,
+      () => ref.read(accountRepositoryProvider).watchAd(ads.watched + 1),
+    );
+  }
+
+  /// Runs a coin-awarding call, shows the server message, refreshes.
+  Future<void> _award(
+    BuildContext context,
+    WidgetRef ref,
+    Future<RewardResult> Function() call,
+  ) async {
+    try {
+      final r = await call();
+      if (!context.mounted) return;
+      showAccountSnack(
+        context,
+        r.message.isNotEmpty
+            ? r.message
+            : r.alreadyClaimed
+            ? 'Already claimed'
+            : '+${r.coinsAwarded} coins added',
+      );
+    } catch (e) {
+      if (context.mounted) showAccountSnack(context, e.toString());
+    }
+    ref
+      ..invalidate(rewardWalletProvider)
+      ..invalidate(checkInProvider)
+      ..invalidate(rewardTasksProvider)
+      ..invalidate(adsProgressProvider);
+  }
+
+  IconData _taskIcon(String key) => switch (key) {
+    'enable_push' => Icons.notifications,
+    'rate_order' => Icons.star,
+    'refer_friend' => Icons.person_add_alt_1,
+    'complete_profile' => Icons.manage_accounts,
+    _ => Icons.card_giftcard,
+  };
+
+  /// "Go" action for a task that is not claimable yet.
+  void _goTask(
+    BuildContext context,
+    WidgetRef ref,
+    String key,
+    Referral? ref_,
+  ) {
+    switch (key) {
+      case 'enable_push':
+        openAppSettings();
+      case 'rate_order':
+        context.push(AppRouter.v2OrderTracking);
+      case 'refer_friend':
+        shareReferral(context, ref_);
+      case 'complete_profile':
+        context.push(AppRouter.serviceEditProfile);
+    }
+  }
 
   String _comma(int v) {
     final s = v.toString();
@@ -396,7 +605,18 @@ class ServiceRewardsScreen extends ConsumerWidget {
     }
     final wallet = ref.watch(rewardWalletProvider);
     final user = ref.watch(userDetailsProvider).valueOrNull;
-    final todayIndex = (DateTime.now().weekday - 1) % 7;
+    final checkIn = ref.watch(checkInProvider).valueOrNull;
+    final tasks = ref.watch(rewardTasksProvider).valueOrNull;
+    final ads =
+        ref.watch(adsProgressProvider).valueOrNull ?? const AdsProgress();
+    final referral = ref.watch(referralProvider).valueOrNull;
+    final todayIndex = checkIn?.todayIndex ?? (DateTime.now().weekday - 1) % 7;
+    final days = (checkIn?.days.isNotEmpty ?? false)
+        ? checkIn!.days
+        : [
+            for (var i = 0; i < 7; i++)
+              (day: i + 1, coins: _fallbackDays[i], claimed: i < todayIndex),
+          ];
 
     return AccountScaffold(
       title: 'Rewards',
@@ -414,7 +634,11 @@ class ServiceRewardsScreen extends ConsumerWidget {
 
           return RefreshIndicator(
             color: AccountColors.blue,
-            onRefresh: () async => ref.invalidate(rewardWalletProvider),
+            onRefresh: () async => ref
+              ..invalidate(rewardWalletProvider)
+              ..invalidate(checkInProvider)
+              ..invalidate(rewardTasksProvider)
+              ..invalidate(adsProgressProvider),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
@@ -458,7 +682,7 @@ class ServiceRewardsScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'Day ${todayIndex + 1} of 7',
+                            '${checkIn?.streak ?? 0} day streak',
                             style: servicePoppins(
                               size: 11.5,
                               color: Colors.white,
@@ -474,16 +698,16 @@ class ServiceRewardsScreen extends ConsumerWidget {
                   height: 58,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: _days.length,
+                    itemCount: days.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 9),
                     itemBuilder: (_, i) => _DayTile(
-                      label: i == todayIndex ? 'Today' : 'Day ${i + 1}',
-                      coins: _days[i],
-                      state: i < todayIndex
+                      label: i == todayIndex ? 'Today' : 'Day ${days[i].day}',
+                      coins: days[i].coins,
+                      state: days[i].claimed
                           ? _DayState.past
                           : i == todayIndex
-                              ? _DayState.today
-                              : _DayState.future,
+                          ? _DayState.today
+                          : _DayState.future,
                     ),
                   ),
                 ),
@@ -497,12 +721,17 @@ class ServiceRewardsScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(18),
                       ),
                     ),
-                    onPressed: () => showAccountSnack(
-                      context,
-                      'Daily check-in is coming soon',
-                    ),
+                    onPressed: checkIn?.checkedInToday == true
+                        ? null
+                        : () => _award(
+                            context,
+                            ref,
+                            ref.read(accountRepositoryProvider).checkIn,
+                          ),
                     child: Text(
-                      'Check In',
+                      checkIn?.checkedInToday == true
+                          ? 'Checked in today'
+                          : 'Check In',
                       style: servicePoppins(size: 13.5, color: Colors.white),
                     ),
                   ),
@@ -510,45 +739,45 @@ class ServiceRewardsScreen extends ConsumerWidget {
                 const SizedBox(height: 26),
                 Text('Earn Rewards', style: servicePoppins(size: 14.5)),
                 const SizedBox(height: 6),
-                _EarnRow(
-                  icon: Icons.notifications,
-                  title: 'Enable push notifications',
-                  subtitle: 'Get real time updates',
-                  coins: 20,
-                  action: 'Go',
-                  onTap: () => openAppSettings(),
-                ),
-                _EarnRow(
-                  icon: Icons.star,
-                  title: 'Rate your Order',
-                  subtitle: 'Share your experience',
-                  coins: 15,
-                  action: 'Claim',
-                  onTap: () => context.push(AppRouter.v2OrderTracking),
-                ),
-                _EarnRow(
-                  icon: Icons.person_add_alt_1,
-                  title: 'Refer a friend',
-                  subtitle: 'Invite friends to ethalnethra',
-                  coins: 100,
-                  action: 'Claim',
-                  onTap: () => copyInvite(context, code: user?.id ?? ''),
-                ),
-                _EarnRow(
-                  icon: Icons.manage_accounts,
-                  title: 'Complete Profile',
-                  subtitle: 'Give all your details',
-                  coins: 30,
-                  action: 'Go',
-                  onTap: () => context.push(AppRouter.serviceEditProfile),
-                ),
+                if (tasks == null)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                for (final t in tasks ?? const <RewardTask>[])
+                  _EarnRow(
+                    icon: _taskIcon(t.key),
+                    title: t.title,
+                    subtitle: t.description,
+                    coins: t.coins,
+                    action: switch (t.status) {
+                      'claimed' => 'Done',
+                      'claimable' => 'Claim',
+                      _ => 'Go',
+                    },
+                    onTap: switch (t.status) {
+                      'claimed' => () => showAccountSnack(
+                        context,
+                        'Already claimed',
+                      ),
+                      'claimable' => () => _award(
+                        context,
+                        ref,
+                        () => ref
+                            .read(accountRepositoryProvider)
+                            .claimTask(t.key),
+                      ),
+                      _ => () => _goTask(context, ref, t.key, referral),
+                    },
+                  ),
                 _EarnRow(
                   icon: Icons.play_arrow_rounded,
-                  title: 'Watch Ads (0/9)',
+                  title: 'Watch Ads (${ads.watched}/${ads.limit})',
                   subtitle: 'watch more, get more rewards',
                   action: 'Watch',
-                  onTap: () =>
-                      showAccountSnack(context, 'Watch ads is coming soon'),
+                  // Show an AdMob rewarded ad; POST /ads/{n}/watched only
+                  // after the user earned the reward.
+                  onTap: () => _watchAd(context, ref, ads),
                   divider: false,
                 ),
                 const SizedBox(height: 8),
@@ -556,12 +785,14 @@ class ServiceRewardsScreen extends ConsumerWidget {
                   height: 56,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: 9,
+                    itemCount: ads.limit,
                     separatorBuilder: (_, __) => const SizedBox(width: 13),
                     itemBuilder: (_, i) => _DayTile(
                       label: 'Ad ${(i + 1).toString().padLeft(2, '0')}',
-                      coins: 10,
-                      state: _DayState.future,
+                      coins: ads.coinsPerAd,
+                      state: i < ads.watched
+                          ? _DayState.past
+                          : _DayState.future,
                       width: 44,
                     ),
                   ),
@@ -569,11 +800,13 @@ class ServiceRewardsScreen extends ConsumerWidget {
                 const SizedBox(height: 14),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(3),
-                  child: const LinearProgressIndicator(
-                    value: 0,
+                  child: LinearProgressIndicator(
+                    value: ads.limit == 0 ? 0 : ads.watched / ads.limit,
                     minHeight: 5,
-                    backgroundColor: Color(0xFFB7DBF7),
-                    valueColor: AlwaysStoppedAnimation(AccountColors.blue),
+                    backgroundColor: const Color(0xFFB7DBF7),
+                    valueColor: const AlwaysStoppedAnimation(
+                      AccountColors.blue,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -583,26 +816,29 @@ class ServiceRewardsScreen extends ConsumerWidget {
                   Text('Recent activity', style: servicePoppins(size: 14.5)),
                   const SizedBox(height: 6),
                   for (final t in tx)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: Text(
-                        '${t['remarks'] ?? t['title'] ?? 'Reward'}',
-                        style: servicePoppins(size: 13),
-                      ),
-                      subtitle: Text(
-                        formatDay('${t['date'] ?? t['created_at'] ?? ''}'),
-                        style: servicePoppins(
-                          size: 11,
-                          color: AccountColors.grey,
+                    Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: Text(
+                          '${t['remarks'] ?? t['title'] ?? 'Reward'}',
+                          style: servicePoppins(size: 13),
                         ),
-                      ),
-                      trailing: Text(
-                        '${t['coins'] ?? t['amount'] ?? ''}',
-                        style: servicePoppins(
-                          size: 13,
-                          weight: FontWeight.w500,
-                          color: AccountColors.blue,
+                        subtitle: Text(
+                          formatDay('${t['date'] ?? t['created_at'] ?? ''}'),
+                          style: servicePoppins(
+                            size: 11,
+                            color: AccountColors.grey,
+                          ),
+                        ),
+                        trailing: Text(
+                          '${t['coins'] ?? t['amount'] ?? ''}',
+                          style: servicePoppins(
+                            size: 13,
+                            weight: FontWeight.w500,
+                            color: AccountColors.blue,
+                          ),
                         ),
                       ),
                     ),
@@ -719,9 +955,8 @@ class _WavePainter extends CustomPainter {
       final y0 = row * 13.0;
       path.moveTo(0, y0);
       for (double x = 0; x <= size.width; x += 6) {
-        final y = y0 +
-            math.sin(x / 22 + row) * 5 +
-            math.cos(x / 41 + row * 0.7) * 4;
+        final y =
+            y0 + math.sin(x / 22 + row) * 5 + math.cos(x / 41 + row * 0.7) * 4;
         path.lineTo(x, y);
       }
       canvas.drawPath(path, paint);
@@ -757,8 +992,8 @@ class _DayTile extends StatelessWidget {
         color: today
             ? AccountColors.blue
             : past
-                ? const Color(0xFF7FC7E8)
-                : const Color(0xFFEDEDED),
+            ? const Color(0xFF7FC7E8)
+            : const Color(0xFFEDEDED),
         borderRadius: BorderRadius.circular(4),
       ),
       padding: const EdgeInsets.all(2),
@@ -772,8 +1007,8 @@ class _DayTile extends StatelessWidget {
               color: today
                   ? Colors.white
                   : past
-                      ? Colors.white
-                      : AccountColors.grey,
+                  ? Colors.white
+                  : AccountColors.grey,
             ),
           ),
           const SizedBox(height: 3),
@@ -917,8 +1152,9 @@ class _RedeemBanner extends StatelessWidget {
       child: Row(
         children: [
           ClipRRect(
-            borderRadius:
-                const BorderRadius.horizontal(left: Radius.circular(8)),
+            borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(8),
+            ),
             child: Image.asset(
               ServiceAssets.houseKeeping,
               width: 70,
@@ -970,7 +1206,23 @@ class _RedeemBanner extends StatelessWidget {
 
 // ────────────────────────── Notifications ──────────────────────────
 
-IconData _notificationIcon(String title) {
+IconData _notificationIcon(String title, [String type = '']) {
+  switch (type) {
+    case 'provider_on_way':
+      return Icons.local_shipping_outlined;
+    case 'booking_confirmed':
+      return Icons.check_circle_outline;
+    case 'new_message':
+      return Icons.chat_bubble_outline;
+    case 'rescheduled':
+      return Icons.schedule;
+    case 'completed':
+      return Icons.inventory_2_outlined;
+    case 'rate_experience':
+      return Icons.star;
+    case 'offer':
+      return Icons.card_giftcard;
+  }
   final t = title.toLowerCase();
   if (t.contains('way') || t.contains('arriv') || t.contains('dispatch')) {
     return Icons.local_shipping_outlined;
@@ -1054,9 +1306,9 @@ class ServiceNotificationsScreen extends ConsumerWidget {
   }
 
   Widget _heading(String text) => Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 14),
-        child: Text(text, style: servicePoppins(size: 15)),
-      );
+    padding: const EdgeInsets.only(top: 12, bottom: 14),
+    child: Text(text, style: servicePoppins(size: 15)),
+  );
 }
 
 class _NotificationCard extends StatelessWidget {
@@ -1096,7 +1348,7 @@ class _NotificationCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AccountIconTile(
-                icon: _notificationIcon(item.title),
+                icon: _notificationIcon(item.title, item.type),
                 size: 48,
                 filled: highlight,
               ),
@@ -1136,6 +1388,180 @@ class _NotificationCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────── My Enquiries ───────────────────────────
+
+/// GET /api/services/enquiries — enquiries sent from the enquiry form.
+class ServiceMyEnquiriesScreen extends ConsumerWidget {
+  const ServiceMyEnquiriesScreen({super.key});
+
+  ({String label, Color fg, Color bg}) _style(String raw) {
+    final s = raw.toLowerCase();
+    if (s.contains('close') ||
+        s.contains('complete') ||
+        s.contains('resolved')) {
+      return (
+        label: 'Closed',
+        fg: const Color(0xFF2E7D32),
+        bg: const Color(0xFFD3EDD0),
+      );
+    }
+    if (s.contains('contact') ||
+        s.contains('progress') ||
+        s.contains('assign')) {
+      return (
+        label: 'Contacted',
+        fg: const Color(0xFFF57C00),
+        bg: const Color(0xFFF6DCC5),
+      );
+    }
+    if (s.contains('cancel') || s.contains('reject')) {
+      return (
+        label: 'Cancelled',
+        fg: const Color(0xFFD32F2F),
+        bg: const Color(0xFFF2C9C9),
+      );
+    }
+    return (label: 'New', fg: AccountColors.blue, bg: const Color(0xFFC9DDF0));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!_loggedIn(ref)) {
+      return AccountScaffold(
+        title: 'My Enquiries',
+        body: AccountError(error: '401', onRetry: () {}),
+      );
+    }
+    final async = ref.watch(myEnquiriesProvider);
+    return AccountScaffold(
+      title: 'My Enquiries',
+      body: async.when(
+        loading: () => const AccountLoading(),
+        error: (e, _) => AccountError(
+          error: e,
+          onRetry: () => ref.invalidate(myEnquiriesProvider),
+        ),
+        data: (items) => RefreshIndicator(
+          color: AccountColors.blue,
+          onRefresh: () async => ref.invalidate(myEnquiriesProvider),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              22,
+              6,
+              22,
+              24 + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              if (items.isEmpty) ...[
+                const SizedBox(height: 110),
+                const AccountEmpty(
+                  text: 'No enquiries yet.\nSend one from any service.',
+                  icon: Icons.mark_email_unread_outlined,
+                ),
+                Center(
+                  child: TextButton(
+                    onPressed: () => context.go(AppRouter.serviceHome),
+                    child: Text(
+                      'Browse services',
+                      style: servicePoppins(color: AccountColors.blue),
+                    ),
+                  ),
+                ),
+              ],
+              for (final e in items) ...[
+                Builder(
+                  builder: (_) {
+                    final st = _style(e.status);
+                    return Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AccountColors.cardGrey,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  e.service.isEmpty
+                                      ? 'Service enquiry'
+                                      : e.service,
+                                  style: servicePoppins(
+                                    size: 13.5,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '#${e.number.isEmpty ? e.id : e.number}',
+                                style: servicePoppins(
+                                  size: 11,
+                                  weight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (e.message.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              e.message,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: servicePoppins(
+                                size: 11.5,
+                                color: AccountColors.grey,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: st.bg,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  st.label,
+                                  style: servicePoppins(
+                                    size: 11.5,
+                                    color: st.fg,
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              if (e.createdAt.isNotEmpty)
+                                Text(
+                                  formatDay(e.createdAt.split('T').first),
+                                  style: servicePoppins(
+                                    size: 10.5,
+                                    color: AccountColors.grey,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 14),
+              ],
             ],
           ),
         ),

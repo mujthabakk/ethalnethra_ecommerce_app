@@ -15,13 +15,13 @@ abstract final class SparePartsColors {
   /// Figma card fill: linear FFFFFF → 0C69AA (bottom-left → top-right),
   /// layered over the light page so it reads as a soft blue glass.
   static LinearGradient card({double alpha = 0.8}) => LinearGradient(
-        begin: Alignment.bottomLeft,
-        end: Alignment.topRight,
-        colors: [
-          white.withValues(alpha: alpha * 0.55),
-          blue.withValues(alpha: alpha),
-        ],
-      );
+    begin: Alignment.bottomLeft,
+    end: Alignment.topRight,
+    colors: [
+      white.withValues(alpha: alpha * 0.55),
+      blue.withValues(alpha: alpha),
+    ],
+  );
 }
 
 /// "₹ 500/per day" with the period in a lighter weight.

@@ -33,13 +33,12 @@ TextStyle servicePoppins({
   FontWeight weight = FontWeight.w400,
   Color color = ServiceColors.textPrimary,
   double? height,
-}) =>
-    GoogleFonts.poppins(
-      fontSize: size,
-      fontWeight: weight,
-      color: color,
-      height: height,
-    );
+}) => GoogleFonts.poppins(
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+);
 
 /// Scaffold with the CDEAFF → EEEEEE linear gradient background.
 class ServiceScaffold extends StatelessWidget {
@@ -172,7 +171,10 @@ class ServiceSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 22, bottom: 12),
-      child: Text(text, style: servicePoppins(size: 16, weight: FontWeight.w500)),
+      child: Text(
+        text,
+        style: servicePoppins(size: 16, weight: FontWeight.w500),
+      ),
     );
   }
 }
@@ -210,7 +212,7 @@ String serviceLocationLabel(WidgetRef ref) {
   final token = ref.read(authStorageProvider).token;
   if (token == null || token.isEmpty) return 'Select location';
   final list =
-      ref.watch(userAddressesProvider).value ?? const <UserAddressDto>[];
+      ref.watch(userAddressesProvider).valueOrNull ?? const <UserAddressDto>[];
   if (list.isEmpty) return 'Select location';
   final current = list.firstWhere((a) => a.isDefault, orElse: () => list.first);
   final line = current.addressLine.trim();
@@ -286,10 +288,8 @@ class ServiceLocationHeader extends ConsumerWidget {
                   width: 54,
                   height: 54,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const CircleAvatar(
-                    radius: 27,
-                    child: Icon(Icons.person),
-                  ),
+                  errorBuilder: (_, __, ___) =>
+                      const CircleAvatar(radius: 27, child: Icon(Icons.person)),
                 ),
               ),
             ),

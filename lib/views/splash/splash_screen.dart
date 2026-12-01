@@ -120,10 +120,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                       child: CircularProgressIndicator(color: Colors.white),
                     )
                   else ...[
-                    PrimaryButton(
-                      text: 'Get Started',
-                      onPressed: _getStarted,
-                    ),
+                    PrimaryButton(text: 'Get Started', onPressed: _getStarted),
                     const SizedBox(height: 90),
                   ],
                 ],

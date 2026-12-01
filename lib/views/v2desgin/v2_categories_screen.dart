@@ -25,7 +25,8 @@ class _V2CategoriesScreenState extends ConsumerState<V2CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = ref.watch(homeCategoriesProvider).value ?? const [];
+    final categories =
+        ref.watch(homeCategoriesProvider).valueOrNull ?? const [];
     final bottomPad = MediaQuery.paddingOf(context).bottom;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -46,11 +47,11 @@ class _V2CategoriesScreenState extends ConsumerState<V2CategoriesScreen> {
                       physics: const BouncingScrollPhysics(),
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: 0.92,
-                      ),
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 0.92,
+                          ),
                       itemCount: categories.length,
                       itemBuilder: (context, i) {
                         final c = categories[i];
@@ -333,10 +334,7 @@ class _CategoryCard extends StatelessWidget {
             right: -4,
             bottom: -6,
             top: 44,
-            child: AppImage(
-              path: image,
-              fit: BoxFit.contain,
-            ),
+            child: AppImage(path: image, fit: BoxFit.contain),
           ),
         ],
       ),

@@ -67,13 +67,21 @@ class OrdersListResponse with _$OrdersListResponse {
 class RewardWallet with _$RewardWallet {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory RewardWallet({
-    @JsonKey(name: 'available_coins', fromJson: intFromJson) @Default(0) int availableCoins,
-    @JsonKey(name: 'minimum_required', fromJson: intFromJson) @Default(0) int minimumRequired,
-    @JsonKey(name: 'can_redeem', fromJson: boolFromJson) @Default(false) bool canRedeem,
+    @JsonKey(name: 'available_coins', fromJson: intFromJson)
+    @Default(0)
+    int availableCoins,
+    @JsonKey(name: 'minimum_required', fromJson: intFromJson)
+    @Default(0)
+    int minimumRequired,
+    @JsonKey(name: 'can_redeem', fromJson: boolFromJson)
+    @Default(false)
+    bool canRedeem,
     @JsonKey(name: 'maximum_discount', fromJson: doubleFromJson)
     @Default(0)
     double maximumDiscount,
-    @JsonKey(name: 'coin_value', fromJson: doubleFromJson) @Default(1) double coinValue,
+    @JsonKey(name: 'coin_value', fromJson: doubleFromJson)
+    @Default(1)
+    double coinValue,
     @JsonKey(name: 'coins_to_be_earned', fromJson: intFromJson)
     @Default(0)
     int coinsToBeEarned,
@@ -103,7 +111,9 @@ class CheckoutAddress with _$CheckoutAddress {
 class CheckoutItem with _$CheckoutItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CheckoutItem({
-    @JsonKey(name: 'product_id', fromJson: intFromJson) @Default(0) int productId,
+    @JsonKey(name: 'product_id', fromJson: intFromJson)
+    @Default(0)
+    int productId,
     @Default('') String name,
     @JsonKey(fromJson: doubleFromJson) @Default(0) double price,
     @JsonKey(fromJson: doubleFromJson) @Default(0) double quantity,
@@ -152,7 +162,9 @@ class PaymentRewardInfo with _$PaymentRewardInfo {
     @JsonKey(name: 'available_coins', fromJson: intFromJson)
     @Default(0)
     int availableCoins,
-    @JsonKey(name: 'can_redeem', fromJson: boolFromJson) @Default(false) bool canRedeem,
+    @JsonKey(name: 'can_redeem', fromJson: boolFromJson)
+    @Default(false)
+    bool canRedeem,
     @JsonKey(name: 'reward_discount', fromJson: doubleFromJson)
     @Default(0)
     double rewardDiscount,
@@ -227,7 +239,9 @@ class CreatePaymentResponse with _$CreatePaymentResponse {
 class PlaceOrderResponse with _$PlaceOrderResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory PlaceOrderResponse({
-    @JsonKey(name: 'order_id', fromJson: stringFromJson) @Default('') String orderId,
+    @JsonKey(name: 'order_id', fromJson: stringFromJson)
+    @Default('')
+    String orderId,
     @JsonKey(name: 'order_number') @Default('') String orderNumber,
     @Default('') String status,
     @JsonKey(name: 'tracking_url') @Default('') String trackingUrl,
@@ -238,7 +252,9 @@ class PlaceOrderResponse with _$PlaceOrderResponse {
     double deliveryCharge,
     @JsonKey(fromJson: doubleFromJson) @Default(0) double total,
     @JsonKey(fromJson: doubleFromJson) @Default(0) double discount,
-    @JsonKey(fromJson: dynamicListFromJson) @Default([]) List<dynamic> discounts,
+    @JsonKey(fromJson: dynamicListFromJson)
+    @Default([])
+    List<dynamic> discounts,
     @JsonKey(name: 'loyalty_applied') @Default(false) bool loyaltyApplied,
     @Default('') String eta,
     @JsonKey(name: 'payment_method') @Default('') String paymentMethod,
@@ -302,7 +318,8 @@ extension OrderDetailItemDisplay on OrderDetailItem {
     return '$qtyStr, Price';
   }
 
-  String get lineTotalLabel => '₹${(subtotal > 0 ? subtotal : price * quantity).toStringAsFixed(2)}';
+  String get lineTotalLabel =>
+      '₹${(subtotal > 0 ? subtotal : price * quantity).toStringAsFixed(2)}';
 
   int? get productIdInt => int.tryParse(productId);
 }
@@ -324,7 +341,9 @@ class OrderDetailResponse with _$OrderDetailResponse {
     double deliveryCharge,
     @JsonKey() @Default('') String notes,
     @Default([]) List<OrderDetailItem> items,
-    @JsonKey(name: 'order_history') @Default([]) List<OrderDetailItem> historyItems,
+    @JsonKey(name: 'order_history')
+    @Default([])
+    List<OrderDetailItem> historyItems,
   }) = _OrderDetailResponse;
 
   factory OrderDetailResponse.fromJson(Map<String, dynamic> json) =>

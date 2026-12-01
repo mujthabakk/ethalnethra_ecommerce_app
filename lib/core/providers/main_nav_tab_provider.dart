@@ -7,8 +7,9 @@ const int kMainNavCartTabIndex = 2;
 
 /// Selected index for [MainNavScreen] bottom bar.
 /// Defaults to Categories so that is the initial / home page.
-final mainNavTabIndexProvider =
-    StateProvider<int>((ref) => kMainNavCategoryTabIndex);
+final mainNavTabIndexProvider = StateProvider<int>(
+  (ref) => kMainNavCategoryTabIndex,
+);
 
 /// Selects the category tab before opening the dashboard.
 void resetMainNavToHome(WidgetRef ref) {

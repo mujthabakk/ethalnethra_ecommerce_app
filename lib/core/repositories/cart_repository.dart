@@ -43,13 +43,14 @@ class CartRepository {
     }
   }
 
-  Future<void> updateLineQuantity(String lineId, {required num quantity}) async {
+  Future<void> updateLineQuantity(
+    String lineId, {
+    required num quantity,
+  }) async {
     try {
       await _dio.put<Map<String, dynamic>>(
         ApiEndpoints.cartUpdate(lineId),
-        data: {
-          'quantity': quantity is int ? quantity : quantity.toDouble(),
-        },
+        data: {'quantity': quantity is int ? quantity : quantity.toDouble()},
       );
     } on DioException catch (e) {
       throw ApiException.fromDio(e);

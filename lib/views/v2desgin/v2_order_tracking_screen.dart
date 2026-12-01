@@ -9,6 +9,9 @@ import '../../core/models/orders/orders_models.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
 import 'v2_assets.dart';
+import '../../core/models/orders/track_coords.dart';
+
+import '../../core/widgets/app_toast.dart';
 
 /// Figma Tracking Order — map + bottom sheet status / products / tip.
 class V2OrderTrackingScreen extends ConsumerStatefulWidget {
@@ -41,7 +44,7 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
   static const _mid = LatLng(10.5288, 76.2122);
 
   List<OrderListItem> get _orders =>
-      ref.watch(ordersListProvider).value?.orders ?? const [];
+      ref.watch(ordersListProvider).valueOrNull?.orders ?? const [];
 
   OrderListItem? get _activeOrder => _orders.isEmpty ? null : _orders.first;
 
@@ -55,20 +58,15 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
     final order = _activeOrder;
     if (order == null) return;
     try {
-      await ref.read(ordersRepositoryProvider).cancelOrder(
-            order.id,
-            reason: 'Ordered by mistake',
-          );
+      await ref
+          .read(ordersRepositoryProvider)
+          .cancelOrder(order.id, reason: 'Ordered by mistake');
       ref.invalidate(ordersListProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Order cancelled')),
-      );
+      showAppToast(context, 'Order cancelled');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      showAppToast(context, e);
     }
   }
 
@@ -79,10 +77,17 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.paddingOf(context).bottom;
     final orderId = _activeOrder?.id ?? '';
+    TrackCoords? coords;
     if (orderId.isNotEmpty) {
       ref.watch(orderDetailProvider(orderId));
       ref.watch(orderTrackProvider(orderId));
+      coords = ref.watch(orderTrackCoordsProvider(orderId)).valueOrNull;
     }
+    // Live rider/destination from the track API; fixed demo route otherwise.
+    final live = coords != null && coords.hasRoute;
+    final origin = live ? coords.rider! : _origin;
+    final dest = live ? coords.dest! : _dest;
+    final mid = live ? coords.center! : _mid;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -92,10 +97,8 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
           fit: StackFit.expand,
           children: [
             GoogleMap(
-              initialCameraPosition: const CameraPosition(
-                target: _mid,
-                zoom: 14.8,
-              ),
+              key: ValueKey(mid),
+              initialCameraPosition: CameraPosition(target: mid, zoom: 14.8),
               style: _mapStyle,
               zoomControlsEnabled: false,
               myLocationButtonEnabled: false,
@@ -106,13 +109,13 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                   polylineId: const PolylineId('route'),
                   color: _green,
                   width: 5,
-                  points: const [_origin, _mid, _dest],
+                  points: live ? [origin, dest] : [origin, mid, dest],
                 ),
               },
               circles: {
                 Circle(
                   circleId: const CircleId('dest'),
-                  center: _dest,
+                  center: dest,
                   radius: 28,
                   fillColor: Colors.white,
                   strokeColor: _green,
@@ -122,7 +125,7 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
               markers: {
                 Marker(
                   markerId: const MarkerId('driver'),
-                  position: _mid,
+                  position: live ? origin : mid,
                   icon: BitmapDescriptor.defaultMarkerWithHue(
                     BitmapDescriptor.hueGreen,
                   ),
@@ -194,11 +197,8 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                   height: 48,
                   color: _green,
                   colorBlendMode: BlendMode.srcIn,
-                  errorBuilder: (_, __, ___) => const Icon(
-                    Icons.location_on,
-                    size: 48,
-                    color: _green,
-                  ),
+                  errorBuilder: (_, __, ___) =>
+                      const Icon(Icons.location_on, size: 48, color: _green),
                 ),
               ),
             ),
@@ -302,7 +302,9 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
               Text(
                 _track?.status.isNotEmpty == true
                     ? _track!.status
-                    : (_orders.isEmpty ? 'No active order' : _orders.first.status),
+                    : (_orders.isEmpty
+                          ? 'No active order'
+                          : _orders.first.status),
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -360,10 +362,7 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
               final afterStep = i ~/ 2;
               final done = afterStep < _activeStep;
               return Expanded(
-                child: Container(
-                  height: 3,
-                  color: done ? _green : _grey,
-                ),
+                child: Container(height: 3, color: done ? _green : _grey),
               );
             }
             final step = i ~/ 2;
@@ -378,7 +377,11 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
               ),
               alignment: Alignment.center,
               child: step == 0
-                  ? const Icon(Icons.check_rounded, size: 20, color: Colors.white)
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 20,
+                      color: Colors.white,
+                    )
                   : Image.asset(
                       s.$1!,
                       width: 18,
@@ -471,10 +474,7 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
     return Container(
       width: 42,
       height: 42,
-      decoration: const BoxDecoration(
-        color: _mint,
-        shape: BoxShape.circle,
-      ),
+      decoration: const BoxDecoration(color: _mint, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Image.asset(
         asset,

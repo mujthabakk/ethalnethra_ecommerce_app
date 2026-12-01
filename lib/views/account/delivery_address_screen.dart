@@ -9,6 +9,8 @@ import '../../core/models/location/pincode_item.dart';
 import '../../core/models/user/user_address_models.dart';
 import '../../core/providers/location_user_providers.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 class DeliveryAddressScreen extends ConsumerWidget {
   const DeliveryAddressScreen({super.key});
 
@@ -41,14 +43,10 @@ class DeliveryAddressScreen extends ConsumerWidget {
         .setDefaultAddress(address.id);
     if (!context.mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Default address updated')),
-      );
+      showAppToast(context, 'Default address updated');
     } else {
       final err = ref.read(saveAddressNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err ?? 'Could not set default address')),
-      );
+      showAppToast(context, err ?? 'Could not set default address');
     }
   }
 
@@ -61,9 +59,7 @@ class DeliveryAddressScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete address'),
-        content: Text(
-          'Remove "${address.label}" from your saved addresses?',
-        ),
+        content: Text('Remove "${address.label}" from your saved addresses?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -84,14 +80,10 @@ class DeliveryAddressScreen extends ConsumerWidget {
         .deleteAddress(address.id);
     if (!context.mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Address deleted')),
-      );
+      showAppToast(context, 'Address deleted');
     } else {
       final err = ref.read(saveAddressNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err ?? 'Could not delete address')),
-      );
+      showAppToast(context, err ?? 'Could not delete address');
     }
   }
 
@@ -402,25 +394,21 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
     final z = int.tryParse(_zoneId ?? '');
     final a = int.tryParse(_areaId ?? '');
     if (z == null || a == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select zone and area')),
-      );
+      showAppToast(context, 'Select zone and area');
       return;
     }
     if (_label.text.trim().isEmpty || _line.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter label and address')),
-      );
+      showAppToast(context, 'Enter label and address');
       return;
     }
     if (_pincodeId == null || _pincodeId!.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select pincode')),
-      );
+      showAppToast(context, 'Select pincode');
       return;
     }
 
-    final ok = await ref.read(saveAddressNotifierProvider.notifier).submit(
+    final ok = await ref
+        .read(saveAddressNotifierProvider.notifier)
+        .submit(
           label: _label.text.trim(),
           zoneId: z,
           areaId: a,
@@ -433,18 +421,13 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.isEditing ? 'Address updated' : 'Address saved',
-          ),
-        ),
+      showAppToast(
+        context,
+        widget.isEditing ? 'Address updated' : 'Address saved',
       );
     } else {
       final err = ref.read(saveAddressNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err ?? 'Could not save address')),
-      );
+      showAppToast(context, err ?? 'Could not save address');
     }
   }
 
@@ -509,8 +492,8 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
                     child: DropdownButton<String>(
                       isExpanded: true,
                       hint: const Text('Select zone'),
-                      value: _zoneId != null &&
-                              zones.any((z) => z.id == _zoneId)
+                      value:
+                          _zoneId != null && zones.any((z) => z.id == _zoneId)
                           ? _zoneId
                           : null,
                       items: zones
@@ -557,8 +540,8 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
                     child: DropdownButton<String>(
                       isExpanded: true,
                       hint: const Text('Select area'),
-                      value: _areaId != null &&
-                              areas.any((a) => a.id == _areaId)
+                      value:
+                          _areaId != null && areas.any((a) => a.id == _areaId)
                           ? _areaId
                           : null,
                       items: areas
@@ -627,7 +610,8 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
                     child: DropdownButton<String>(
                       isExpanded: true,
                       hint: const Text('Select pincode'),
-                      value: _pincodeId != null &&
+                      value:
+                          _pincodeId != null &&
                               pincodes.any((p) => p.id == _pincodeId)
                           ? _pincodeId
                           : null,

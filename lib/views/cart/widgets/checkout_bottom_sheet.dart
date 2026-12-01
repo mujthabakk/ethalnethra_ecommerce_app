@@ -12,6 +12,8 @@ import '../../../core/providers/orders_action_providers.dart';
 import '../../../core/routes/app_router.dart';
 import '../payment_webview_screen.dart';
 
+import '../../../core/widgets/app_toast.dart';
+
 class CheckoutBottomSheet extends ConsumerStatefulWidget {
   const CheckoutBottomSheet({
     super.key,
@@ -56,23 +58,13 @@ class _CheckoutBottomSheetState extends ConsumerState<CheckoutBottomSheet> {
 
   void _showError(Object? e) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$e'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    showAppToast(context, e);
   }
 
   Future<void> _placeOrder() async {
     final id = _selectedAddressId;
     if (id == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Select a delivery address'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppToast(context, 'Select a delivery address');
       return;
     }
 
@@ -88,7 +80,9 @@ class _CheckoutBottomSheetState extends ConsumerState<CheckoutBottomSheet> {
       if (!mounted) return;
 
       if (payment == null) {
-        ref.read(placeOrderNotifierProvider).whenOrNull(error: (e, _) => _showError(e));
+        ref
+            .read(placeOrderNotifierProvider)
+            .whenOrNull(error: (e, _) => _showError(e));
         return;
       }
 
@@ -100,10 +94,8 @@ class _CheckoutBottomSheetState extends ConsumerState<CheckoutBottomSheet> {
 
       final result = await Navigator.of(context).push<PlaceOrderResponse?>(
         MaterialPageRoute(
-          builder: (_) => PaymentWebViewScreen(
-            paymentLink: link,
-            payment: payment,
-          ),
+          builder: (_) =>
+              PaymentWebViewScreen(paymentLink: link, payment: payment),
         ),
       );
 
@@ -133,7 +125,9 @@ class _CheckoutBottomSheetState extends ConsumerState<CheckoutBottomSheet> {
       context.push(AppRouter.orderSuccess, extra: res);
       ref.invalidate(placeOrderNotifierProvider);
     } else {
-      ref.read(placeOrderNotifierProvider).whenOrNull(error: (e, _) => _showError(e));
+      ref
+          .read(placeOrderNotifierProvider)
+          .whenOrNull(error: (e, _) => _showError(e));
     }
   }
 
@@ -270,8 +264,9 @@ class _CheckoutBottomSheetState extends ConsumerState<CheckoutBottomSheet> {
                       foregroundColor: isSelected
                           ? Colors.white
                           : AppColors.primary,
-                      backgroundColor:
-                          isSelected ? AppColors.primary : Colors.transparent,
+                      backgroundColor: isSelected
+                          ? AppColors.primary
+                          : Colors.transparent,
                       side: BorderSide(
                         color: AppColors.primary.withValues(
                           alpha: canRedeem ? 1 : 0.4,
@@ -283,7 +278,9 @@ class _CheckoutBottomSheetState extends ConsumerState<CheckoutBottomSheet> {
                       ),
                     ),
                     child: Text(
-                      isSelected ? 'Reward coins applied' : 'Redeem reward coins',
+                      isSelected
+                          ? 'Reward coins applied'
+                          : 'Redeem reward coins',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: isSelected
@@ -312,7 +309,9 @@ class _CheckoutBottomSheetState extends ConsumerState<CheckoutBottomSheet> {
         ? (wallet?.maximumDiscount ?? 0)
         : (checkout?.discount ?? 0);
     final total = redeeming
-        ? (wallet?.payableAfterRedeeming ?? checkout?.total ?? widget.totalPrice)
+        ? (wallet?.payableAfterRedeeming ??
+              checkout?.total ??
+              widget.totalPrice)
         : (checkout?.total ?? widget.totalPrice);
 
     return Column(
@@ -577,13 +576,13 @@ class _CheckoutBottomSheetState extends ConsumerState<CheckoutBottomSheet> {
                               onPressed: addressId == null
                                   ? null
                                   : () => ref.invalidate(
-                                        checkoutPreviewProvider(
-                                          CheckoutPreviewParams(
-                                            addressId: addressId,
-                                            isInstantCart: widget.isInstantCart,
-                                          ),
+                                      checkoutPreviewProvider(
+                                        CheckoutPreviewParams(
+                                          addressId: addressId,
+                                          isInstantCart: widget.isInstantCart,
                                         ),
                                       ),
+                                    ),
                               child: const Text('Retry'),
                             ),
                             const SizedBox(height: 8),

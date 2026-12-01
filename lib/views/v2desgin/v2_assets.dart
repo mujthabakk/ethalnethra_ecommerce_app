@@ -6,6 +6,7 @@ abstract final class V2Assets {
   static const String fastFood = '$_base/fast-food 1.png';
   static const String customerService = '$_base/customer-service 1.png';
   static const String bannerBasket = '$_base/pngfuel 10.png';
+
   /// Hi-res produce for promo banner (Figma match).
   static const String bannerProduce = '$_base/banner-produce-hires.png';
 
@@ -17,6 +18,7 @@ abstract final class V2Assets {
   static const String categoryDrinks = '$_base/image-Photoroom (7) 1.png';
 
   static const String valueCard = '$_base/image-Photoroom (8) 1.png';
+
   /// Stable copy of the long PSD Photoroom filename (unicode-safe for Flutter).
   static const String produceBasket = '$_base/produce-basket-photoroom.png';
   static const String produceBasketOriginal =

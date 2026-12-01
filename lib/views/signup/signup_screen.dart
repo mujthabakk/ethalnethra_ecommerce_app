@@ -5,6 +5,8 @@ import '../../core/constants/app_colors.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/primary_button.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 /// Sign Up Screen - Create new account
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -43,22 +45,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   void _onSignup() {
     // Handle signup
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text(
-          'Creating account...',
-          style: TextStyle(
-            fontFamily: 'Gilroy',
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
+    showAppToast(context, 'Creating account...');
 
     // Redirect to home/main-nav
     context.go('/main-nav');

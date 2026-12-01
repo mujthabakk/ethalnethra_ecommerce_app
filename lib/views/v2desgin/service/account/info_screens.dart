@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/providers/location_user_providers.dart';
+import '../../../../core/repositories/account_repository.dart';
 import '../../../../core/repositories/content_repository.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_widgets.dart';
@@ -67,8 +69,9 @@ class _AccordionState extends State<_Accordion> {
           ),
           AnimatedCrossFade(
             duration: const Duration(milliseconds: 180),
-            crossFadeState:
-                _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            crossFadeState: _open
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
             firstChild: const SizedBox(width: double.infinity),
             secondChild: Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
@@ -186,33 +189,13 @@ class _ServiceHelpScreenState extends ConsumerState<ServiceHelpScreen> {
                   crossAxisSpacing: 14,
                   childAspectRatio: 156 / 58,
                   children: [
-                    _Topic(
-                      icon: Icons.work_outline,
-                      title: 'My bookings',
-                      subtitle: 'Track, cancel or modify your bookings',
-                      onTap: () => context.push(AppRouter.serviceBookings),
-                    ),
-                    _Topic(
-                      icon: Icons.emoji_events_outlined,
-                      title: 'Rewards & Points',
-                      subtitle: 'Learn about rewards and redeem points',
-                      onTap: () => context.push(AppRouter.serviceRewards),
-                    ),
-                    _Topic(
-                      icon: Icons.credit_card,
-                      title: 'Payments & Offers',
-                      subtitle: 'Payment methods, offers and more',
-                      onTap: () => setState(() {
-                        _search.text = 'pay';
-                        _query = 'pay';
-                      }),
-                    ),
-                    _Topic(
-                      icon: Icons.person_outline,
-                      title: 'Account & Profile',
-                      subtitle: 'Manage your profile and preferences',
-                      onTap: () => context.push(AppRouter.serviceProfile),
-                    ),
+                    for (final t in _topics())
+                      _Topic(
+                        icon: _topicIcon(t.key, t.icon),
+                        title: t.title,
+                        subtitle: t.subtitle,
+                        onTap: () => _openTopic(t.key),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 26),
@@ -231,7 +214,9 @@ class _ServiceHelpScreenState extends ConsumerState<ServiceHelpScreen> {
               const SizedBox(height: 26),
               _titleRow(
                 'Frequently Asked Questions',
-                _allFaqs || faqs.length <= 3 || q.isNotEmpty ? null : 'View all',
+                _allFaqs || faqs.length <= 3 || q.isNotEmpty
+                    ? null
+                    : 'View all',
                 () => setState(() => _allFaqs = true),
               ),
               const SizedBox(height: 12),
@@ -249,6 +234,73 @@ class _ServiceHelpScreenState extends ConsumerState<ServiceHelpScreen> {
         },
       ),
     );
+  }
+
+  /// GET /api/help/topics, falling back to the 4 design topics.
+  List<HelpTopic> _topics() {
+    final api =
+        ref.watch(helpTopicsProvider).valueOrNull ?? const <HelpTopic>[];
+    if (api.isNotEmpty) return api;
+    return const [
+      HelpTopic(
+        key: 'services',
+        title: 'My bookings',
+        subtitle: 'Track, cancel or modify your bookings',
+      ),
+      HelpTopic(
+        key: 'rewards',
+        title: 'Rewards & Points',
+        subtitle: 'Learn about rewards and redeem points',
+      ),
+      HelpTopic(
+        key: 'payments',
+        title: 'Payments & Offers',
+        subtitle: 'Payment methods, offers and more',
+      ),
+      HelpTopic(
+        key: 'account',
+        title: 'Account & Profile',
+        subtitle: 'Manage your profile and preferences',
+      ),
+    ];
+  }
+
+  IconData _topicIcon(String key, String icon) {
+    switch (icon.isNotEmpty ? icon : key) {
+      case 'local_shipping':
+      case 'orders':
+        return Icons.local_shipping_outlined;
+      case 'payments':
+        return Icons.credit_card;
+      case 'handyman':
+      case 'services':
+        return Icons.work_outline;
+      case 'stars':
+      case 'rewards':
+        return Icons.emoji_events_outlined;
+      case 'verified_user':
+      case 'account':
+        return Icons.person_outline;
+    }
+    return Icons.help_outline;
+  }
+
+  void _openTopic(String key) {
+    switch (key) {
+      case 'orders':
+        context.push(AppRouter.v2OrderTracking);
+      case 'services':
+        context.push(AppRouter.serviceBookings);
+      case 'rewards':
+        context.push(AppRouter.serviceRewards);
+      case 'account':
+        context.push(AppRouter.serviceProfile);
+      default:
+        setState(() {
+          _search.text = key == 'payments' ? 'pay' : key;
+          _query = _search.text;
+        });
+    }
   }
 
   Widget _banner() {
@@ -331,7 +383,10 @@ class _ServiceHelpScreenState extends ConsumerState<ServiceHelpScreen> {
                 child: Icon(icon, color: Colors.white, size: 24),
               ),
               const SizedBox(height: 10),
-              Text(title, style: servicePoppins(size: 12.5, weight: FontWeight.w500)),
+              Text(
+                title,
+                style: servicePoppins(size: 12.5, weight: FontWeight.w500),
+              ),
               const SizedBox(height: 4),
               Text(
                 sub,
@@ -478,7 +533,10 @@ class ServicePrivacyScreen extends ConsumerWidget {
         .toList();
     final out = <({String title, String content})>[];
     if (paragraphs.isNotEmpty) {
-      out.add((title: '1.Our Privacy Policy', content: paragraphs.join('\n\n')));
+      out.add((
+        title: '1.Our Privacy Policy',
+        content: paragraphs.join('\n\n'),
+      ));
     }
     if (p.contactEmail.isNotEmpty) {
       out.add((
@@ -672,10 +730,8 @@ final _packageInfoProvider = FutureProvider<PackageInfo>((ref) {
 
 /// True when [server] is a higher dotted version than [installed].
 bool _isNewer(String server, String installed) {
-  List<int> parts(String v) => v
-      .split(RegExp(r'[.+-]'))
-      .map((e) => int.tryParse(e) ?? 0)
-      .toList();
+  List<int> parts(String v) =>
+      v.split(RegExp(r'[.+-]')).map((e) => int.tryParse(e) ?? 0).toList();
   final a = parts(server);
   final b = parts(installed);
   for (var i = 0; i < 3; i++) {
@@ -692,7 +748,8 @@ class ServiceAboutScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final about = ref.watch(aboutProvider);
-    final installed = ref.watch(_packageInfoProvider).valueOrNull?.version ?? '';
+    final installed =
+        ref.watch(_packageInfoProvider).valueOrNull?.version ?? '';
     final support = ref.watch(helpCenterProvider).valueOrNull?.support;
 
     return AccountScaffold(
@@ -706,8 +763,16 @@ class ServiceAboutScreen extends ConsumerWidget {
         data: (map) {
           final appName = '${map['app_name'] ?? ''}'.trim();
           final description = '${map['description'] ?? ''}'.trim();
-          final serverVersion = '${map['version'] ?? ''}'.trim();
-          final version = installed.isNotEmpty ? installed : serverVersion;
+          // latest_version (28 Nov) with fallback to the older `version`.
+          final serverVersion =
+              '${map['latest_version'] ?? map['version'] ?? ''}'.trim();
+          final minVersion = '${map['min_version'] ?? ''}'.trim();
+          final storeUrl =
+              '${(Theme.of(context).platform == TargetPlatform.iOS ? map['ios_store_url'] : map['android_store_url']) ?? ''}'
+                  .trim();
+          final version = installed.isNotEmpty
+              ? installed
+              : '${map['version'] ?? ''}'.trim();
 
           return ListView(
             physics: const BouncingScrollPhysics(),
@@ -726,7 +791,7 @@ class ServiceAboutScreen extends ConsumerWidget {
               Text(
                 description.isEmpty
                     ? 'Ethalnethra is your one-stop platform for everyday '
-                        'services.'
+                          'services.'
                     : description,
                 style: servicePoppins(
                   size: 14,
@@ -772,16 +837,57 @@ class ServiceAboutScreen extends ConsumerWidget {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        final newer = serverVersion.isNotEmpty &&
+                      onTap: () async {
+                        final newer =
+                            serverVersion.isNotEmpty &&
                             installed.isNotEmpty &&
                             _isNewer(serverVersion, installed);
-                        showAccountSnack(
-                          context,
-                          newer
-                              ? 'Version $serverVersion is available. Update from the store.'
-                              : 'You are on the latest version',
+                        if (!newer) {
+                          showAccountSnack(
+                            context,
+                            'You are on the latest version',
+                          );
+                          return;
+                        }
+                        final required =
+                            minVersion.isNotEmpty &&
+                            _isNewer(minVersion, installed);
+                        if (storeUrl.isEmpty) {
+                          showAccountSnack(
+                            context,
+                            'Version $serverVersion is available. Update from the store.',
+                          );
+                          return;
+                        }
+                        final go = await showDialog<bool>(
+                          context: context,
+                          builder: (d) => AlertDialog(
+                            title: Text(
+                              required ? 'Update required' : 'Update available',
+                              style: servicePoppins(size: 17),
+                            ),
+                            content: Text(
+                              'Version $serverVersion is available.',
+                              style: servicePoppins(size: 13.5),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(d, false),
+                                child: const Text('Later'),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.pop(d, true),
+                                child: const Text('Update'),
+                              ),
+                            ],
+                          ),
                         );
+                        if (go == true) {
+                          await launchUrl(
+                            Uri.parse(storeUrl),
+                            mode: LaunchMode.externalApplication,
+                          );
+                        }
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(

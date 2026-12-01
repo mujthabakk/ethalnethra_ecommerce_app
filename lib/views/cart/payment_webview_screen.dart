@@ -306,10 +306,7 @@ class _ErrorBody extends StatelessWidget {
             child: const Text('Retry'),
           ),
           const SizedBox(height: 12),
-          TextButton(
-            onPressed: onCancel,
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: onCancel, child: const Text('Cancel')),
         ],
       ),
     );

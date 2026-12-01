@@ -26,10 +26,8 @@ class AddedToCartDialog extends ConsumerWidget {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => AddedToCartDialog(
-        productName: productName,
-        preorder: preorder,
-      ),
+      builder: (_) =>
+          AddedToCartDialog(productName: productName, preorder: preorder),
     );
   }
 
@@ -65,11 +63,8 @@ class AddedToCartDialog extends ConsumerWidget {
               width: 160,
               height: 160,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => Icon(
-                Icons.check_circle,
-                color: AppColors.primary,
-                size: 88,
-              ),
+              errorBuilder: (_, __, ___) =>
+                  Icon(Icons.check_circle, color: AppColors.primary, size: 88),
             ),
             const SizedBox(height: 16),
             Text(

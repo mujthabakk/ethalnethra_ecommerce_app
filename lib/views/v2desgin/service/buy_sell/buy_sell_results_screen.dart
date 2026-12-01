@@ -48,7 +48,8 @@ class _BuySellResultsScreenState extends ConsumerState<BuySellResultsScreen> {
     final filter = ref.watch(buySellFilterProvider);
     final location = ref.watch(buySellLocationProvider) ?? 'Thrissur, Kerala';
     final listings =
-        ref.watch(buySellListingsProvider).value ?? const <BuySellListing>[];
+        ref.watch(buySellListingsProvider).valueOrNull ??
+        const <BuySellListing>[];
     final results = BuySellData.search(
       source: listings,
       query: _query,

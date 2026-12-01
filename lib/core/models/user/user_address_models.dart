@@ -30,6 +30,7 @@ class UserAddressDto with _$UserAddressDto {
     @JsonKey(fromJson: stringFromJson) required String zoneId,
     @JsonKey(fromJson: stringFromJson) required String areaId,
     @JsonKey(fromJson: stringFromJson) required String addressLine,
+
     /// Pincode record id sent on create/update (`pincode` in API body).
     @JsonKey(fromJson: stringFromJson) required String pincode,
     @JsonKey(fromJson: boolFromJson) @Default(false) bool isDefault,
@@ -85,8 +86,9 @@ List<UserAddressDto> userAddressesFromApi(dynamic data) {
   return raw
       .map((e) {
         if (e is! Map) return null;
-        final map =
-            e is Map<String, dynamic> ? e : Map<String, dynamic>.from(e);
+        final map = e is Map<String, dynamic>
+            ? e
+            : Map<String, dynamic>.from(e);
         return userAddressFromJsonLoose(map);
       })
       .whereType<UserAddressDto>()
@@ -99,8 +101,7 @@ extension UserAddressDtoX on UserAddressDto {
   String get pincodeSelectionId =>
       pincodeId?.toString() ?? (pincode.isNotEmpty ? pincode : '');
 
-  String get displayPincode =>
-      pincodeValue.isNotEmpty ? pincodeValue : pincode;
+  String get displayPincode => pincodeValue.isNotEmpty ? pincodeValue : pincode;
 
   String get displayLines {
     final parts = <String>[];

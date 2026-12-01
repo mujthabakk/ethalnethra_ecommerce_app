@@ -64,6 +64,13 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- AdMob app ID. Google's TEST id: replace with the production ID before release. -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo for your Ethalnethra profile.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo for your Ethalnethra profile.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>This app needs access to location when open to help you select a delivery address.</string>
 	<key>NSLocationAlwaysUsageDescription</key>

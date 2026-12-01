@@ -28,6 +28,17 @@ Dio createDio(AuthStorage authStorage) {
         }
         handler.next(options);
       },
+      onError: (error, handler) async {
+        // A 401 on a request that carried our token means the token was
+        // revoked or expired: drop the session so the app shows logged out.
+        final sentToken = error.requestOptions.headers['Authorization'] != null;
+        if (error.response?.statusCode == 401 &&
+            sentToken &&
+            !error.requestOptions.path.startsWith('/api/auth/')) {
+          await authStorage.clear();
+        }
+        handler.next(error);
+      },
     ),
   );
 

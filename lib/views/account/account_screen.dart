@@ -87,7 +87,8 @@ class AccountScreen extends ConsumerWidget {
                                 final name = d.displayName.isNotEmpty
                                     ? d.displayName
                                     : '—';
-                                final email = (d.email != null &&
+                                final email =
+                                    (d.email != null &&
                                         d.email!.trim().isNotEmpty)
                                     ? d.email!.trim()
                                     : '—';
@@ -104,8 +105,9 @@ class AccountScreen extends ConsumerWidget {
                                         ),
                                         const SizedBox(width: 5),
                                         GestureDetector(
-                                          onTap: () => context
-                                              .push(AppRouter.editProfile),
+                                          onTap: () => context.push(
+                                            AppRouter.editProfile,
+                                          ),
                                           child: const Icon(
                                             Icons.edit_outlined,
                                             color: Color(0xFF53B175),
@@ -194,11 +196,7 @@ class AccountScreen extends ConsumerWidget {
                       'asstes/icons/ic_delicery_address.png',
                       onTap: () => context.push(AppRouter.deliveryAddress),
                     ),
-                    _buildMenuItem(
-                      context,
-                      'Help',
-                      'asstes/icons/ic_help.png',
-                    ),
+                    _buildMenuItem(context, 'Help', 'asstes/icons/ic_help.png'),
                   ],
                 ),
               ),

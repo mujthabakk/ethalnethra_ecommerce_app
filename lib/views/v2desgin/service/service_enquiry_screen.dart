@@ -12,6 +12,8 @@ import '../../../core/routes/app_router.dart';
 import 'service_data.dart';
 import 'service_widgets.dart';
 
+import '../../../core/widgets/app_toast.dart';
+
 /// What opened the enquiry form (pre-fills "Select service").
 class ServiceEnquiryArgs {
   const ServiceEnquiryArgs({
@@ -34,7 +36,10 @@ class ServiceEnquiryArgs {
 /// Figma "Service Enquiry" — used for every Book Now / Get in touch in
 /// Our Services.
 class ServiceEnquiryScreen extends ConsumerStatefulWidget {
-  const ServiceEnquiryScreen({super.key, this.args = const ServiceEnquiryArgs()});
+  const ServiceEnquiryScreen({
+    super.key,
+    this.args = const ServiceEnquiryArgs(),
+  });
 
   final ServiceEnquiryArgs args;
 
@@ -91,8 +96,9 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
       if (_name.text.isEmpty) _name.text = user.displayName;
       if (_phone.text.isEmpty) {
         final digits = (user.phone ?? '').replaceAll(RegExp(r'\D'), '');
-        _phone.text =
-            digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+        _phone.text = digits.length > 10
+            ? digits.substring(digits.length - 10)
+            : digits;
       }
     }
     if (addresses != null && addresses.isNotEmpty && _location.text.isEmpty) {
@@ -100,23 +106,49 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
         (e) => e.isDefault,
         orElse: () => addresses.first,
       );
-      final area = [a.areaName, a.zoneName]
-          .map((e) => e.trim())
-          .where((e) => e.isNotEmpty)
-          .join(', ');
+      final area = [
+        a.areaName,
+        a.zoneName,
+      ].map((e) => e.trim()).where((e) => e.isNotEmpty).join(', ');
       _location.text = area.isNotEmpty ? area : a.addressLine.trim();
     }
   }
 
+  List<ServiceCategory> get _apiServices =>
+      ref.watch(serviceCatalogProvider).valueOrNull?.categories ??
+      const <ServiceCategory>[];
+
+  /// Picker options: live services from GET /api/services first.
   List<String> _serviceOptions() {
-    final api = ref.watch(serviceCatalogProvider).valueOrNull?.categories ??
-        const <ServiceCategory>[];
+    final api = _apiServices;
     final names = <String>{
       ...api.map((c) => c.name.trim()).where((n) => n.isNotEmpty),
-      ...ServiceData.categories.map((c) => c.name),
+      if (api.isEmpty) ...ServiceData.categories.map((c) => c.name),
     };
     if (_service != null) names.add(_service!);
     return names.toList();
+  }
+
+  static String _norm(String v) =>
+      v.toLowerCase().replaceAll('&', 'and').replaceAll(RegExp(r'[^a-z]'), '');
+
+  /// `service_id` for the chosen name (exact, then prefix match so
+  /// "Auto & taxi service" → "Auto & Taxi", "Gold loan" → "Gold Loan").
+  ServiceCategory? _serviceFor(String? name) {
+    if (name == null) return null;
+    final n = _norm(name);
+    if (n.isEmpty) return null;
+    final api =
+        ref.read(serviceCatalogProvider).valueOrNull?.categories ??
+        const <ServiceCategory>[];
+    for (final c in api) {
+      if (_norm(c.name) == n || _norm(c.route) == n) return c;
+    }
+    for (final c in api) {
+      final cn = _norm(c.name);
+      if (cn.isNotEmpty && (n.startsWith(cn) || cn.startsWith(n))) return c;
+    }
+    return null;
   }
 
   Future<void> _pickService() async {
@@ -184,12 +216,18 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
       final title = widget.args.title?.trim() ?? '';
       var message = _message.text.trim();
       if (title.isNotEmpty && !message.contains(title)) {
-        message = message.isEmpty ? 'Enquiry about $title' : '$message\n($title)';
+        message = message.isEmpty
+            ? 'Enquiry about $title'
+            : '$message\n($title)';
       }
-      await ref.read(marketplaceRepositoryProvider).submitEnquiry(
+      final email =
+          ref.read(userDetailsProvider).valueOrNull?.email?.trim() ?? '';
+      await ref
+          .read(marketplaceRepositoryProvider)
+          .submitEnquiry(
             ServiceEnquiry(
               name: _name.text.trim(),
-              phone: '+91${_phone.text.trim()}',
+              phone: _phone.text.trim(),
               service: _service!,
               location: _location.text.trim(),
               message: message,
@@ -198,6 +236,8 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
               referenceType: widget.args.referenceType,
               referenceId: widget.args.referenceId,
             ),
+            serviceId: _serviceFor(_service)?.id,
+            email: email,
           );
       if (!mounted) return;
       setState(() => _submitting = false);
@@ -215,9 +255,7 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.toString())));
+      showAppToast(context, e);
     }
   }
 
@@ -276,9 +314,8 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
                       controller: _location,
                       hint: 'Enter your area/locality',
                       textCapitalization: TextCapitalization.words,
-                      validator: (v) => (v ?? '').trim().isEmpty
-                          ? 'Enter your area'
-                          : null,
+                      validator: (v) =>
+                          (v ?? '').trim().isEmpty ? 'Enter your area' : null,
                     ),
                     _label('What do you need?'),
                     _field(
@@ -302,8 +339,8 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: ServiceColors.primary,
-                          disabledBackgroundColor:
-                              ServiceColors.primary.withValues(alpha: 0.6),
+                          disabledBackgroundColor: ServiceColors.primary
+                              .withValues(alpha: 0.6),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(24),
                           ),
@@ -346,29 +383,26 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
   }
 
   Widget _section(String text) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 14),
-        child: Text(
-          text,
-          style: servicePoppins(size: 17, weight: FontWeight.w500),
-        ),
-      );
+    padding: const EdgeInsets.only(top: 14, bottom: 14),
+    child: Text(text, style: servicePoppins(size: 17, weight: FontWeight.w500)),
+  );
 
   Widget _label(String text, {bool required = false}) => Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 10),
-        child: Text.rich(
-          TextSpan(
-            text: text,
-            style: servicePoppins(size: 14.5),
-            children: [
-              if (required)
-                TextSpan(
-                  text: '*',
-                  style: servicePoppins(size: 14.5, color: _red),
-                ),
-            ],
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(top: 6, bottom: 10),
+    child: Text.rich(
+      TextSpan(
+        text: text,
+        style: servicePoppins(size: 14.5),
+        children: [
+          if (required)
+            TextSpan(
+              text: '*',
+              style: servicePoppins(size: 14.5, color: _red),
+            ),
+        ],
+      ),
+    ),
+  );
 
   OutlineInputBorder _outline(double radius, [Color color = _border]) =>
       OutlineInputBorder(
@@ -423,6 +457,22 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
     );
   }
 
+  /// Description from GET /api/services/{id} for the chosen service.
+  Widget _serviceDescription() {
+    final id = _serviceFor(_service)?.id ?? '';
+    if (id.isEmpty) return const SizedBox.shrink();
+    final text =
+        ref.watch(serviceDetailProvider(id)).valueOrNull?.description ?? '';
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(left: 14, right: 14, top: 6),
+      child: Text(
+        text,
+        style: servicePoppins(size: 11, color: ServiceColors.textSecondary),
+      ),
+    );
+  }
+
   Widget _serviceSelector() {
     final missing = _service == null && _formKey.currentState != null;
     return Padding(
@@ -468,6 +518,7 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
                 style: servicePoppins(size: 11, color: _red),
               ),
             ),
+          if (!missing) _serviceDescription(),
         ],
       ),
     );

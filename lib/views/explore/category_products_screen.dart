@@ -35,7 +35,8 @@ class CategoryProductsScreen extends ConsumerStatefulWidget {
       _CategoryProductsScreenState();
 }
 
-class _CategoryProductsScreenState extends ConsumerState<CategoryProductsScreen> {
+class _CategoryProductsScreenState
+    extends ConsumerState<CategoryProductsScreen> {
   final _searchController = TextEditingController();
   List<ProductModel> _allProducts = [];
   List<ProductModel> _visible = [];
@@ -47,7 +48,8 @@ class _CategoryProductsScreenState extends ConsumerState<CategoryProductsScreen>
     super.initState();
     _allProducts = List<ProductModel>.from(widget.initialProducts);
     _visible = List<ProductModel>.from(_allProducts);
-    final shouldFetch = widget.fetchAll ||
+    final shouldFetch =
+        widget.fetchAll ||
         (widget.apiSearch != null && widget.apiSearch!.isNotEmpty) ||
         (widget.apiCategory != null && widget.apiCategory!.isNotEmpty) ||
         (widget.productType != null && widget.productType!.isNotEmpty);
@@ -100,13 +102,13 @@ class _CategoryProductsScreenState extends ConsumerState<CategoryProductsScreen>
       _visible = q.isEmpty
           ? List<ProductModel>.from(_allProducts)
           : _allProducts
-              .where(
-                (p) =>
-                    p.displayName.toLowerCase().contains(q) ||
-                    p.name.toLowerCase().contains(q) ||
-                    p.nameMl.toLowerCase().contains(q),
-              )
-              .toList();
+                .where(
+                  (p) =>
+                      p.displayName.toLowerCase().contains(q) ||
+                      p.name.toLowerCase().contains(q) ||
+                      p.nameMl.toLowerCase().contains(q),
+                )
+                .toList();
     });
   }
 
@@ -194,26 +196,26 @@ class _CategoryProductsScreenState extends ConsumerState<CategoryProductsScreen>
               child: _loading
                   ? const ProductGridShimmer(rows: 4)
                   : _visible.isEmpty
-                      ? Center(
-                          child: Text(
-                            'No products found',
-                            style: TextStyle(color: Colors.grey.shade700),
-                          ),
-                        )
-                      : GridView.builder(
-                          itemCount: _visible.length,
-                          padding: const EdgeInsets.only(bottom: 20),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
+                  ? Center(
+                      child: Text(
+                        'No products found',
+                        style: TextStyle(color: Colors.grey.shade700),
+                      ),
+                    )
+                  : GridView.builder(
+                      itemCount: _visible.length,
+                      padding: const EdgeInsets.only(bottom: 20),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
                             crossAxisSpacing: 15,
                             mainAxisSpacing: 15,
                             childAspectRatio: 0.7,
                           ),
-                          itemBuilder: (context, index) {
-                            return ProductCard(product: _visible[index]);
-                          },
-                        ),
+                      itemBuilder: (context, index) {
+                        return ProductCard(product: _visible[index]);
+                      },
+                    ),
             ),
           ],
         ),

@@ -16,11 +16,7 @@ class ProductCard extends ConsumerWidget {
   final ProductModel product;
   final double? width;
 
-  const ProductCard({
-    super.key,
-    required this.product,
-    this.width,
-  });
+  const ProductCard({super.key, required this.product, this.width});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -143,10 +139,12 @@ class ProductCard extends ConsumerWidget {
                     onTap: () async {
                       if (!await ensureLoggedIn(context, ref)) return;
                       try {
-                        await ref.read(cartNotifierProvider.notifier).addToCart(
+                        await ref
+                            .read(cartNotifierProvider.notifier)
+                            .addToCart(
                               product.id,
-                              quantity: (product.isCustomOrder ||
-                                      product.isGramWise)
+                              quantity:
+                                  (product.isCustomOrder || product.isGramWise)
                                   ? CustomOrderQuantity.initial(
                                       isGramWise: product.isGramWise,
                                     )

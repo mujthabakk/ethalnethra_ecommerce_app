@@ -48,7 +48,9 @@ CartLineDto cartLineFromJsonLoose(Map<String, dynamic> json) {
     subtotal: doubleFromJson(json['subtotal']),
     isPreorder: boolFromJson(json['is_preorder'] ?? json['isPreorder']),
     isAccept: boolFromJson(json['is_accept'] ?? json['isAccept'] ?? true),
-    isCustomOrder: boolFromJson(json['is_custom_order'] ?? json['isCustomOrder']),
+    isCustomOrder: boolFromJson(
+      json['is_custom_order'] ?? json['isCustomOrder'],
+    ),
     isGramWise: boolFromJson(json['is_gram_wise'] ?? json['isGramWise']),
   );
 }
@@ -103,7 +105,8 @@ class CartAddResponse with _$CartAddResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CartAddResponse({
     required String message,
-    @JsonKey(name: 'cart_total', fromJson: doubleFromJson) required double cartTotal,
+    @JsonKey(name: 'cart_total', fromJson: doubleFromJson)
+    required double cartTotal,
   }) = _CartAddResponse;
 
   factory CartAddResponse.fromJson(Map<String, dynamic> json) =>

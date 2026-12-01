@@ -19,20 +19,17 @@ class RealEstateDetailsScreen extends StatelessWidget {
 
   /// Get in touch → Service Enquiry form (Real Estate pre-selected).
   void _call(BuildContext context) => openServiceEnquiry(
-        context,
-        ServiceEnquiryArgs(
-          service: 'Real Estate',
-          referenceType: 'property',
-          referenceId: property.id,
-          title: property.name,
-        ),
-      );
+    context,
+    ServiceEnquiryArgs(
+      service: 'Real Estate',
+      referenceType: 'property',
+      referenceId: property.id,
+      title: property.name,
+    ),
+  );
 
   void _openGallery(BuildContext context, int initial) {
-    final photos = [
-      property.image,
-      ...property.gallery.whereType<String>(),
-    ];
+    final photos = [property.image, ...property.gallery.whereType<String>()];
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
@@ -271,27 +268,24 @@ class _SpecsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget item(String icon, IconData fallback, String label) => Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(
-                icon,
-                width: 24,
-                height: 22,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-                errorBuilder: (_, __, ___) => Icon(fallback, size: 22),
-              ),
-              const SizedBox(height: 6),
-              Text(label, style: servicePoppins(size: 12.5)),
-            ],
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Image.asset(
+            icon,
+            width: 24,
+            height: 22,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (_, __, ___) => Icon(fallback, size: 22),
           ),
-        );
-    Widget divider() => Container(
-          width: 1,
-          height: 30,
-          color: const Color(0xFF9E9E9E),
-        );
+          const SizedBox(height: 6),
+          Text(label, style: servicePoppins(size: 12.5)),
+        ],
+      ),
+    );
+    Widget divider() =>
+        Container(width: 1, height: 30, color: const Color(0xFF9E9E9E));
 
     return Container(
       height: height,
@@ -308,7 +302,11 @@ class _SpecsCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          item(RealEstateAssets.bed, Icons.bed_outlined, '${property.beds} beds'),
+          item(
+            RealEstateAssets.bed,
+            Icons.bed_outlined,
+            '${property.beds} beds',
+          ),
           divider(),
           item(
             RealEstateAssets.bath,

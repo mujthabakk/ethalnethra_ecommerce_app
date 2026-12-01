@@ -7,9 +7,14 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/providers/kitchen_providers.dart';
+import '../../../core/repositories/kitchen_repository.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/widgets/app_network_image.dart';
 import 'kistcher_assets.dart';
+
+import '../../../core/widgets/app_toast.dart';
+
+import '../../../core/utils/auth_guard.dart';
 
 /// Figma Kitchen product details — dark hero, concave-top frosted sheet that
 /// fades from the blurred hero into `#FAF8EA`, accent `#F2D262`.
@@ -39,9 +44,6 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
   static const _heroDark = Color(0xFF14181D);
   static const _accent = Color(0xFFF2D262);
   static const _chipOff = Color(0xFFECEADF);
-  static const _cardFill = Color(0xFFF7F4D3);
-  static const _cardGlow = Color(0xFFFEFBDA);
-  static const _iconBtn = Color(0xFFEEECD1);
   static const _qtyFill = Color(0xFFFBF7CF);
   static const _qtyBtn = Color(0xFFF5E393);
   static const _muted = Color(0xFF5A5954);
@@ -63,9 +65,20 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
   late String _image = widget.image;
   String _description = '';
 
-  static const _sizes = ['Small', 'Regular', 'Medium', 'Large'];
+  /// Sizes from the menu-item API; none shown when the dish has no sizes.
+  List<String> _sizes = const [];
+  Map<String, int> _sizePrices = const {};
+  int _basePrice = 0;
 
   List<_OftenItem> _often = const [];
+
+  /// Restaurant of this dish: from the route, else from the menu-item API
+  /// (`restaurant_id`). Needed by POST /api/kitchen/cart/add.
+  late String _restaurantId = widget.restaurantId;
+  String _rating = '';
+  String _etaMins = '';
+  String _deliveryFee = '';
+  bool _adding = false;
 
   @override
   void initState() {
@@ -79,14 +92,32 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
     final repo = ref.read(kitchenRepositoryProvider);
     try {
       final item = await repo.fetchMenuItem(id);
-      final often = await repo.fetchOftenOrdered(id);
+      List<KitchenMenuItem> often;
+      try {
+        often = await repo.fetchOftenOrdered(id);
+      } catch (_) {
+        often = const [];
+      }
       if (!mounted) return;
       setState(() {
         if (item != null) {
+          if (item.restaurantId.isNotEmpty) _restaurantId = item.restaurantId;
+          _rating = item.rating;
+          _etaMins = item.etaMins;
+          _deliveryFee = item.deliveryFee;
           if (item.name.isNotEmpty) _title = item.name;
           if (item.price > 0) _price = item.price;
           if (item.imageUrl.isNotEmpty) _image = item.imageUrl;
           _description = item.description;
+          _sizes = item.sizes;
+          _sizePrices = item.sizePrices;
+          _basePrice = _price;
+          // Default to "Regular" when present (API base price).
+          final regular = _sizes.indexWhere(
+            (s) => s.toLowerCase() == 'regular',
+          );
+          _size = regular >= 0 ? regular : 0;
+          _price = _priceFor(_size);
         }
         _often = often
             .map((row) => _OftenItem(row.name, row.price, row.imageUrl))
@@ -110,32 +141,47 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _liked = !next);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      showAppToast(context, e);
     }
   }
 
   Future<void> _addToCart() async {
+    if (_adding) return;
     final itemId = widget.menuItemId;
-    final restaurantId = widget.restaurantId;
-    if (itemId.isNotEmpty && restaurantId.isNotEmpty) {
-      try {
-        await ref.read(kitchenRepositoryProvider).addToCart(
-              restaurantId: restaurantId,
-              menuItemId: itemId,
-              quantity: _qty,
-              size: _sizes[_size],
-            );
-      } catch (e) {
+    if (itemId.isEmpty) {
+      showAppToast(context, 'This dish cannot be ordered right now');
+      return;
+    }
+    if (!await ensureLoggedIn(context, ref)) return;
+    if (!mounted) return;
+    setState(() => _adding = true);
+    final repo = ref.read(kitchenRepositoryProvider);
+    try {
+      if (_restaurantId.isEmpty) {
+        // Opened without a restaurant: read it from the dish itself.
+        final item = await repo.fetchMenuItem(itemId);
+        _restaurantId = item?.restaurantId ?? '';
+      }
+      if (_restaurantId.isEmpty) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppToast(context, 'Could not find the restaurant for this dish');
         return;
       }
+      await repo.addToCart(
+        restaurantId: _restaurantId,
+        menuItemId: itemId,
+        quantity: _qty,
+        size: _sizes.isEmpty ? '' : _sizes[_size],
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await showCartOrAuthError(context, e);
+      return;
+    } finally {
+      if (mounted) setState(() => _adding = false);
     }
     if (!mounted) return;
+    showAppToast(context, 'Added to cart');
     context.push(AppRouter.kistcherCart);
   }
 
@@ -345,15 +391,12 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
               KistcherAssets.prodStar,
               width: 20,
               height: 19,
-              errorBuilder: (_, __, ___) => const Icon(
-                Icons.star_rounded,
-                size: 20,
-                color: _accent,
-              ),
+              errorBuilder: (_, __, ___) =>
+                  const Icon(Icons.star_rounded, size: 20, color: _accent),
             ),
             const SizedBox(width: 6),
             Text(
-              '4.5',
+              _rating.isEmpty ? '—' : _rating,
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.w400,
@@ -376,12 +419,13 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
         const SizedBox(height: 26),
         _buildMetaRow(),
         const SizedBox(height: 26),
-        _sectionTitle('Try these quick choices'),
-        const SizedBox(height: 16),
-        _buildSizes(),
-        const SizedBox(height: 29),
-        _buildDeliveryBoy(),
-        const SizedBox(height: 24),
+        if (_sizes.isNotEmpty) ...[
+          _sectionTitle('Try these quick choices'),
+          const SizedBox(height: 16),
+          _buildSizes(),
+          const SizedBox(height: 29),
+        ],
+        // Delivery partner is shown on order tracking (API data), not here.
         _sectionTitle('Description'),
         const SizedBox(height: 8),
         GestureDetector(
@@ -399,8 +443,8 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
                   text: _description.isEmpty
                       ? ''
                       : (_descExpanded || _description.length <= 90
-                          ? _description
-                          : '${_description.substring(0, 90)}... '),
+                            ? _description
+                            : '${_description.substring(0, 90)}... '),
                 ),
                 TextSpan(
                   text: _descExpanded ? 'Less' : 'More...',
@@ -479,8 +523,7 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
       );
     }
 
-    Widget divider() =>
-        Container(width: 1, height: 26, color: Colors.black);
+    Widget divider() => Container(width: 1, height: 26, color: Colors.black);
 
     return Padding(
       padding: const EdgeInsets.only(left: 4),
@@ -492,14 +535,23 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              item(KistcherAssets.prodDelivery, 22, 'Free Delivery',
-                  Icons.delivery_dining),
+              item(
+                KistcherAssets.prodDelivery,
+                22,
+                _deliveryFee.isEmpty
+                    ? 'Delivery'
+                    : (_deliveryFee == '0'
+                          ? 'Free Delivery'
+                          : 'Delivery ₹$_deliveryFee'),
+                Icons.delivery_dining,
+              ),
               divider(),
-              item(KistcherAssets.prodClock, 19, '25 - 30 min',
-                  Icons.schedule),
-              divider(),
-              item(KistcherAssets.prodFoodIcon, 19, '295 kcal',
-                  Icons.local_fire_department),
+              item(
+                KistcherAssets.prodClock,
+                19,
+                _etaMins.isEmpty ? '—' : '$_etaMins min',
+                Icons.schedule,
+              ),
             ],
           ),
         ),
@@ -507,7 +559,15 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
     );
   }
 
+  int _priceFor(int i) {
+    if (i < 0 || i >= _sizes.length)
+      return _basePrice > 0 ? _basePrice : _price;
+    final p = _sizePrices[_sizes[i]] ?? 0;
+    return p > 0 ? p : (_basePrice > 0 ? _basePrice : _price);
+  }
+
   Widget _buildSizes() {
+    if (_sizes.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: 27,
       child: ListView.separated(
@@ -517,7 +577,10 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
         itemBuilder: (context, i) {
           final on = _size == i;
           return GestureDetector(
-            onTap: () => setState(() => _size = i),
+            onTap: () => setState(() {
+              _size = i;
+              _price = _priceFor(i);
+            }),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               width: 68,
@@ -542,87 +605,6 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
     );
   }
 
-  Widget _buildDeliveryBoy() {
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: _cardFill,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(color: _cardGlow, blurRadius: 10, spreadRadius: 2),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 43,
-            height: 43,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.black, width: 1.2),
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                KistcherAssets.prodAvatar,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const ColoredBox(
-                  color: _accent,
-                  child: Icon(Icons.person, size: 22),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Alan John',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                    height: 1.3,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Delivery boy',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: const Color(0xFF5A594D),
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _IconCircle(
-            child: Image.asset(
-              KistcherAssets.prodChat,
-              width: 18,
-              height: 17,
-              errorBuilder: (_, __, ___) => const Icon(Icons.sms, size: 17),
-            ),
-          ),
-          const SizedBox(width: 15),
-          _IconCircle(
-            child: Image.asset(
-              KistcherAssets.prodPhone,
-              width: 12,
-              height: 17,
-              errorBuilder: (_, __, ___) => const Icon(Icons.phone, size: 17),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildBottomBar() {
     return Row(
       children: [
@@ -637,10 +619,7 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _QtyBtn(
-                icon: Icons.add,
-                onTap: () => setState(() => _qty++),
-              ),
+              _QtyBtn(icon: Icons.add, onTap: () => setState(() => _qty++)),
               Text(
                 '$_qty',
                 style: GoogleFonts.poppins(
@@ -750,34 +729,13 @@ class _GlassCircleBtn extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withValues(alpha: 0.18),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.2),
-              ),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
             ),
             alignment: Alignment.center,
             child: child,
           ),
         ),
       ),
-    );
-  }
-}
-
-class _IconCircle extends StatelessWidget {
-  const _IconCircle({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 35,
-      height: 35,
-      decoration: const BoxDecoration(
-        color: _KistcherProductScreenState._iconBtn,
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: child,
     );
   }
 }

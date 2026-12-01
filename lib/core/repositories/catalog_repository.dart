@@ -20,8 +20,9 @@ class CatalogRepository {
   }
 
   Future<CategoryListResponse> fetchCategories() async {
-    final response =
-        await _dio.get<Map<String, dynamic>>(ApiEndpoints.categories);
+    final response = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.categories,
+    );
     final data = response.data;
     if (data == null) throw Exception('Empty categories response');
     return CategoryListResponse.fromJson(data);
@@ -84,18 +85,21 @@ class CatalogRepository {
     try {
       final response = await _dio.get<dynamic>(path);
       final raw = _dealItems(response.data);
-      return raw.map((item) {
-        final map = Map<String, dynamic>.from(item);
-        map['name'] ??= map['title'];
-        map['display_price'] ??= map['price'];
-        map['our_price'] ??= map['price'];
-        map['final_price'] ??= map['price'];
-        map['old_price'] ??= map['price'];
-        if (map['price'] == null && map['old_price'] != null) {
-          map['price'] = map['old_price'];
-        }
-        return catalogProductFromJsonLoose(map);
-      }).where((item) => item.id.isNotEmpty || item.name.isNotEmpty).toList();
+      return raw
+          .map((item) {
+            final map = Map<String, dynamic>.from(item);
+            map['name'] ??= map['title'];
+            map['display_price'] ??= map['price'];
+            map['our_price'] ??= map['price'];
+            map['final_price'] ??= map['price'];
+            map['old_price'] ??= map['price'];
+            if (map['price'] == null && map['old_price'] != null) {
+              map['price'] = map['old_price'];
+            }
+            return catalogProductFromJsonLoose(map);
+          })
+          .where((item) => item.id.isNotEmpty || item.name.isNotEmpty)
+          .toList();
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return const [];
       rethrow;
@@ -108,7 +112,10 @@ class CatalogRepository {
       raw = data['data'] ?? data['products'] ?? data['items'] ?? data;
     }
     if (raw is! List) return const [];
-    return raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
+    return raw
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   Future<FiltersResponse> fetchFilters() async {

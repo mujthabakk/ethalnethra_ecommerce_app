@@ -15,18 +15,12 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(
-    ref.watch(dioProvider),
-    ref.watch(authStorageProvider),
-  );
+  return AuthRepository(ref.watch(dioProvider), ref.watch(authStorageProvider));
 });
 
 /// UI state for send-OTP on the mobile number screen.
 class SendOtpUiState {
-  const SendOtpUiState({
-    this.isLoading = false,
-    this.errorMessage,
-  });
+  const SendOtpUiState({this.isLoading = false, this.errorMessage});
 
   final bool isLoading;
   final String? errorMessage;
@@ -55,10 +49,7 @@ class SendOtpNotifier extends Notifier<SendOtpUiState> {
       state = const SendOtpUiState();
       return true;
     } catch (e) {
-      state = SendOtpUiState(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = SendOtpUiState(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
@@ -69,10 +60,7 @@ final sendOtpNotifierProvider =
 
 /// UI state for resend OTP on the verification screen.
 class ResendOtpUiState {
-  const ResendOtpUiState({
-    this.isLoading = false,
-    this.errorMessage,
-  });
+  const ResendOtpUiState({this.isLoading = false, this.errorMessage});
 
   final bool isLoading;
   final String? errorMessage;
@@ -101,10 +89,7 @@ class ResendOtpNotifier extends Notifier<ResendOtpUiState> {
       state = const ResendOtpUiState();
       return true;
     } catch (e) {
-      state = ResendOtpUiState(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = ResendOtpUiState(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
@@ -112,15 +97,12 @@ class ResendOtpNotifier extends Notifier<ResendOtpUiState> {
 
 final resendOtpNotifierProvider =
     NotifierProvider<ResendOtpNotifier, ResendOtpUiState>(
-  ResendOtpNotifier.new,
-);
+      ResendOtpNotifier.new,
+    );
 
 /// UI state for verify OTP.
 class VerifyOtpUiState {
-  const VerifyOtpUiState({
-    this.isLoading = false,
-    this.errorMessage,
-  });
+  const VerifyOtpUiState({this.isLoading = false, this.errorMessage});
 
   final bool isLoading;
   final String? errorMessage;
@@ -142,20 +124,14 @@ class VerifyOtpNotifier extends Notifier<VerifyOtpUiState> {
   VerifyOtpUiState build() => const VerifyOtpUiState();
 
   /// Returns `true` when login succeeded and session was saved.
-  Future<bool> verify({
-    required String phone,
-    required String otp,
-  }) async {
+  Future<bool> verify({required String phone, required String otp}) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       await ref.read(authRepositoryProvider).verifyOtp(phone: phone, otp: otp);
       state = const VerifyOtpUiState();
       return true;
     } catch (e) {
-      state = VerifyOtpUiState(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = VerifyOtpUiState(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
@@ -163,8 +139,8 @@ class VerifyOtpNotifier extends Notifier<VerifyOtpUiState> {
 
 final verifyOtpNotifierProvider =
     NotifierProvider<VerifyOtpNotifier, VerifyOtpUiState>(
-  VerifyOtpNotifier.new,
-);
+      VerifyOtpNotifier.new,
+    );
 
 /// Name and email collected on sign-up, saved with `POST /api/user/details`
 /// after the phone OTP succeeds.

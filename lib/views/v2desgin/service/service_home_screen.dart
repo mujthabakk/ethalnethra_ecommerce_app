@@ -40,7 +40,8 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
     final token = ref.read(authStorageProvider).token;
     if (token == null || token.isEmpty) return 'Select location';
     final list =
-        ref.watch(userAddressesProvider).value ?? const <UserAddressDto>[];
+        ref.watch(userAddressesProvider).valueOrNull ??
+        const <UserAddressDto>[];
     if (list.isEmpty) return 'Select location';
     final current = list.firstWhere(
       (item) => item.isDefault,
@@ -64,23 +65,25 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
       case 'spare_parts':
         context.push(AppRouter.sparePartsHome);
       default:
-        context.push(AppRouter.serviceProviders, extra: category.name);
+        context.push(
+          AppRouter.serviceProviders,
+          extra: {'category': category.name, 'serviceId': category.id},
+        );
     }
   }
 
   List<ServiceCategory> _filtered(List<ServiceCategory> categories) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return categories;
-    return categories
-        .where((c) => c.name.toLowerCase().contains(q))
-        .toList();
+    return categories.where((c) => c.name.toLowerCase().contains(q)).toList();
   }
 
   @override
   Widget build(BuildContext context) {
     final catalog = ref.watch(serviceCatalogProvider);
     final categories = catalog.value?.categories ?? const <ServiceCategory>[];
-    final recommended = catalog.value?.recommended ?? const <RecommendedService>[];
+    final recommended =
+        catalog.value?.recommended ?? const <RecommendedService>[];
     final items = _filtered(categories);
     return ServiceScaffold(
       body: SafeArea(
@@ -238,10 +241,8 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
                 width: 46,
                 height: 46,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const CircleAvatar(
-                  radius: 23,
-                  child: Icon(Icons.person),
-                ),
+                errorBuilder: (_, __, ___) =>
+                    const CircleAvatar(radius: 23, child: Icon(Icons.person)),
               ),
             ),
           ),
@@ -266,11 +267,16 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
               onTap: () => _onServiceTab(i),
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 4),
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 4,
+                ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: selected ? ServiceColors.primary : Colors.transparent,
+                    color: selected
+                        ? ServiceColors.primary
+                        : Colors.transparent,
                     width: 1.4,
                   ),
                 ),
@@ -288,7 +294,10 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
                       child: Text(
                         items[i].$2,
                         maxLines: 1,
-                        style: servicePoppins(size: 13, weight: FontWeight.w500),
+                        style: servicePoppins(
+                          size: 13,
+                          weight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -355,7 +364,8 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
           const SizedBox(width: 12),
           ServiceCircleButton(
             size: 52,
-            onTap: () => context.push(AppRouter.serviceProviders, extra: 'Services'),
+            onTap: () =>
+                context.push(AppRouter.serviceProviders, extra: 'Services'),
             child: const ServiceIcon(
               ServiceAssets.filter,
               size: 22,
@@ -379,7 +389,8 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
             ),
           ),
           GestureDetector(
-            onTap: () => context.push(AppRouter.serviceProviders, extra: 'Services'),
+            onTap: () =>
+                context.push(AppRouter.serviceProviders, extra: 'Services'),
             child: Text(
               'see all',
               style: servicePoppins(size: 15, color: ServiceColors.primary),
@@ -486,23 +497,25 @@ class _RecommendedCard extends StatelessWidget {
             if (item.image.isEmpty)
               const ColoredBox(color: Color(0xFF0E4A8A))
             else
-              AppImage(
-                path: item.image,
-                fit: BoxFit.cover,
-              ),
+              AppImage(path: item.image, fit: BoxFit.cover),
             Positioned(
               left: 14,
               top: 12,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: ServiceColors.primary,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   'Recommended',
-                  style: white.copyWith(fontSize: 11, fontWeight: FontWeight.w500),
+                  style: white.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),
@@ -546,9 +559,15 @@ class _RecommendedCard extends StatelessWidget {
                           color: Colors.white,
                         ),
                         const SizedBox(width: 8),
-                        Text(item.duration, style: white.copyWith(fontSize: 12)),
+                        Text(
+                          item.duration,
+                          style: white.copyWith(fontSize: 12),
+                        ),
                         const Spacer(),
-                        Text(item.priceRange, style: white.copyWith(fontSize: 15)),
+                        Text(
+                          item.priceRange,
+                          style: white.copyWith(fontSize: 15),
+                        ),
                       ],
                     ),
                   ],
@@ -615,7 +634,10 @@ class _ServiceTile extends StatelessWidget {
                 right: 0,
                 bottom: 0,
                 child: _GlassBar(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 8,
+                  ),
                   child: Text(
                     category.name,
                     maxLines: 1,

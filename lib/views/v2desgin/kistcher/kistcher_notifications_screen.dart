@@ -43,7 +43,8 @@ class KistcherNotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final media = MediaQuery.of(context);
-    final grouped = ref.watch(notificationsProvider).valueOrNull ??
+    final grouped =
+        ref.watch(notificationsProvider).valueOrNull ??
         const GroupedNotifications();
     final today = _map(grouped.today);
     final yesterday = _map(grouped.yesterday);

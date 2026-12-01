@@ -30,7 +30,8 @@ class HomeLocationHeader extends ConsumerWidget {
             ),
           ),
         ),
-        error: (_, __) => _locationRow(child: _locationLabel('Delivery address')),
+        error: (_, __) =>
+            _locationRow(child: _locationLabel('Delivery address')),
         data: (addresses) {
           final addr = pickDefaultAddress(addresses);
           if (addr == null) {

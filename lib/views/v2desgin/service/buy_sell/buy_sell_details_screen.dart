@@ -26,14 +26,14 @@ class _BuySellDetailsScreenState extends State<BuySellDetailsScreen> {
 
   /// Get in touch → Service Enquiry form (Buy & Sell pre-selected).
   void _call() => openServiceEnquiry(
-        context,
-        ServiceEnquiryArgs(
-          service: 'Buy & Sell',
-          referenceType: 'buy_sell_listing',
-          referenceId: _l.id,
-          title: _l.fullTitle,
-        ),
-      );
+    context,
+    ServiceEnquiryArgs(
+      service: 'Buy & Sell',
+      referenceType: 'buy_sell_listing',
+      referenceId: _l.id,
+      title: _l.fullTitle,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -61,9 +61,8 @@ class _BuySellDetailsScreenState extends State<BuySellDetailsScreen> {
                           _l.image,
                           fit: BoxFit.cover,
                           filterQuality: FilterQuality.high,
-                          errorBuilder: (_, __, ___) => const ColoredBox(
-                            color: Color(0xFFE9E4DD),
-                          ),
+                          errorBuilder: (_, __, ___) =>
+                              const ColoredBox(color: Color(0xFFE9E4DD)),
                         ),
                       ),
                     ),
@@ -98,7 +97,10 @@ class _BuySellDetailsScreenState extends State<BuySellDetailsScreen> {
                   delegate: SliverChildListDelegate([
                     Text(
                       _l.fullTitle,
-                      style: servicePoppins(size: 16.5, weight: FontWeight.w600),
+                      style: servicePoppins(
+                        size: 16.5,
+                        weight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Align(
@@ -112,7 +114,10 @@ class _BuySellDetailsScreenState extends State<BuySellDetailsScreen> {
                           color: BuySellColors.featured,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Text(_l.dealTag, style: servicePoppins(size: 12.5)),
+                        child: Text(
+                          _l.dealTag,
+                          style: servicePoppins(size: 12.5),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -149,7 +154,10 @@ class _BuySellDetailsScreenState extends State<BuySellDetailsScreen> {
                       const SizedBox(height: 26),
                       Text(
                         'Details',
-                        style: servicePoppins(size: 14, weight: FontWeight.w500),
+                        style: servicePoppins(
+                          size: 14,
+                          weight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       for (final d in _l.details)
@@ -159,7 +167,7 @@ class _BuySellDetailsScreenState extends State<BuySellDetailsScreen> {
                             TextSpan(
                               children: [
                                 TextSpan(
-                                  text: '${d.$1}: ',
+                                  text: d.$1.isEmpty ? '• ' : '${d.$1}: ',
                                   style: servicePoppins(size: 13.5),
                                 ),
                                 TextSpan(

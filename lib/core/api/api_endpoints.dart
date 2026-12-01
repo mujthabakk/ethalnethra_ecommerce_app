@@ -26,6 +26,7 @@ abstract final class ApiEndpoints {
 
   static const String favorites = '/api/favorites';
   static const String favoritesAdd = '/api/favorites/add';
+  static const String favoritesCategories = '/api/favorites/categories';
   static const String favoritesAddToCart = '/api/favorites/add-to-cart';
   static const String favoritesMoveToCart = '/api/favorites/move-to-cart';
   static String favoriteMoveOne(String productId) =>
@@ -44,7 +45,8 @@ abstract final class ApiEndpoints {
   static const String userRewardWallet = '/api/user/reward-wallet';
   static const String userFcmToken = '/api/user/fcm-token';
   static const String userLocation = '/api/user/location';
-  static const String userAddressWithLocation = '/api/user/address-with-location';
+  static const String userAddressWithLocation =
+      '/api/user/address-with-location';
 
   static const String orders = '/api/orders';
   static String orderById(String id) => '/api/orders/$id';
@@ -59,12 +61,23 @@ abstract final class ApiEndpoints {
   static String orderCancel(String id) => '/api/orders/$id/cancel';
 
   static const String notifications = '/api/notifications';
-  static const String notificationsUnreadCount = '/api/notifications/unread-count';
+  static const String notificationsUnreadCount =
+      '/api/notifications/unread-count';
   static String notificationRead(String id) => '/api/notifications/$id/read';
   static const String notificationsReadAll = '/api/notifications/read-all';
   static const String aiSuggestions = '/api/ai/suggestions';
   static const String aiChat = '/api/ai/chat';
   static const String help = '/api/help';
+  static const String helpTopics = '/api/help/topics';
+
+  // Rewards / referral / avatar (28 Nov release, Bearer).
+  static const String rewardsCheckIn = '/api/rewards/check-in';
+  static const String rewardsTasks = '/api/rewards/tasks';
+  static String rewardsTaskClaim(String key) => '/api/rewards/tasks/$key/claim';
+  static const String rewardsAds = '/api/rewards/ads';
+  static String rewardsAdWatched(int slot) => '/api/rewards/ads/$slot/watched';
+  static const String userReferral = '/api/user/referral';
+  static const String userAvatar = '/api/user/avatar';
   static const String about = '/api/about';
   static const String privacy = '/api/privacy';
   static const String services = '/api/services';
@@ -73,9 +86,12 @@ abstract final class ApiEndpoints {
   static String serviceProvider(String id) => '/api/services/providers/$id';
   static const String servicesSlots = '/api/services/slots';
   static const String servicesBookings = '/api/services/bookings';
+  static String serviceById(String id) => '/api/services/$id';
 
-  /// Service enquiry form. Not on the server yet (404 on 27 Nov 2026).
+  /// Service Enquiry form (guest or Bearer).
+  static const String servicesEnquiry = '/api/services/enquiry';
   static const String servicesEnquiries = '/api/services/enquiries';
+
   static String serviceBooking(String id) => '/api/services/bookings/$id';
   static String serviceChat(String providerId) =>
       '/api/services/chats/$providerId';
@@ -118,11 +134,19 @@ abstract final class ApiEndpoints {
   static const String kitchenPromo = '/api/kitchen/promo/apply';
   static const String kitchenCheckout = '/api/kitchen/orders/checkout';
   static const String kitchenPlaceOrder = '/api/kitchen/orders/place';
-  static String kitchenOrderTrack(String id) =>
-      '/api/kitchen/orders/$id/track';
+  static String kitchenOrderTrack(String id) => '/api/kitchen/orders/$id/track';
 
   static const String kitchenWishlist = '/api/kitchen/wishlist';
   static const String kitchenWishlistAdd = '/api/kitchen/wishlist/add';
+  static const String kitchenWishlistCategories =
+      '/api/kitchen/wishlist/categories';
   static String kitchenWishlistRemove(String id) =>
       '/api/kitchen/wishlist/remove/$id';
+
+  // Enterprise V1 (Bearer = same Sanctum token as /api/*).
+  static const String v1ServiceCategories = '/api/v1/services/categories';
+  static const String v1ServiceListings = '/api/v1/services/listings';
+
+  /// Quotation enquiry — used by the Service Enquiry form.
+  static const String v1ServiceEnquiry = '/api/v1/services/enquiry';
 }

@@ -49,9 +49,7 @@ class KistcherGlass extends StatelessWidget {
     final content = Stack(
       children: [
         Positioned.fill(
-          child: ColoredBox(
-            color: Colors.black.withValues(alpha: fillOpacity),
-          ),
+          child: ColoredBox(color: Colors.black.withValues(alpha: fillOpacity)),
         ),
         Positioned.fill(
           child: DecoratedBox(
@@ -82,10 +80,7 @@ class KistcherGlass extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: padding ?? EdgeInsets.zero,
-          child: child,
-        ),
+        Padding(padding: padding ?? EdgeInsets.zero, child: child),
       ],
     );
 
@@ -100,10 +95,7 @@ class KistcherGlass extends StatelessWidget {
 
     if (!clip) return blurred;
 
-    return ClipRRect(
-      borderRadius: radius,
-      child: blurred,
-    );
+    return ClipRRect(borderRadius: radius, child: blurred);
   }
 }
 
@@ -140,8 +132,7 @@ class KistcherGlassPill extends StatelessWidget {
   const KistcherGlassPill({
     super.key,
     required this.child,
-    this.padding =
-        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     this.frost = 4,
   });
 

@@ -13,6 +13,8 @@ import '../../widgets/custom_dropdown.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/primary_button.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 /// Location — zones/areas from API, address POST, then personal details ([SigninScreen]).
 class LocationScreen extends ConsumerStatefulWidget {
   const LocationScreen({super.key});
@@ -63,7 +65,8 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
 
   void _syncDefaultAreaIfNeeded(List<AreaItem> areas) {
     if (areas.isEmpty || !mounted) return;
-    final valid = _selectedAreaName != null &&
+    final valid =
+        _selectedAreaName != null &&
         areas.any((a) => a.name == _selectedAreaName);
     if (valid || _pendingAreaSync) return;
     _pendingAreaSync = true;
@@ -80,7 +83,8 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
 
   void _syncDefaultPincodeIfNeeded(List<PincodeItem> pincodes) {
     if (pincodes.isEmpty || !mounted) return;
-    final valid = _selectedPincodeId != null &&
+    final valid =
+        _selectedPincodeId != null &&
         pincodes.any((p) => p.id == _selectedPincodeId);
     if (valid || _pendingPincodeSync) return;
     _pendingPincodeSync = true;
@@ -103,17 +107,16 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
         _selectedAreaId == null ||
         addressLine.isEmpty ||
         pincodeId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please select zone, area, pincode and fill address',
-          ),
-        ),
+      showAppToast(
+        context,
+        'Please select zone, area, pincode and fill address',
       );
       return;
     }
 
-    final ok = await ref.read(saveAddressNotifierProvider.notifier).submit(
+    final ok = await ref
+        .read(saveAddressNotifierProvider.notifier)
+        .submit(
           label: label,
           zoneId: zoneId,
           areaId: _selectedAreaId!,
@@ -125,9 +128,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
       context.go(AppRouter.signin);
     } else {
       final err = ref.read(saveAddressNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err ?? 'Could not save address')),
-      );
+      showAppToast(context, err ?? 'Could not save address');
     }
   }
 
@@ -281,8 +282,10 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                                 setState(() {
                                   _pendingAreaSync = false;
                                   _selectedZoneName = value;
-                                  _selectedZoneId =
-                                      _zoneIdForName(zones, value);
+                                  _selectedZoneId = _zoneIdForName(
+                                    zones,
+                                    value,
+                                  );
                                   _selectedAreaName = null;
                                   _selectedAreaId = null;
                                   _selectedPincodeId = null;
@@ -314,8 +317,10 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                                   onChanged: (value) {
                                     setState(() {
                                       _selectedAreaName = value;
-                                      _selectedAreaId =
-                                          _areaIdForName(areas, value);
+                                      _selectedAreaId = _areaIdForName(
+                                        areas,
+                                        value,
+                                      );
                                       _selectedPincodeId = null;
                                       _pendingPincodeSync = false;
                                     });

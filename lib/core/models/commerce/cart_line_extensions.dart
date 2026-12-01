@@ -11,8 +11,8 @@ extension CartLineDisplay on CartLineDto {
   String get quantityLabel => isWeighted
       ? CustomOrderQuantity.formatLabel(quantity, 'kg', isGramWise: isGramWise)
       : quantity == quantity.roundToDouble()
-          ? quantity.toInt().toString()
-          : quantity.toStringAsFixed(1);
+      ? quantity.toInt().toString()
+      : quantity.toStringAsFixed(1);
 
   String get unitPriceLabel => isWeighted
       ? '₹${price.toStringAsFixed(2)} / kg'

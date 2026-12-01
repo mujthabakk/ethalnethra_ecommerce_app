@@ -269,7 +269,10 @@ class HomeScreen extends ConsumerWidget {
                       child: ProductGridShimmer(rows: 2),
                     ),
                     error: (e, _) => Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 24,
+                      ),
                       child: Column(
                         children: [
                           Text(
@@ -284,11 +287,15 @@ class HomeScreen extends ConsumerWidget {
                           Text(
                             '$e',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                            style: TextStyle(
+                              color: Colors.grey.shade700,
+                              fontSize: 13,
+                            ),
                           ),
                           const SizedBox(height: 16),
                           FilledButton(
-                            onPressed: () => ref.invalidate(homeProductsProvider),
+                            onPressed: () =>
+                                ref.invalidate(homeProductsProvider),
                             child: const Text('Retry'),
                           ),
                         ],

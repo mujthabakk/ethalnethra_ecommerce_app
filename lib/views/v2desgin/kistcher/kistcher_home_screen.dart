@@ -26,8 +26,12 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
   static const _yellow = Color(0xFFFFD600);
   static const _vegGreen = Color(0xFF2E7D32);
 
-  bool _vegOnly = true;
+  /// Veg switch: only veg restaurants (and deals not marked non-veg).
+  bool get _vegOnly => kitchenVegOnly(ref);
   int _serviceIndex = 1; // kitchen selected
+
+  /// Category picked on the wheel; `null` = all restaurants.
+  String? _category;
 
   KitchenHomeData get _home =>
       ref.watch(kitchenHomeProvider).valueOrNull ?? const KitchenHomeData();
@@ -37,6 +41,7 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
       .toList();
 
   List<_HotDeal> get _hotDeals => _home.deals
+      .where((item) => !_vegOnly || item.isVeg != false)
       .map(
         (item) => _HotDeal(
           image: item.imageUrl,
@@ -49,14 +54,33 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
       )
       .toList();
 
-  List<_RestCard> get _restaurants => _home.restaurants
+  /// Restaurants for the picked category (API `?category=`), else home list.
+  List<KitchenRestaurant> get _restaurantSource {
+    final cat = _category;
+    if (cat == null) return _home.restaurants;
+    return ref.watch(kitchenRestaurantsByCategoryProvider(cat)).valueOrNull ??
+        const [];
+  }
+
+  bool get _restaurantsLoading {
+    final cat = _category;
+    if (cat == null) return ref.watch(kitchenHomeProvider).isLoading;
+    return ref.watch(kitchenRestaurantsByCategoryProvider(cat)).isLoading;
+  }
+
+  List<_RestCard> get _restaurants => _restaurantSource
+      .where((item) => !_vegOnly || item.isVeg)
       .map(
         (item) => _RestCard(
           id: item.id,
           image: item.imageUrl,
-          title: item.subtitle.isEmpty ? item.name : '${item.name} | ${item.subtitle}',
+          title: item.subtitle.isEmpty
+              ? item.name
+              : '${item.name} | ${item.subtitle}',
           rating: item.rating.isEmpty ? '—' : item.rating,
-          range: item.deliveryFee.isEmpty ? '' : '₹${item.deliveryFee}',
+          range: item.priceRange.isNotEmpty
+              ? '₹${item.priceRange}'
+              : (item.deliveryFee.isEmpty ? '' : '₹${item.deliveryFee}'),
           off: item.cuisines.take(2).join(' | '),
           mins: item.etaMins.isEmpty ? '' : '${item.etaMins} mins',
         ),
@@ -108,10 +132,22 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
               key: ValueKey(_categories.length),
               categories: _categories,
               initialIndex: _categories.length > 2 ? 2 : 0,
+              onSelected: (i) {
+                if (i < 0 || i >= _categories.length) return;
+                setState(() => _category = _categories[i].label);
+              },
             ),
           ),
           ContainedSliver(child: _buildHotDeals()),
           ContainedSliver(child: _buildFlashBanner()),
+          SliverToBoxAdapter(child: _buildRestaurantsHeader()),
+          if (_restaurantsLoading)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
           SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, i) => Padding(
@@ -121,6 +157,26 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
               childCount: _restaurants.length,
             ),
           ),
+          if (_restaurants.isEmpty && !_restaurantsLoading)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                child: Text(
+                  _category != null
+                      ? (_vegOnly
+                            ? 'No veg restaurants for $_category. Turn off Veg or pick another category.'
+                            : 'No restaurants for $_category yet.')
+                      : _vegOnly
+                      ? 'No pure veg restaurants yet. Turn off Veg to see all.'
+                      : 'No restaurants available right now.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    color: Colors.black54,
+                  ),
+                ),
+              ),
+            ),
           const SliverToBoxAdapter(child: SizedBox(height: 110)),
         ],
       ),
@@ -351,7 +407,8 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
                       const SizedBox(width: 10),
                       _VegToggle(
                         value: _vegOnly,
-                        onChanged: (v) => setState(() => _vegOnly = v),
+                        onChanged: (v) =>
+                            ref.read(kitchenVegOnlyProvider.notifier).state = v,
                         green: _vegGreen,
                       ),
                     ],
@@ -431,6 +488,40 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
     );
   }
 
+  /// "Pizza restaurants · Show all" above the list.
+  Widget _buildRestaurantsHeader() {
+    final cat = _category;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 0, 10, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              cat == null ? 'All restaurants' : '$cat restaurants',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: Colors.black,
+              ),
+            ),
+          ),
+          if (cat != null)
+            TextButton(
+              onPressed: () => setState(() => _category = null),
+              child: Text(
+                'Show all',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: _vegGreen,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHotDeals() {
     // Title + cards as one block so floating food sits under "Hot deals" like Figma
     return Column(
@@ -456,7 +547,14 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
             physics: const BouncingScrollPhysics(),
             itemCount: _hotDeals.length,
             separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (context, i) => _HotDealCard(deal: _hotDeals[i]),
+            // Deals have no menu-item id: search the dish name instead.
+            itemBuilder: (context, i) => GestureDetector(
+              onTap: () => context.push(
+                AppRouter.kistcherSearch,
+                extra: _hotDeals[i].title,
+              ),
+              child: _HotDealCard(deal: _hotDeals[i]),
+            ),
           ),
         ),
       ],

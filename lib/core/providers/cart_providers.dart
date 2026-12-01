@@ -11,8 +11,8 @@ final cartRepositoryProvider = Provider<CartRepository>((ref) {
 
 final cartNotifierProvider =
     AutoDisposeAsyncNotifierProvider<CartNotifier, CartResponse>(
-  CartNotifier.new,
-);
+      CartNotifier.new,
+    );
 
 class CartNotifier extends AutoDisposeAsyncNotifier<CartResponse> {
   @override

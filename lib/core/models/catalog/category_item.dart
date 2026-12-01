@@ -25,9 +25,8 @@ class CategoryItem with _$CategoryItem {
 @freezed
 class CategoryListResponse with _$CategoryListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory CategoryListResponse({
-    required List<CategoryItem> categories,
-  }) = _CategoryListResponse;
+  const factory CategoryListResponse({required List<CategoryItem> categories}) =
+      _CategoryListResponse;
 
   factory CategoryListResponse.fromJson(Map<String, dynamic> json) =>
       categoryListResponseFromJsonLoose(json);

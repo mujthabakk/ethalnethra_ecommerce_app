@@ -94,7 +94,8 @@ abstract final class KistcherAssets {
   static const String profileAvatar = '$_profile/Ellipse 63 (1).png';
   static const String profileCamera = '$_profile/Group (12).png';
   static const String profileOrders = '$_profile/Group (13).png';
-  static const String profileGiftBox = '$_profile/image-Photoroom (48) 1 (1).png';
+  static const String profileGiftBox =
+      '$_profile/image-Photoroom (48) 1 (1).png';
   static const String profileEdit = '$_profile/Vector (34).png';
   static const String profileRewards = '$_profile/Vector (35).png';
   static const String profileWishlist = '$_profile/Vector (36).png';

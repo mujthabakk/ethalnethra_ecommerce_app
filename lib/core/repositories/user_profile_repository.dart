@@ -12,14 +12,16 @@ class UserProfileRepository {
   final Dio _dio;
 
   Future<List<UserAddressDto>> fetchAddresses() async {
-    final response =
-        await _dio.get<Map<String, dynamic>>(ApiEndpoints.userAddresses);
+    final response = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.userAddresses,
+    );
     return userAddressesFromApi(response.data);
   }
 
   Future<UserDetails> fetchUserDetails() async {
-    final response =
-        await _dio.get<Map<String, dynamic>>(ApiEndpoints.userDetails);
+    final response = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.userDetails,
+    );
     final data = response.data;
     if (data == null) throw Exception('Empty user details response');
     return userDetailsFromApi(data);
@@ -51,16 +53,14 @@ class UserProfileRepository {
   }) async {
     await _dio.post<void>(
       ApiEndpoints.userChangePassword,
-      data: {
-        'current_password': currentPassword,
-        'new_password': newPassword,
-      },
+      data: {'current_password': currentPassword, 'new_password': newPassword},
     );
   }
 
   Future<Map<String, dynamic>> fetchRewardWallet() async {
-    final response =
-        await _dio.get<Map<String, dynamic>>(ApiEndpoints.userRewardWallet);
+    final response = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.userRewardWallet,
+    );
     return response.data ?? const {};
   }
 
@@ -78,6 +78,22 @@ class UserProfileRepository {
     await _dio.post<void>(
       ApiEndpoints.userLocation,
       data: {'zone_id': zoneId, 'area_id': areaId},
+    );
+  }
+
+  /// Coordinate-only location (Buy & Sell map picker); zone/area optional.
+  Future<void> saveMapLocation({
+    required double latitude,
+    required double longitude,
+    String locationName = '',
+  }) async {
+    await _dio.post<void>(
+      ApiEndpoints.userLocation,
+      data: {
+        'latitude': latitude,
+        'longitude': longitude,
+        if (locationName.isNotEmpty) 'location_name': locationName,
+      },
     );
   }
 

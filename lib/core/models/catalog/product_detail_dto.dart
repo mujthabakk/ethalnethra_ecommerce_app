@@ -26,10 +26,18 @@ class ProductDetailDto with _$ProductDetailDto {
     @JsonKey(name: 'is_gram_wise', fromJson: boolFromJson)
     @Default(false)
     bool isGramWise,
-    @JsonKey(name: 'preorder_order_start_time') @Default('') String preorderOrderStartTime,
-    @JsonKey(name: 'preorder_order_end_time') @Default('') String preorderOrderEndTime,
-    @JsonKey(name: 'instant_order_start_time') @Default('') String instantOrderStartTime,
-    @JsonKey(name: 'instant_order_end_time') @Default('') String instantOrderEndTime,
+    @JsonKey(name: 'preorder_order_start_time')
+    @Default('')
+    String preorderOrderStartTime,
+    @JsonKey(name: 'preorder_order_end_time')
+    @Default('')
+    String preorderOrderEndTime,
+    @JsonKey(name: 'instant_order_start_time')
+    @Default('')
+    String instantOrderStartTime,
+    @JsonKey(name: 'instant_order_end_time')
+    @Default('')
+    String instantOrderEndTime,
     @JsonKey(fromJson: doubleNullableFromJson) double? preorderPrice,
     @JsonKey(fromJson: boolFromJson) required bool hasDiscount,
     @JsonKey(fromJson: doubleFromJson) required double discountPercentage,
@@ -57,7 +65,9 @@ class ProductDetailDto with _$ProductDetailDto {
 
 List<dynamic> nutritionsFromJsonLoose(dynamic raw) {
   if (raw is Map) {
-    final map = raw is Map<String, dynamic> ? raw : Map<String, dynamic>.from(raw);
+    final map = raw is Map<String, dynamic>
+        ? raw
+        : Map<String, dynamic>.from(raw);
     return map.entries
         .map((e) {
           final value = e.value?.toString().trim() ?? '';
@@ -79,12 +89,15 @@ ProductDetailDto productDetailFromJsonLoose(Map<String, dynamic> json) {
     ourPrice: doubleFromJson(json['our_price'] ?? json['ourPrice']),
     finalPrice: doubleFromJson(json['final_price'] ?? json['finalPrice']),
     displayPrice: doubleFromJson(json['display_price'] ?? json['displayPrice']),
-    preorderAvailable:
-        boolFromJson(json['preorder_available'] ?? json['preorderAvailable']),
+    preorderAvailable: boolFromJson(
+      json['preorder_available'] ?? json['preorderAvailable'],
+    ),
     instantOrderAvailable: boolFromJson(
       json['instant_order_available'] ?? json['instantOrderAvailable'],
     ),
-    isCustomOrder: boolFromJson(json['is_custom_order'] ?? json['isCustomOrder']),
+    isCustomOrder: boolFromJson(
+      json['is_custom_order'] ?? json['isCustomOrder'],
+    ),
     isGramWise: boolFromJson(json['is_gram_wise'] ?? json['isGramWise']),
     preorderOrderStartTime: stringFromJson(
       json['preorder_order_start_time'] ?? json['preorderOrderStartTime'],
@@ -98,8 +111,9 @@ ProductDetailDto productDetailFromJsonLoose(Map<String, dynamic> json) {
     instantOrderEndTime: stringFromJson(
       json['instant_order_end_time'] ?? json['instantOrderEndTime'],
     ),
-    preorderPrice:
-        doubleNullableFromJson(json['preorder_price'] ?? json['preorderPrice']),
+    preorderPrice: doubleNullableFromJson(
+      json['preorder_price'] ?? json['preorderPrice'],
+    ),
     hasDiscount: boolFromJson(json['has_discount'] ?? json['hasDiscount']),
     discountPercentage: doubleFromJson(
       json['discount_percentage'] ?? json['discountPercentage'],
@@ -110,8 +124,8 @@ ProductDetailDto productDetailFromJsonLoose(Map<String, dynamic> json) {
     stock: intNullableFromJson(json['stock']),
     type: stringFromJson(json['type']),
     description: json['description']?.toString(),
-    descriptionMl: json['description_ml']?.toString() ??
-        json['descriptionMl']?.toString(),
+    descriptionMl:
+        json['description_ml']?.toString() ?? json['descriptionMl']?.toString(),
     images: stringListFromJson(json['images']),
     nutritions: nutritionsFromJsonLoose(json['nutritions']),
     rating: doubleNullableFromJson(json['rating']),

@@ -124,7 +124,9 @@ class PreOrderModal extends ConsumerWidget {
               onPressed: () async {
                 if (!await ensureLoggedIn(context, ref)) return;
                 try {
-                  await ref.read(cartNotifierProvider.notifier).addToCart(
+                  await ref
+                      .read(cartNotifierProvider.notifier)
+                      .addToCart(
                         product.id,
                         quantity: (product.isCustomOrder || product.isGramWise)
                             ? CustomOrderQuantity.initial(

@@ -48,6 +48,8 @@ class Property {
     this.readyToMove = false,
     this.popular = false,
     this.isNew = false,
+    this.featured = false,
+    this.dealTag = '',
     this.gallery = const [],
     this.extraPhotos = 10,
     this.phone = '+918464000000',
@@ -73,6 +75,12 @@ class Property {
   final bool popular;
   final bool isNew;
 
+  /// Featured Listings carousel (API `featured`).
+  final bool featured;
+
+  /// Promo badge text from the API ("Featured Deal").
+  final String dealTag;
+
   /// Detail-page gallery (living, kitchen, bath, bedroom). `null` slots
   /// render a placeholder until the interior photos are added.
   final List<String?> gallery;
@@ -84,10 +92,10 @@ class Property {
   bool get isRent => deal == DealType.rent;
   String get dealLabel => isRent ? 'For Rent' : 'For sale';
   String get typeLabel => switch (type) {
-        'Villas' => 'Villa',
-        'Apartments' => 'Apartment',
-        _ => type,
-      };
+    'Villas' => 'Villa',
+    'Apartments' => 'Apartment',
+    _ => type,
+  };
   String get priceLabel => '₹ ${formatInr(price)}';
   String get periodLabel => isRent ? '/month' : '';
   String get sqftLabel => '${formatInr(sqft)} sqft';
@@ -117,7 +125,12 @@ String formatInr(int value) {
 }
 
 abstract final class RealEstateData {
-  static const propertyTypes = ['Apartments', 'House', 'Villas', 'Ready to move'];
+  static const propertyTypes = [
+    'Apartments',
+    'House',
+    'Villas',
+    'Ready to move',
+  ];
   static const nearbyFilters = ['All', 'Buy', 'Rent', 'Popular', 'Newly added'];
 
   static const _about =
@@ -279,12 +292,12 @@ abstract final class RealEstateData {
   }
 
   static bool matchesNearby(Property p, String filter) => switch (filter) {
-        'Buy' => p.deal == DealType.sale,
-        'Rent' => p.deal == DealType.rent,
-        'Popular' => p.popular,
-        'Newly added' => p.isNew,
-        _ => true,
-      };
+    'Buy' => p.deal == DealType.sale,
+    'Rent' => p.deal == DealType.rent,
+    'Popular' => p.popular,
+    'Newly added' => p.isNew,
+    _ => true,
+  };
 
   static bool matchesQuery(Property p, String q) {
     final s = q.trim().toLowerCase();

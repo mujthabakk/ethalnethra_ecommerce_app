@@ -30,10 +30,7 @@ void _refreshAfterCheckout(_Invalidate invalidate) {
 }
 
 /// Refreshes catalog + cart data (e.g. after add to cart or quantity change).
-void refreshAfterCartChange(
-  dynamic ref, {
-  bool invalidateCart = true,
-}) {
+void refreshAfterCartChange(dynamic ref, {bool invalidateCart = true}) {
   _refreshAfterCartChange(ref.invalidate, invalidateCart: invalidateCart);
 }
 

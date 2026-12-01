@@ -47,6 +47,7 @@ class SparePart {
     required this.price,
     required this.description,
     required this.specs,
+    this.categoryKey = '',
     this.model = '',
     this.rating = '4.3',
     this.reviews = 120,
@@ -69,6 +70,9 @@ class SparePart {
   final String description;
   final List<PartSpec> specs;
 
+  /// From `category_key` (engine, brakes…).
+  final String categoryKey;
+
   /// Banner title, e.g. "BMW 702".
   final String model;
   final String rating;
@@ -82,10 +86,13 @@ class SparePart {
 
 /// Search-page category card.
 class PartCategory {
-  const PartCategory(this.name, this.image);
+  const PartCategory(this.name, this.image, {this.key = ''});
 
   final String name;
   final String image;
+
+  /// Canonical key (engine, brakes…) matching [SparePart.categoryKey].
+  final String key;
 }
 
 abstract final class SparePartsData {

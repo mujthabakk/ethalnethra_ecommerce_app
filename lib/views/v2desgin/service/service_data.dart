@@ -11,8 +11,13 @@ class ServiceCategory {
     this.providerTags = const [],
     this.route = 'providers',
     this.code = '',
+    this.id = '',
+    this.description = '',
   });
 
+  /// Numeric id from GET /api/services (enquiry `service_id`).
+  final String id;
+  final String description;
   final String name;
   final String route;
   final String code;
@@ -58,6 +63,8 @@ class ServiceIssue {
 class ServiceProvider {
   const ServiceProvider({
     this.id = '',
+    this.category = '',
+    this.serviceId = '',
     required this.name,
     required this.tag,
     required this.title,
@@ -72,6 +79,10 @@ class ServiceProvider {
 
   final String id;
   final String name;
+
+  /// Server category / tile id (filtering).
+  final String category;
+  final String serviceId;
   final String tag;
   final String title;
   final String phone;
@@ -125,10 +136,7 @@ abstract final class ServiceData {
       image: ServiceAssets.paintingTile,
       providerTags: ['Painter'],
     ),
-    ServiceCategory(
-      name: 'Buy & Sell',
-      fallbackIcon: Icons.storefront_rounded,
-    ),
+    ServiceCategory(name: 'Buy & Sell', fallbackIcon: Icons.storefront_rounded),
     ServiceCategory(
       name: 'Painting materials',
       fallbackIcon: Icons.format_paint_rounded,

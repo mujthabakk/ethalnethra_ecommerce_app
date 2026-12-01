@@ -111,10 +111,11 @@ class OrdersListScreen extends ConsumerWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: (o.isInstantOrder
-                                            ? AppColors.primary
-                                            : AppColors.preOrderOrange)
-                                        .withValues(alpha: 0.12),
+                                    color:
+                                        (o.isInstantOrder
+                                                ? AppColors.primary
+                                                : AppColors.preOrderOrange)
+                                            .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(

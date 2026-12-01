@@ -18,10 +18,7 @@ import '../../models/product_model.dart';
 class ProductDetailScreen extends ConsumerStatefulWidget {
   final ProductModel product;
 
-  const ProductDetailScreen({
-    super.key,
-    required this.product,
-  });
+  const ProductDetailScreen({super.key, required this.product});
 
   @override
   ConsumerState<ProductDetailScreen> createState() =>
@@ -79,8 +76,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
     final showInstant = merged.instantOrderAvailable;
     final showPreorder = merged.preorderAvailable;
-    final bottomButtonCount =
-        (showInstant ? 1 : 0) + (showPreorder ? 1 : 0);
+    final bottomButtonCount = (showInstant ? 1 : 0) + (showPreorder ? 1 : 0);
 
     final productImages = _imageUrls(detail, merged.imagePath);
 
@@ -197,8 +193,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                     }
                                     try {
                                       await ref
-                                          .read(favoritesNotifierProvider
-                                              .notifier)
+                                          .read(
+                                            favoritesNotifierProvider.notifier,
+                                          )
                                           .toggleFavorite(widget.product.id);
                                     } catch (e) {
                                       if (context.mounted) {
@@ -340,8 +337,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         height: bottomButtonCount == 2
                             ? 200
                             : bottomButtonCount == 1
-                                ? 120
-                                : 40,
+                            ? 120
+                            : 40,
                       ),
                     ],
                   ),
@@ -484,8 +481,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             child: Text(
                               e is Map
                                   ? e.entries
-                                      .map((x) => '${x.key}: ${x.value}')
-                                      .join(', ')
+                                        .map((x) => '${x.key}: ${x.value}')
+                                        .join(', ')
                                   : e.toString(),
                               style: AppTextStyles.productDetailDescription,
                             ),
@@ -507,10 +504,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     return Theme(
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
-        title: Text(
-          'Reviews',
-          style: AppTextStyles.productDetailSectionHeader,
-        ),
+        title: Text('Reviews', style: AppTextStyles.productDetailSectionHeader),
         tilePadding: EdgeInsets.zero,
         iconColor: AppColors.darkBackground,
         children: [
@@ -555,8 +549,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       child: Text(
                         e is Map
                             ? e.entries
-                                .map((x) => '${x.key}: ${x.value}')
-                                .join('\n')
+                                  .map((x) => '${x.key}: ${x.value}')
+                                  .join('\n')
                             : e.toString(),
                         style: AppTextStyles.productDetailDescription,
                       ),

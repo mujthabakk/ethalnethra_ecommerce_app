@@ -29,21 +29,24 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
     super.dispose();
   }
 
-  void _open(Property p) =>
-      context.push(AppRouter.realEstateDetails, extra: p);
+  void _open(Property p) => context.push(AppRouter.realEstateDetails, extra: p);
 
   /// Type chip narrows results, but never empties a section — fall back to
   /// the unfiltered list so the page keeps the Figma look.
   List<Property> _apply(List<Property> source, {String? nearby}) {
-    final byQuery =
-        source.where((p) => RealEstateData.matchesQuery(p, _query)).toList();
+    final byQuery = source
+        .where((p) => RealEstateData.matchesQuery(p, _query))
+        .toList();
     if (_query.trim().isNotEmpty) {
       return byQuery
-          .where((p) => nearby == null || RealEstateData.matchesNearby(p, nearby))
+          .where(
+            (p) => nearby == null || RealEstateData.matchesNearby(p, nearby),
+          )
           .toList();
     }
-    final byType =
-        byQuery.where((p) => RealEstateData.matchesType(p, _type)).toList();
+    final byType = byQuery
+        .where((p) => RealEstateData.matchesType(p, _type))
+        .toList();
     final base = byType.isEmpty ? byQuery : byType;
     if (nearby == null) return base;
     return base.where((p) => RealEstateData.matchesNearby(p, nearby)).toList();
@@ -51,14 +54,11 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(propertiesProvider).value ?? const <Property>[];
-    final featured = _apply(all.where((p) => p.popular).toList());
-    final nearby = _apply(
-      all.where((p) => !p.popular).toList(),
-      nearby: _nearbyFilter,
-    );
+    final all = ref.watch(propertiesProvider).valueOrNull ?? const <Property>[];
+    final featured = _apply(all.where((p) => p.featured).toList());
+    final nearby = _apply(all, nearby: _nearbyFilter);
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final filters = ref.watch(realEstateFiltersProvider).value;
+    final filters = ref.watch(realEstateFiltersProvider).valueOrNull;
     final typeLabels = (filters != null && filters.types.isNotEmpty)
         ? filters.types
         : RealEstateData.propertyTypes;
@@ -87,8 +87,7 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
                   child: RealEstateChipRow(
                     labels: typeLabels,
                     isSelected: (l) => l == _type,
-                    onTap: (l) =>
-                        setState(() => _type = _type == l ? null : l),
+                    onTap: (l) => setState(() => _type = _type == l ? null : l),
                   ),
                 ),
               ),
@@ -138,8 +137,7 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(20, 34, 20, 24 + bottom),
                 sliver: SliverGrid(
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisSpacing: 28,
                     crossAxisSpacing: 22,
@@ -252,7 +250,7 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
   }
 
   Future<void> _showFilterSheet() async {
-    final filters = ref.read(realEstateFiltersProvider).value;
+    final filters = ref.read(realEstateFiltersProvider).valueOrNull;
     final typeLabels = (filters != null && filters.types.isNotEmpty)
         ? filters.types
         : RealEstateData.propertyTypes;
@@ -267,12 +265,19 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
       ),
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheet) {
-          Widget group(String title, List<String> labels, bool Function(String) sel,
-              ValueChanged<String> tap) {
+          Widget group(
+            String title,
+            List<String> labels,
+            bool Function(String) sel,
+            ValueChanged<String> tap,
+          ) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: servicePoppins(size: 15, weight: FontWeight.w500)),
+                Text(
+                  title,
+                  style: servicePoppins(size: 15, weight: FontWeight.w500),
+                ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 10,
@@ -309,10 +314,18 @@ class _RealEstateHomeScreenState extends ConsumerState<RealEstateHomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  group('Property type', typeLabels,
-                      (l) => l == _type, (l) => _type = _type == l ? null : l),
-                  group('Listing', listingLabels,
-                      (l) => l == _nearbyFilter, (l) => _nearbyFilter = l),
+                  group(
+                    'Property type',
+                    typeLabels,
+                    (l) => l == _type,
+                    (l) => _type = _type == l ? null : l,
+                  ),
+                  group(
+                    'Listing',
+                    listingLabels,
+                    (l) => l == _nearbyFilter,
+                    (l) => _nearbyFilter = l,
+                  ),
                   SizedBox(
                     width: double.infinity,
                     height: 50,

@@ -26,10 +26,18 @@ class CatalogProduct with _$CatalogProduct {
     @JsonKey(name: 'is_gram_wise', fromJson: boolFromJson)
     @Default(false)
     bool isGramWise,
-    @JsonKey(name: 'preorder_order_start_time') @Default('') String preorderOrderStartTime,
-    @JsonKey(name: 'preorder_order_end_time') @Default('') String preorderOrderEndTime,
-    @JsonKey(name: 'instant_order_start_time') @Default('') String instantOrderStartTime,
-    @JsonKey(name: 'instant_order_end_time') @Default('') String instantOrderEndTime,
+    @JsonKey(name: 'preorder_order_start_time')
+    @Default('')
+    String preorderOrderStartTime,
+    @JsonKey(name: 'preorder_order_end_time')
+    @Default('')
+    String preorderOrderEndTime,
+    @JsonKey(name: 'instant_order_start_time')
+    @Default('')
+    String instantOrderStartTime,
+    @JsonKey(name: 'instant_order_end_time')
+    @Default('')
+    String instantOrderEndTime,
     @JsonKey(fromJson: doubleNullableFromJson) double? preorderPrice,
     @JsonKey(fromJson: boolFromJson) required bool hasDiscount,
     @JsonKey(fromJson: doubleFromJson) required double discountPercentage,
@@ -53,12 +61,15 @@ CatalogProduct catalogProductFromJsonLoose(Map<String, dynamic> json) {
     ourPrice: doubleFromJson(json['our_price'] ?? json['ourPrice']),
     finalPrice: doubleFromJson(json['final_price'] ?? json['finalPrice']),
     displayPrice: doubleFromJson(json['display_price'] ?? json['displayPrice']),
-    preorderAvailable:
-        boolFromJson(json['preorder_available'] ?? json['preorderAvailable']),
+    preorderAvailable: boolFromJson(
+      json['preorder_available'] ?? json['preorderAvailable'],
+    ),
     instantOrderAvailable: boolFromJson(
       json['instant_order_available'] ?? json['instantOrderAvailable'],
     ),
-    isCustomOrder: boolFromJson(json['is_custom_order'] ?? json['isCustomOrder']),
+    isCustomOrder: boolFromJson(
+      json['is_custom_order'] ?? json['isCustomOrder'],
+    ),
     isGramWise: boolFromJson(json['is_gram_wise'] ?? json['isGramWise']),
     preorderOrderStartTime: stringFromJson(
       json['preorder_order_start_time'] ?? json['preorderOrderStartTime'],
@@ -72,8 +83,9 @@ CatalogProduct catalogProductFromJsonLoose(Map<String, dynamic> json) {
     instantOrderEndTime: stringFromJson(
       json['instant_order_end_time'] ?? json['instantOrderEndTime'],
     ),
-    preorderPrice:
-        doubleNullableFromJson(json['preorder_price'] ?? json['preorderPrice']),
+    preorderPrice: doubleNullableFromJson(
+      json['preorder_price'] ?? json['preorderPrice'],
+    ),
     hasDiscount: boolFromJson(json['has_discount'] ?? json['hasDiscount']),
     discountPercentage: doubleFromJson(
       json['discount_percentage'] ?? json['discountPercentage'],
@@ -93,7 +105,8 @@ class ProductsListResponse with _$ProductsListResponse {
     required List<CatalogProduct> products,
     @JsonKey(fromJson: intFromJson) required int total,
     @JsonKey(fromJson: intFromJson) required int pages,
-    @JsonKey(name: 'current_page', fromJson: intFromJson) required int currentPage,
+    @JsonKey(name: 'current_page', fromJson: intFromJson)
+    required int currentPage,
   }) = _ProductsListResponse;
 
   factory ProductsListResponse.fromJson(Map<String, dynamic> json) =>

@@ -13,11 +13,18 @@ import '../../core/routes/app_router.dart';
 import '../cart/payment_webview_screen.dart';
 import 'v2_assets.dart';
 
+import '../../core/widgets/app_toast.dart';
+
+import '../../core/utils/delivery_address.dart';
+
 /// Figma Check Out — delivery address + payment methods.
 class V2CheckoutScreen extends ConsumerStatefulWidget {
-  const V2CheckoutScreen({super.key, this.total = 0});
+  const V2CheckoutScreen({super.key, this.total = 0, this.cartType = ''});
 
   final int total;
+
+  /// Cart tab being checked out: `instant`, `preorder`, or empty for both.
+  final String cartType;
 
   @override
   ConsumerState<V2CheckoutScreen> createState() => _V2CheckoutScreenState();
@@ -57,7 +64,9 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
   ];
 
   UserAddressDto? get _address {
-    final list = ref.watch(userAddressesProvider).value ?? const <UserAddressDto>[];
+    final list =
+        ref.watch(userAddressesProvider).valueOrNull ??
+        const <UserAddressDto>[];
     if (list.isEmpty) return null;
     for (final item in list) {
       if (item.isDefault) return item;
@@ -66,20 +75,20 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
   }
 
   Future<void> _placeOrder() async {
-    final address = _address;
-    if (address == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add a delivery address first')),
-      );
-      return;
-    }
+    final address = await resolveDeliveryAddress(context, ref);
+    if (address == null || !mounted) return;
     setState(() => _placing = true);
     try {
       final method = _payment == 1 ? PaymentMethod.cod : PaymentMethod.online;
       final orders = ref.read(ordersRepositoryProvider);
       final cart = ref.read(cartNotifierProvider).valueOrNull;
-      final hasPreorder = cart?.preorder.isNotEmpty ?? false;
-      final hasInstant = cart == null || cart.instant.isNotEmpty || !hasPreorder;
+      // Only the cart tab the user checked out (its total is what they saw).
+      final type = widget.cartType;
+      final hasPreorder =
+          type != 'instant' && (cart?.preorder.isNotEmpty ?? false);
+      final hasInstant =
+          type != 'preorder' &&
+          (cart == null || cart.instant.isNotEmpty || !hasPreorder);
       if (method == PaymentMethod.online && widget.total > 0) {
         CreatePaymentResponse? payment;
         try {
@@ -91,10 +100,8 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
         if (link.isNotEmpty) {
           final paid = await Navigator.of(context).push<PlaceOrderResponse?>(
             MaterialPageRoute(
-              builder: (_) => PaymentWebViewScreen(
-                paymentLink: link,
-                payment: payment,
-              ),
+              builder: (_) =>
+                  PaymentWebViewScreen(paymentLink: link, payment: payment),
             ),
           );
           if (!mounted) return;
@@ -127,9 +134,7 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
       context.go(AppRouter.v2PaymentSuccess, extra: result.orderNumber);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      showAppToast(context, e);
     } finally {
       if (mounted) setState(() => _placing = false);
     }
@@ -358,11 +363,8 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
                       height: 28,
                       color: fg,
                       colorBlendMode: BlendMode.srcIn,
-                      errorBuilder: (_, __, ___) => Icon(
-                        m.$4,
-                        size: 26,
-                        color: fg,
-                      ),
+                      errorBuilder: (_, __, ___) =>
+                          Icon(m.$4, size: 26, color: fg),
                     ),
             ),
             const SizedBox(width: 12),

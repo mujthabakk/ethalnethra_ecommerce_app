@@ -109,7 +109,9 @@ class AppUpdateService {
   static int _compareVersions(String a, String b) {
     final aParts = _parse(a);
     final bParts = _parse(b);
-    final length = aParts.length > bParts.length ? aParts.length : bParts.length;
+    final length = aParts.length > bParts.length
+        ? aParts.length
+        : bParts.length;
 
     for (var i = 0; i < length; i++) {
       final av = i < aParts.length ? aParts[i] : 0;

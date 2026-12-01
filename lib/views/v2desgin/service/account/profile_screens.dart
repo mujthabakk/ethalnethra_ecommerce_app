@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/models/user/user_address_models.dart';
 import '../../../../core/models/user/user_details_models.dart';
 import '../../../../core/providers/auth_providers.dart';
+import '../../../../core/utils/session_refresh.dart';
 import '../../../../core/providers/location_user_providers.dart';
 import '../../../../core/routes/app_router.dart';
 import '../../kistcher/kistcher_assets.dart';
@@ -24,8 +26,15 @@ String _initials(String name) {
 
 /// Round avatar: initials on blue (the API has no profile photo yet).
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, required this.size, this.badge});
+  const _Avatar({
+    required this.name,
+    required this.size,
+    this.badge,
+    this.url = '',
+  });
 
+  /// avatar_url from GET /api/user/details; initials when empty.
+  final String url;
   final String name;
   final double size;
   final Widget? badge;
@@ -59,6 +68,16 @@ class _Avatar extends StatelessWidget {
               ),
             ),
           ),
+          if (url.startsWith('http'))
+            ClipOval(
+              child: Image.network(
+                url,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
           if (badge != null) Positioned(right: 0, bottom: 2, child: badge!),
         ],
       ),
@@ -102,6 +121,9 @@ class ServiceProfileScreen extends ConsumerWidget {
                   ),
                   child: _Avatar(
                     name: name.isEmpty ? 'Guest' : name,
+                    url: loggedIn
+                        ? ref.watch(avatarUrlProvider).valueOrNull ?? ''
+                        : '',
                     size: 100,
                     badge: Container(
                       width: 24,
@@ -120,10 +142,15 @@ class ServiceProfileScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        loggedIn ? (name.isEmpty ? 'Your name' : name) : 'Guest',
+                        loggedIn
+                            ? (name.isEmpty ? 'Your name' : name)
+                            : 'Guest',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: servicePoppins(size: 17, weight: FontWeight.w500),
+                        style: servicePoppins(
+                          size: 17,
+                          weight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -192,6 +219,12 @@ class ServiceProfileScreen extends ConsumerWidget {
                   'My Bookings',
                   'Manage your service bookings',
                   () => context.push(AppRouter.serviceBookings),
+                ),
+                _MenuEntry(
+                  Icons.mark_email_read_outlined,
+                  'My Enquiries',
+                  'Track the enquiries you sent',
+                  () => context.push(AppRouter.serviceEnquiries),
                 ),
                 _MenuEntry(
                   Icons.location_on_outlined,
@@ -267,13 +300,14 @@ class ServiceProfileScreen extends ConsumerWidget {
     );
     if (ok != true) return;
     await ref.read(authRepositoryProvider).logout();
+    refreshSessionProviders(ref);
     if (context.mounted) context.go(AppRouter.v2Login);
   }
 
   Widget _sectionTitle(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(text, style: servicePoppins(size: 14, weight: FontWeight.w500)),
-      );
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(text, style: servicePoppins(size: 14, weight: FontWeight.w500)),
+  );
 }
 
 class _ReferCard extends StatelessWidget {
@@ -339,7 +373,11 @@ class _ReferCard extends StatelessWidget {
                     style: servicePoppins(size: 12, color: Colors.white),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.chevron_right, size: 16, color: Colors.white),
+                  const Icon(
+                    Icons.chevron_right,
+                    size: 16,
+                    color: Colors.white,
+                  ),
                 ],
               ),
             ),
@@ -448,6 +486,52 @@ class _ServiceEditProfileScreenState
   final _location = TextEditingController();
   bool _filled = false;
   bool _saving = false;
+  bool _uploading = false;
+
+  /// Pick from gallery or camera → POST /api/user/avatar.
+  Future<void> _pickAvatar() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text('Choose from gallery', style: servicePoppins()),
+              onTap: () => Navigator.pop(sheet, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text('Take a photo', style: servicePoppins()),
+              onTap: () => Navigator.pop(sheet, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    final file = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+    if (file == null || !mounted) return;
+    setState(() => _uploading = true);
+    try {
+      await ref.read(accountRepositoryProvider).uploadAvatar(file.path);
+      ref.invalidate(avatarUrlProvider);
+      if (mounted) showAccountSnack(context, 'Profile photo updated');
+    } catch (e) {
+      if (mounted) showAccountSnack(context, e.toString());
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -472,7 +556,9 @@ class _ServiceEditProfileScreenState
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _saving = true);
     try {
-      await ref.read(userProfileRepositoryProvider).updateUserDetails(
+      await ref
+          .read(userProfileRepositoryProvider)
+          .updateUserDetails(
             name: _name.text.trim(),
             email: _email.text.trim(),
             phone: (user.phone ?? _phone.text).trim(),
@@ -494,7 +580,8 @@ class _ServiceEditProfileScreenState
   Widget build(BuildContext context) {
     final userAsync = ref.watch(userDetailsProvider);
     final addresses =
-        ref.watch(userAddressesProvider).valueOrNull ?? const <UserAddressDto>[];
+        ref.watch(userAddressesProvider).valueOrNull ??
+        const <UserAddressDto>[];
 
     return AccountScaffold(
       title: 'Edit Profile',
@@ -519,21 +606,33 @@ class _ServiceEditProfileScreenState
               ),
               children: [
                 Center(
-                  child: _Avatar(
-                    name: user.displayName.isEmpty ? 'You' : user.displayName,
-                    size: 140,
-                    badge: Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: AccountColors.blue,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.edit,
-                        size: 13,
-                        color: Colors.white,
+                  child: GestureDetector(
+                    onTap: _uploading ? null : _pickAvatar,
+                    child: _Avatar(
+                      name: user.displayName.isEmpty ? 'You' : user.displayName,
+                      url: ref.watch(avatarUrlProvider).valueOrNull ?? '',
+                      size: 140,
+                      badge: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: AccountColors.blue,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: _uploading
+                            ? const Padding(
+                                padding: EdgeInsets.all(5),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.edit,
+                                size: 13,
+                                color: Colors.white,
+                              ),
                       ),
                     ),
                   ),
@@ -548,14 +647,22 @@ class _ServiceEditProfileScreenState
                 const SizedBox(height: 4),
                 Center(
                   child: Text(
-                    (user.email ?? '').isEmpty ? (user.phone ?? '') : user.email!,
+                    (user.email ?? '').isEmpty
+                        ? (user.phone ?? '')
+                        : user.email!,
                     style: servicePoppins(size: 14, weight: FontWeight.w300),
                   ),
                 ),
                 const SizedBox(height: 34),
-                _field('Name', _name, validator: (v) {
-                  return (v ?? '').trim().length < 2 ? 'Enter your name' : null;
-                }),
+                _field(
+                  'Name',
+                  _name,
+                  validator: (v) {
+                    return (v ?? '').trim().length < 2
+                        ? 'Enter your name'
+                        : null;
+                  },
+                ),
                 _field(
                   'Email address',
                   _email,
@@ -624,15 +731,18 @@ class _ServiceEditProfileScreenState
     String? Function(String?)? validator,
   }) {
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: color),
-        );
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: color),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: servicePoppins(size: 11, color: AccountColors.grey)),
+          Text(
+            label,
+            style: servicePoppins(size: 11, color: AccountColors.grey),
+          ),
           const SizedBox(height: 8),
           TextFormField(
             controller: c,
@@ -648,8 +758,10 @@ class _ServiceEditProfileScreenState
               suffixIcon: onTap != null
                   ? const Icon(Icons.chevron_right, size: 20)
                   : null,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 11,
+              ),
               enabledBorder: border(const Color(0xFF6E6E6E)),
               border: border(const Color(0xFF6E6E6E)),
               focusedBorder: border(AccountColors.blue),
@@ -717,7 +829,8 @@ class ServiceAddressesScreen extends ConsumerWidget {
     try {
       if (action == 'default') {
         await repo.setDefaultAddress(a.id);
-        if (context.mounted) showAccountSnack(context, 'Default address updated');
+        if (context.mounted)
+          showAccountSnack(context, 'Default address updated');
       } else {
         final sure = await showDialog<bool>(
           context: context,
@@ -838,9 +951,7 @@ class ServiceAddressesScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              items[i]
-                                  .displayLines
-                                  .replaceAll('\n', ', '),
+                              items[i].displayLines.replaceAll('\n', ', '),
                               style: servicePoppins(size: 11.5, height: 1.4),
                             ),
                           ],

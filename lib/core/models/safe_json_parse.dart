@@ -19,11 +19,11 @@ import 'user/user_details_models.dart';
 // ─── Catalog ─────────────────────────────────────────────────────────────────
 
 BannerItem bannerItemFromJsonLoose(Map<String, dynamic> json) => BannerItem(
-      id: stringFromJson(json['id']),
-      title: stringFromJson(json['title']),
-      imageUrl: stringFromJson(json['image_url'] ?? json['imageUrl']),
-      description: json['description']?.toString(),
-    );
+  id: stringFromJson(json['id']),
+  title: stringFromJson(json['title']),
+  imageUrl: stringFromJson(json['image_url'] ?? json['imageUrl']),
+  description: json['description']?.toString(),
+);
 
 BannerListResponse bannerListResponseFromJsonLoose(Map<String, dynamic> json) =>
     BannerListResponse(
@@ -35,7 +35,8 @@ BannerListResponse bannerListResponseFromJsonLoose(Map<String, dynamic> json) =>
       ),
     );
 
-CategoryItem categoryItemFromJsonLoose(Map<String, dynamic> json) => CategoryItem(
+CategoryItem categoryItemFromJsonLoose(Map<String, dynamic> json) =>
+    CategoryItem(
       id: stringFromJson(json['id']),
       nameMl: stringFromJson(json['name_ml'] ?? json['nameMl']),
       name: stringFromJson(json['name']),
@@ -44,41 +45,40 @@ CategoryItem categoryItemFromJsonLoose(Map<String, dynamic> json) => CategoryIte
 
 CategoryListResponse categoryListResponseFromJsonLoose(
   Map<String, dynamic> json,
-) =>
-    CategoryListResponse(
-      categories: parseListLoose(
-        json,
-        listKey: 'categories',
-        parse: categoryItemFromJsonLoose,
-        keep: (c) => c.id.isNotEmpty,
-      ),
-    );
+) => CategoryListResponse(
+  categories: parseListLoose(
+    json,
+    listKey: 'categories',
+    parse: categoryItemFromJsonLoose,
+    keep: (c) => c.id.isNotEmpty,
+  ),
+);
 
 // ─── Location ────────────────────────────────────────────────────────────────
 
 ZoneItem zoneItemFromJsonLoose(Map<String, dynamic> json) => ZoneItem(
-      id: stringFromJson(json['id']),
-      name: stringFromJson(json['name']),
-    );
+  id: stringFromJson(json['id']),
+  name: stringFromJson(json['name']),
+);
 
 AreaItem areaItemFromJsonLoose(Map<String, dynamic> json) => AreaItem(
-      id: stringFromJson(json['id']),
-      name: stringFromJson(json['name']),
-    );
+  id: stringFromJson(json['id']),
+  name: stringFromJson(json['name']),
+);
 
 List<ZoneItem> zonesFromJsonLoose(Map<String, dynamic> json) => parseListLoose(
-      json,
-      listKey: 'zones',
-      parse: zoneItemFromJsonLoose,
-      keep: (z) => z.id.isNotEmpty,
-    );
+  json,
+  listKey: 'zones',
+  parse: zoneItemFromJsonLoose,
+  keep: (z) => z.id.isNotEmpty,
+);
 
 List<AreaItem> areasFromJsonLoose(Map<String, dynamic> json) => parseListLoose(
-      json,
-      listKey: 'areas',
-      parse: areaItemFromJsonLoose,
-      keep: (a) => a.id.isNotEmpty,
-    );
+  json,
+  listKey: 'areas',
+  parse: areaItemFromJsonLoose,
+  keep: (a) => a.id.isNotEmpty,
+);
 
 // ─── Commerce ─────────────────────────────────────────────────────────────────
 
@@ -93,14 +93,13 @@ FavoriteProductDto favoriteProductFromJsonLoose(Map<String, dynamic> json) =>
 
 FavoritesListResponse favoritesListResponseFromJsonLoose(
   Map<String, dynamic> json,
-) =>
-    FavoritesListResponse(
-      products: parseListLoose(
-        json['products'] ?? json['favorites'] ?? json['data'],
-        parse: favoriteProductFromJsonLoose,
-        keep: (p) => p.id.isNotEmpty,
-      ),
-    );
+) => FavoritesListResponse(
+  products: parseListLoose(
+    json['products'] ?? json['favorites'] ?? json['data'],
+    parse: favoriteProductFromJsonLoose,
+    keep: (p) => p.id.isNotEmpty,
+  ),
+);
 
 CartAddResponse cartAddResponseFromJsonLoose(Map<String, dynamic> json) =>
     CartAddResponse(
@@ -111,14 +110,14 @@ CartAddResponse cartAddResponseFromJsonLoose(Map<String, dynamic> json) =>
 // ─── User ─────────────────────────────────────────────────────────────────────
 
 UserDetails userDetailsFromJsonLoose(Map<String, dynamic> json) => UserDetails(
-      id: stringFromJson(json['id']).isEmpty ? null : stringFromJson(json['id']),
-      name: json['name']?.toString(),
-      username: json['username']?.toString(),
-      email: json['email']?.toString(),
-      phone: json['phone']?.toString(),
-      gender: json['gender']?.toString(),
-      rewardCoins: intFromJson(json['reward_coins'] ?? json['rewardCoins']),
-    );
+  id: stringFromJson(json['id']).isEmpty ? null : stringFromJson(json['id']),
+  name: json['name']?.toString(),
+  username: json['username']?.toString(),
+  email: json['email']?.toString(),
+  phone: json['phone']?.toString(),
+  gender: json['gender']?.toString(),
+  rewardCoins: intFromJson(json['reward_coins'] ?? json['rewardCoins']),
+);
 
 /// GET `/api/user/details` may return a flat user or `{ user: {...} }`.
 UserDetails userDetailsFromApi(dynamic data) {
@@ -132,7 +131,8 @@ UserDetails userDetailsFromApi(dynamic data) {
     }
     return userDetailsFromJsonLoose(data);
   }
-  if (data is Map) return userDetailsFromJsonLoose(Map<String, dynamic>.from(data));
+  if (data is Map)
+    return userDetailsFromJsonLoose(Map<String, dynamic>.from(data));
   return const UserDetails();
 }
 
@@ -143,8 +143,8 @@ UpdateUserDetailsResponse updateUserDetailsResponseFromJsonLoose(
   final userMap = userRaw is Map<String, dynamic>
       ? userRaw
       : userRaw is Map
-          ? Map<String, dynamic>.from(userRaw)
-          : <String, dynamic>{};
+      ? Map<String, dynamic>.from(userRaw)
+      : <String, dynamic>{};
   return UpdateUserDetailsResponse(
     message: stringFromJson(json['message']),
     user: userDetailsFromJsonLoose(userMap),
@@ -154,16 +154,14 @@ UpdateUserDetailsResponse updateUserDetailsResponseFromJsonLoose(
 CreateAddressResponse createAddressResponseFromJsonLoose(
   Map<String, dynamic> json,
 ) =>
-    CreateAddressResponse(
-      id: stringFromJson(json['id'] ?? json['address_id']),
-    );
+    CreateAddressResponse(id: stringFromJson(json['id'] ?? json['address_id']));
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
 Msg91Info msg91InfoFromJsonLoose(Map<String, dynamic> json) => Msg91Info(
-      requestId: stringFromJson(json['request_id'] ?? json['requestId']),
-      type: stringFromJson(json['type']),
-    );
+  requestId: stringFromJson(json['request_id'] ?? json['requestId']),
+  type: stringFromJson(json['type']),
+);
 
 Msg91Info? msg91InfoFromJsonLooseNullable(dynamic json) {
   if (json is! Map) return null;
@@ -178,13 +176,13 @@ SendOtpResponse sendOtpResponseFromJsonLoose(Map<String, dynamic> json) =>
     );
 
 AuthUser authUserFromJsonLoose(Map<String, dynamic> json) => AuthUser(
-      id: intFromJson(json['id']),
-      phone: stringFromJson(json['phone']),
-      name: stringFromJson(json['name']),
-      email: stringFromJson(json['email']),
-      createdAt: stringFromJson(json['created_at'] ?? json['createdAt']),
-      updatedAt: stringFromJson(json['updated_at'] ?? json['updatedAt']),
-    );
+  id: intFromJson(json['id']),
+  phone: stringFromJson(json['phone']),
+  name: stringFromJson(json['name']),
+  email: stringFromJson(json['email']),
+  createdAt: stringFromJson(json['created_at'] ?? json['createdAt']),
+  updatedAt: stringFromJson(json['updated_at'] ?? json['updatedAt']),
+);
 
 VerifyOtpResponse verifyOtpResponseFromJsonLoose(Map<String, dynamic> json) {
   AuthUser? user;
@@ -204,21 +202,20 @@ VerifyOtpResponse verifyOtpResponseFromJsonLoose(Map<String, dynamic> json) {
 
 // ─── Orders ───────────────────────────────────────────────────────────────────
 
-OrderListItem orderListItemFromJsonLoose(Map<String, dynamic> json) =>
-    OrderListItem(
-      id: stringFromJson(json['id']),
-      orderNumber: stringFromJson(json['order_number'] ?? json['orderNumber']),
-      status: stringFromJson(json['status']),
-      orderType: stringFromJson(json['order_type'] ?? json['orderType']),
-      date: stringFromJson(
-        json['created_at'] ?? json['createdAt'] ?? json['date'],
-      ),
-      dispatchDate: stringFromJson(json['dispatch_date'] ?? json['dispatchDate']),
-      notes: stringFromJson(json['notes']),
-      subtotal: doubleFromJson(json['subtotal']),
-      discount: doubleFromJson(json['discount'] ?? 0),
-      total: doubleFromJson(json['total']),
-    );
+OrderListItem orderListItemFromJsonLoose(
+  Map<String, dynamic> json,
+) => OrderListItem(
+  id: stringFromJson(json['id']),
+  orderNumber: stringFromJson(json['order_number'] ?? json['orderNumber']),
+  status: stringFromJson(json['status']),
+  orderType: stringFromJson(json['order_type'] ?? json['orderType']),
+  date: stringFromJson(json['created_at'] ?? json['createdAt'] ?? json['date']),
+  dispatchDate: stringFromJson(json['dispatch_date'] ?? json['dispatchDate']),
+  notes: stringFromJson(json['notes']),
+  subtotal: doubleFromJson(json['subtotal']),
+  discount: doubleFromJson(json['discount'] ?? 0),
+  total: doubleFromJson(json['total']),
+);
 
 OrdersListResponse ordersListResponseFromJsonLoose(Map<String, dynamic> json) {
   var orders = parseListLoose(
@@ -245,16 +242,20 @@ OrdersListResponse ordersListResponseFromJsonLoose(Map<String, dynamic> json) {
 
 RewardWallet rewardWalletFromJsonLoose(Map<String, dynamic> json) =>
     RewardWallet(
-      availableCoins:
-          intFromJson(json['available_coins'] ?? json['availableCoins']),
-      minimumRequired:
-          intFromJson(json['minimum_required'] ?? json['minimumRequired']),
+      availableCoins: intFromJson(
+        json['available_coins'] ?? json['availableCoins'],
+      ),
+      minimumRequired: intFromJson(
+        json['minimum_required'] ?? json['minimumRequired'],
+      ),
       canRedeem: boolFromJson(json['can_redeem'] ?? json['canRedeem']),
-      maximumDiscount:
-          doubleFromJson(json['maximum_discount'] ?? json['maximumDiscount']),
+      maximumDiscount: doubleFromJson(
+        json['maximum_discount'] ?? json['maximumDiscount'],
+      ),
       coinValue: doubleFromJson(json['coin_value'] ?? json['coinValue'] ?? 1),
-      coinsToBeEarned:
-          intFromJson(json['coins_to_be_earned'] ?? json['coinsToBeEarned']),
+      coinsToBeEarned: intFromJson(
+        json['coins_to_be_earned'] ?? json['coinsToBeEarned'],
+      ),
       payableAfterRedeeming: doubleFromJson(
         json['payable_after_redeeming'] ?? json['payableAfterRedeeming'],
       ),
@@ -290,7 +291,9 @@ CheckoutResponse checkoutResponseFromJsonLoose(Map<String, dynamic> json) {
   if (addressRaw is Map<String, dynamic>) {
     address = checkoutAddressFromJsonLoose(addressRaw);
   } else if (addressRaw is Map) {
-    address = checkoutAddressFromJsonLoose(Map<String, dynamic>.from(addressRaw));
+    address = checkoutAddressFromJsonLoose(
+      Map<String, dynamic>.from(addressRaw),
+    );
   }
 
   return CheckoutResponse(
@@ -301,8 +304,9 @@ CheckoutResponse checkoutResponseFromJsonLoose(Map<String, dynamic> json) {
       keep: (i) => i.productId > 0 || i.name.isNotEmpty,
     ),
     subtotal: doubleFromJson(json['subtotal']),
-    deliveryCharge:
-        doubleFromJson(json['delivery_charge'] ?? json['deliveryCharge']),
+    deliveryCharge: doubleFromJson(
+      json['delivery_charge'] ?? json['deliveryCharge'],
+    ),
     discount: doubleFromJson(json['discount']),
     total: doubleFromJson(json['total']),
     rewardWallet: wallet,
@@ -315,19 +319,22 @@ CheckoutResponse checkoutResponseFromJsonLoose(Map<String, dynamic> json) {
 PaymentRewardInfo paymentRewardInfoFromJsonLoose(Map<String, dynamic> json) =>
     PaymentRewardInfo(
       used: boolFromJson(json['used']),
-      availableCoins:
-          intFromJson(json['available_coins'] ?? json['availableCoins']),
+      availableCoins: intFromJson(
+        json['available_coins'] ?? json['availableCoins'],
+      ),
       canRedeem: boolFromJson(json['can_redeem'] ?? json['canRedeem']),
-      rewardDiscount:
-          doubleFromJson(json['reward_discount'] ?? json['rewardDiscount']),
+      rewardDiscount: doubleFromJson(
+        json['reward_discount'] ?? json['rewardDiscount'],
+      ),
       rewardCoinsRedeemed: intFromJson(
         json['reward_coins_redeemed'] ?? json['rewardCoinsRedeemed'],
       ),
       rewardCoinsEarned: intFromJson(
         json['reward_coins_earned'] ?? json['rewardCoinsEarned'],
       ),
-      payableAmount:
-          doubleFromJson(json['payable_amount'] ?? json['payableAmount']),
+      payableAmount: doubleFromJson(
+        json['payable_amount'] ?? json['payableAmount'],
+      ),
     );
 
 PaymentCustomer paymentCustomerFromJsonLoose(Map<String, dynamic> json) =>
@@ -340,10 +347,12 @@ PaymentCustomer paymentCustomerFromJsonLoose(Map<String, dynamic> json) =>
 PaymentSummary paymentSummaryFromJsonLoose(Map<String, dynamic> json) =>
     PaymentSummary(
       subtotal: doubleFromJson(json['subtotal']),
-      deliveryCharge:
-          doubleFromJson(json['delivery_charge'] ?? json['deliveryCharge']),
-      rewardDiscount:
-          doubleFromJson(json['reward_discount'] ?? json['rewardDiscount']),
+      deliveryCharge: doubleFromJson(
+        json['delivery_charge'] ?? json['deliveryCharge'],
+      ),
+      rewardDiscount: doubleFromJson(
+        json['reward_discount'] ?? json['rewardDiscount'],
+      ),
       total: doubleFromJson(json['total']),
     );
 
@@ -355,7 +364,9 @@ CreatePaymentResponse createPaymentResponseFromJsonLoose(
   if (rewardRaw is Map<String, dynamic>) {
     reward = paymentRewardInfoFromJsonLoose(rewardRaw);
   } else if (rewardRaw is Map) {
-    reward = paymentRewardInfoFromJsonLoose(Map<String, dynamic>.from(rewardRaw));
+    reward = paymentRewardInfoFromJsonLoose(
+      Map<String, dynamic>.from(rewardRaw),
+    );
   }
 
   final customerRaw = json['customer'];
@@ -363,8 +374,9 @@ CreatePaymentResponse createPaymentResponseFromJsonLoose(
   if (customerRaw is Map<String, dynamic>) {
     customer = paymentCustomerFromJsonLoose(customerRaw);
   } else if (customerRaw is Map) {
-    customer =
-        paymentCustomerFromJsonLoose(Map<String, dynamic>.from(customerRaw));
+    customer = paymentCustomerFromJsonLoose(
+      Map<String, dynamic>.from(customerRaw),
+    );
   }
 
   final summaryRaw = json['summary'];
@@ -372,17 +384,21 @@ CreatePaymentResponse createPaymentResponseFromJsonLoose(
   if (summaryRaw is Map<String, dynamic>) {
     summary = paymentSummaryFromJsonLoose(summaryRaw);
   } else if (summaryRaw is Map) {
-    summary = paymentSummaryFromJsonLoose(Map<String, dynamic>.from(summaryRaw));
+    summary = paymentSummaryFromJsonLoose(
+      Map<String, dynamic>.from(summaryRaw),
+    );
   }
 
   return CreatePaymentResponse(
     success: boolFromJson(json['success'] ?? true),
     key: stringFromJson(json['key']),
-    razorpayOrderId:
-        stringFromJson(json['razorpay_order_id'] ?? json['razorpayOrderId']),
+    razorpayOrderId: stringFromJson(
+      json['razorpay_order_id'] ?? json['razorpayOrderId'],
+    ),
     paymentLink: stringFromJson(json['payment_link'] ?? json['paymentLink']),
-    paymentLinkId:
-        stringFromJson(json['payment_link_id'] ?? json['paymentLinkId']),
+    paymentLinkId: stringFromJson(
+      json['payment_link_id'] ?? json['paymentLinkId'],
+    ),
     amount: intFromJson(json['amount']),
     currency: stringFromJson(json['currency']).isEmpty
         ? 'INR'
@@ -399,14 +415,14 @@ PlaceOrderResponse placeOrderResponseFromJsonLoose(Map<String, dynamic> json) {
   final summaryMap = summary is Map<String, dynamic>
       ? summary
       : summary is Map
-          ? Map<String, dynamic>.from(summary)
-          : null;
+      ? Map<String, dynamic>.from(summary)
+      : null;
   final reward = json['reward'];
   final rewardMap = reward is Map<String, dynamic>
       ? reward
       : reward is Map
-          ? Map<String, dynamic>.from(reward)
-          : null;
+      ? Map<String, dynamic>.from(reward)
+      : null;
 
   return PlaceOrderResponse(
     orderId: stringFromJson(
@@ -418,7 +434,9 @@ PlaceOrderResponse placeOrderResponseFromJsonLoose(Map<String, dynamic> json) {
     orderNumber: stringFromJson(
       json['order_number'] ?? json['orderNumber'] ?? json['razorpay_order_id'],
     ),
-    status: stringFromJson(json['status'] ?? (json['success'] == true ? 'success' : '')),
+    status: stringFromJson(
+      json['status'] ?? (json['success'] == true ? 'success' : ''),
+    ),
     trackingUrl: stringFromJson(json['tracking_url'] ?? json['trackingUrl']),
     total: doubleFromJson(
       json['total'] ??
@@ -434,9 +452,7 @@ PlaceOrderResponse placeOrderResponseFromJsonLoose(Map<String, dynamic> json) {
     ),
     discounts: dynamicListFromJson(json['discounts']),
     loyaltyApplied: boolFromJson(
-      json['loyalty_applied'] ??
-          json['loyaltyApplied'] ??
-          rewardMap?['used'],
+      json['loyalty_applied'] ?? json['loyaltyApplied'] ?? rewardMap?['used'],
     ),
     eta: stringFromJson(json['eta']),
     dispatchDate: stringFromJson(json['dispatch_date'] ?? json['dispatchDate']),
@@ -447,7 +463,9 @@ PlaceOrderResponse placeOrderResponseFromJsonLoose(Map<String, dynamic> json) {
           summaryMap?['delivery_charge'] ??
           0,
     ),
-    paymentMethod: stringFromJson(json['payment_method'] ?? json['paymentMethod']),
+    paymentMethod: stringFromJson(
+      json['payment_method'] ?? json['paymentMethod'],
+    ),
     message: stringFromJson(json['message']),
   );
 }
@@ -461,29 +479,27 @@ OrderTrackResponse orderTrackResponseFromJsonLoose(Map<String, dynamic> json) =>
 
 CancelOrderResponse cancelOrderResponseFromJsonLoose(
   Map<String, dynamic> json,
-) =>
-    CancelOrderResponse(message: stringFromJson(json['message']));
+) => CancelOrderResponse(message: stringFromJson(json['message']));
 
 OrderDetailItem orderDetailItemFromJsonLoose(Map<String, dynamic> json) =>
     OrderDetailItem(
       productId: stringFromJson(json['product_id'] ?? json['productId']),
       nameMl: stringFromJson(json['name_ml'] ?? json['nameMl']),
-      name: stringFromJson(json['name'] ?? json['product_name'] ?? json['productName']),
+      name: stringFromJson(
+        json['name'] ?? json['product_name'] ?? json['productName'],
+      ),
       quantity: doubleFromJson(json['quantity'] ?? 1),
       unit: stringFromJson(json['unit'] ?? json['weight'] ?? ''),
       price: doubleFromJson(json['price']),
-      subtotal: doubleFromJson(json['subtotal'] ?? json['line_total'] ?? json['lineTotal']),
+      subtotal: doubleFromJson(
+        json['subtotal'] ?? json['line_total'] ?? json['lineTotal'],
+      ),
       imageUrl: stringFromJson(json['image_url'] ?? json['imageUrl']),
       isPreorder: boolFromJson(json['is_preorder'] ?? json['isPreorder']),
     );
 
 List<OrderDetailItem> _orderDetailItemsFromJson(Map<String, dynamic> json) {
-  for (final key in const [
-    'items',
-    'line_items',
-    'order_items',
-    'products',
-  ]) {
+  for (final key in const ['items', 'line_items', 'order_items', 'products']) {
     final list = parseListLoose(
       json,
       listKey: key,
@@ -495,12 +511,14 @@ List<OrderDetailItem> _orderDetailItemsFromJson(Map<String, dynamic> json) {
   return const [];
 }
 
-OrderDetailResponse orderDetailResponseFromJsonLoose(Map<String, dynamic> json) {
+OrderDetailResponse orderDetailResponseFromJsonLoose(
+  Map<String, dynamic> json,
+) {
   final root = json['order'] is Map
       ? mapFromJson(json['order'])
       : json['data'] is Map && (json['data'] as Map).containsKey('id')
-          ? mapFromJson(json['data'])
-          : json;
+      ? mapFromJson(json['data'])
+      : json;
 
   var historyItems = parseListLoose(
     json,

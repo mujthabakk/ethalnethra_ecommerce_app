@@ -10,6 +10,8 @@ import '../../core/providers/location_user_providers.dart';
 import '../../core/providers/main_nav_tab_provider.dart';
 import '../../core/routes/app_router.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 const _changeLinkColor = Color(0xFFE8835E);
 
 /// Personal details — GET/POST `/api/user/details` after address step.
@@ -84,7 +86,9 @@ class _SigninScreenState extends ConsumerState<SigninScreen> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final ok = await ref.read(updateProfileNotifierProvider.notifier).submit(
+    final ok = await ref
+        .read(updateProfileNotifierProvider.notifier)
+        .submit(
           name: _nameController.text.trim(),
           email: _emailController.text.trim(),
           phone: _phoneController.text.trim(),
@@ -95,9 +99,7 @@ class _SigninScreenState extends ConsumerState<SigninScreen> {
       context.go(AppRouter.mainNav);
     } else {
       final err = ref.read(updateProfileNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err ?? 'Update failed')),
-      );
+      showAppToast(context, err ?? 'Update failed');
     }
   }
 
@@ -130,11 +132,7 @@ class _SigninScreenState extends ConsumerState<SigninScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFE8F4FC),
-              Color(0xFFFDFDFE),
-              Color(0xFFFFF0F5),
-            ],
+            colors: [Color(0xFFE8F4FC), Color(0xFFFDFDFE), Color(0xFFFFF0F5)],
             stops: [0.0, 0.55, 1.0],
           ),
         ),
@@ -251,8 +249,7 @@ class _SigninScreenState extends ConsumerState<SigninScreen> {
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton(
-                      onPressed:
-                          updateState.isLoading ? null : () => _submit(),
+                      onPressed: updateState.isLoading ? null : () => _submit(),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,

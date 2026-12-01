@@ -12,6 +12,8 @@ import '../../core/providers/location_user_providers.dart';
 import '../../core/widgets/app_network_image.dart';
 import 'v2_assets.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 /// Figma Ethal Assistant — replies and products come from the API.
 class V2AiChatScreen extends ConsumerStatefulWidget {
   const V2AiChatScreen({super.key, this.userName = 'Sam'});
@@ -39,7 +41,7 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
   final List<_ChatMsg> _messages = [];
 
   List<String> get _suggestions =>
-      ref.watch(aiSuggestionsProvider).value ?? const <String>[];
+      ref.watch(aiSuggestionsProvider).valueOrNull ?? const <String>[];
 
   List<_ChatProduct> _cardsFromMaps(List<Map<String, dynamic>> raw) {
     return raw
@@ -49,7 +51,8 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
             name: (item['name'] ?? item['title'] ?? 'Product').toString(),
             weight: (item['weight'] ?? '').toString(),
             price: (item['price'] as num?)?.round() ?? 0,
-            oldPrice: (item['old_price'] as num?)?.round() ??
+            oldPrice:
+                (item['old_price'] as num?)?.round() ??
                 (item['price'] as num?)?.round() ??
                 0,
             unit: (item['category'] ?? '').toString(),
@@ -108,14 +111,10 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
     final mic = await Permission.microphone.request();
     if (!mic.isGranted) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Microphone permission is required for voice.',
-            style: GoogleFonts.poppins(),
-          ),
-          backgroundColor: _green,
-        ),
+      showAppToast(
+        context,
+        'Microphone permission is required for voice.',
+        type: ToastType.success,
       );
       return;
     }
@@ -125,14 +124,10 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
     }
     if (!_speechReady) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Speech recognition unavailable on this device.',
-            style: GoogleFonts.poppins(),
-          ),
-          backgroundColor: _green,
-        ),
+      showAppToast(
+        context,
+        'Speech recognition unavailable on this device.',
+        type: ToastType.success,
       );
       return;
     }
@@ -193,10 +188,9 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
 
     if (reply.isEmpty || cards.isEmpty) {
       try {
-        final products = await ref.read(catalogRepositoryProvider).fetchProducts(
-              search: text,
-              limit: 6,
-            );
+        final products = await ref
+            .read(catalogRepositoryProvider)
+            .fetchProducts(search: text, limit: 6);
         if (cards.isEmpty) {
           cards = products.products
               .map(
@@ -259,7 +253,8 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
         lower.contains('prize') ||
         lower.contains('rate')) {
       return const _Reply(
-        text: 'Fresh Apple is ₹120 / kg right now. Want me to add 1 kg to your cart?',
+        text:
+            'Fresh Apple is ₹120 / kg right now. Want me to add 1 kg to your cart?',
       );
     }
     if (lower.contains('rice')) {
@@ -287,9 +282,7 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
           child: Column(
             children: [
               _buildHeader(),
-              Expanded(
-                child: showEmpty ? _buildEmpty() : _buildChat(),
-              ),
+              Expanded(child: showEmpty ? _buildEmpty() : _buildChat()),
               if (showEmpty) _buildSuggestions(),
               if (_listening)
                 Padding(
@@ -445,8 +438,10 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
               alignment: Alignment.centerLeft,
               child: Container(
                 margin: const EdgeInsets.only(bottom: 10),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 constraints: BoxConstraints(
                   maxWidth: MediaQuery.sizeOf(context).width * 0.85,
                 ),
@@ -634,11 +629,7 @@ class _Reply {
 }
 
 class _ChatMsg {
-  const _ChatMsg({
-    required this.text,
-    required this.isUser,
-    this.products,
-  });
+  const _ChatMsg({required this.text, required this.isUser, this.products});
   final String text;
   final bool isUser;
   final List<_ChatProduct>? products;
@@ -724,18 +715,17 @@ class _ChatProductCardState extends State<_ChatProductCard> {
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: AppImage(
-                      path: p.image,
-                      fit: BoxFit.cover,
-                    ),
+                    child: AppImage(path: p.image, fit: BoxFit.cover),
                   ),
                 ),
                 Positioned(
                   left: 14,
                   top: 14,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFE53935),
                       borderRadius: BorderRadius.circular(20),

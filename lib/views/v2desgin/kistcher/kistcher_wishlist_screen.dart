@@ -10,6 +10,12 @@ import '../../../core/routes/app_router.dart';
 import '../../../core/widgets/app_network_image.dart';
 import 'kistcher_assets.dart';
 import 'kistcher_page_header.dart';
+import '../../../core/api/api_endpoints.dart';
+import '../../../core/providers/marketplace_providers.dart';
+
+import '../../../core/widgets/app_toast.dart';
+
+import '../../../core/utils/auth_guard.dart';
 
 /// Figma Kitchen "My wishlist" — search + filter, category chips,
 /// 2-column white cards with in-stock badge, Add to cart and Remove.
@@ -27,7 +33,8 @@ class KistcherWishlistScreen extends ConsumerStatefulWidget {
       _KistcherWishlistScreenState();
 }
 
-class _KistcherWishlistScreenState extends ConsumerState<KistcherWishlistScreen> {
+class _KistcherWishlistScreenState
+    extends ConsumerState<KistcherWishlistScreen> {
   static const _ink = Color(0xFF181724);
   static const _accent = Color(0xFFF2D262);
   static const _addBtn = Color(0xFFE6BD42);
@@ -47,7 +54,13 @@ class _KistcherWishlistScreenState extends ConsumerState<KistcherWishlistScreen>
     stops: [0.0, 0.19, 0.38, 0.57, 0.76, 0.95],
   );
 
-  static const _chips = ['All items', 'Fruits', 'Vegetables', 'Dairy'];
+  /// Chips from GET /api/kitchen/wishlist/categories.
+  List<String> get _chips {
+    final chips = ref
+        .watch(wishlistChipsProvider(ApiEndpoints.kitchenWishlistCategories))
+        .valueOrNull;
+    return chips == null || chips.isEmpty ? const ['All items'] : chips;
+  }
 
   List<_WishItem> _items = const [];
 
@@ -86,9 +99,7 @@ class _KistcherWishlistScreenState extends ConsumerState<KistcherWishlistScreen>
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      showAppToast(context, e);
     }
   }
 
@@ -98,17 +109,14 @@ class _KistcherWishlistScreenState extends ConsumerState<KistcherWishlistScreen>
       return;
     }
     try {
-      await ref.read(kitchenRepositoryProvider).addToCart(
-            restaurantId: item.restaurantId,
-            menuItemId: item.id,
-          );
+      await ref
+          .read(kitchenRepositoryProvider)
+          .addToCart(restaurantId: item.restaurantId, menuItemId: item.id);
       if (!mounted) return;
       context.push(AppRouter.kistcherCart);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      await showCartOrAuthError(context, e);
     }
   }
 
@@ -149,8 +157,7 @@ class _KistcherWishlistScreenState extends ConsumerState<KistcherWishlistScreen>
                 ),
                 sliver: SliverGrid.builder(
                   itemCount: visible.length,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: 42,
                     mainAxisSpacing: 28,
@@ -293,7 +300,7 @@ class _KistcherWishlistScreenState extends ConsumerState<KistcherWishlistScreen>
         itemCount: _chips.length,
         separatorBuilder: (_, __) => const SizedBox(width: 9),
         itemBuilder: (context, i) {
-          final on = _chip == i;
+          final on = _chip.clamp(0, _chips.length - 1) == i;
           return GestureDetector(
             onTap: () => setState(() => _chip = i),
             child: AnimatedContainer(
@@ -325,7 +332,13 @@ class _KistcherWishlistScreenState extends ConsumerState<KistcherWishlistScreen>
 }
 
 class _WishItem {
-  const _WishItem(this.id, this.restaurantId, this.name, this.price, this.image);
+  const _WishItem(
+    this.id,
+    this.restaurantId,
+    this.name,
+    this.price,
+    this.image,
+  );
 
   final String id;
   final String restaurantId;

@@ -11,6 +11,8 @@ import '../../core/utils/phone_utils.dart';
 import '../../widgets/green_fab.dart';
 import '../../widgets/otp_input.dart';
 
+import '../../core/widgets/app_toast.dart';
+
 /// OTP Verification — resend and verify APIs; session saved on success.
 class OtpVerificationScreen extends ConsumerStatefulWidget {
   const OtpVerificationScreen({super.key, required this.phoneNumber});
@@ -41,8 +43,9 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   /// Returning users with a saved delivery address go straight to the dashboard.
   Future<void> _navigateAfterSuccessfulVerify() async {
     try {
-      final addresses =
-          await ref.read(userProfileRepositoryProvider).fetchAddresses();
+      final addresses = await ref
+          .read(userProfileRepositoryProvider)
+          .fetchAddresses();
       if (!mounted) return;
       if (addresses.isNotEmpty) {
         ref.invalidate(userAddressesProvider);
@@ -61,17 +64,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     final otp = otpOverride ?? _otp;
     if (otp.length != 4) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Enter the 4-digit code',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      showAppToast(context, 'Enter the 4-digit code');
       return;
     }
 
@@ -83,17 +76,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
       await _navigateAfterSuccessfulVerify();
     } else {
       final err = ref.read(verifyOtpNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            err ?? 'Verification failed',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      showAppToast(context, err ?? 'Verification failed');
     }
   }
 
@@ -102,34 +85,15 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   }
 
   Future<void> _resendCode() async {
-    final ok =
-        await ref.read(resendOtpNotifierProvider.notifier).resend(_phone);
+    final ok = await ref
+        .read(resendOtpNotifierProvider.notifier)
+        .resend(_phone);
     if (!mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Code resent to +91 $_phone',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      showAppToast(context, 'Code resent to +91 $_phone');
     } else {
       final err = ref.read(resendOtpNotifierProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            err ?? 'Could not resend code',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.white),
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+      showAppToast(context, err ?? 'Could not resend code');
     }
   }
 

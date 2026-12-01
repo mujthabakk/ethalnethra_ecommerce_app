@@ -11,6 +11,7 @@ import '../../../core/routes/app_router.dart';
 import '../../../core/widgets/app_network_image.dart';
 import 'kistcher_assets.dart';
 import 'kistcher_glass.dart';
+import '../../../core/widgets/app_toast.dart';
 
 /// Figma Kitchen Search — exact scaffold gradient + glass result cards.
 class KistcherSearchScreen extends ConsumerStatefulWidget {
@@ -35,11 +36,9 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
   late final TextEditingController _controller;
   final _focus = FocusNode();
 
-  final List<String> _chips = [
-    'Breakfast',
-    'Rating 4-5',
-    'Free Delivery',
-  ];
+  /// Filter chips come from GET /api/kitchen/filters; tap to toggle.
+  final Set<String> _activeChips = {};
+  bool _searching = false;
 
   List<_SearchResult> _results = const [];
 
@@ -52,14 +51,18 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
 
   Future<void> _runSearch(String query) async {
     final trimmed = query.trim();
-    if (trimmed.isEmpty) {
+    if (trimmed.isEmpty && _activeChips.isEmpty) {
       if (mounted) setState(() => _results = const []);
       return;
     }
+    setState(() => _searching = true);
     try {
-      final rows = await ref.read(kitchenRepositoryProvider).search(trimmed);
+      final rows = await ref
+          .read(kitchenRepositoryProvider)
+          .search(trimmed, filters: _activeChips.toList());
       if (!mounted) return;
       setState(() {
+        _searching = false;
         _results = rows
             .map(
               (item) => _SearchResult(
@@ -67,15 +70,22 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
                 image: item.imageUrl,
                 name: item.name,
                 categories: item.cuisines.join(' | '),
-                priceRange: item.deliveryFee.isEmpty ? '' : '₹${item.deliveryFee}',
+                priceRange: item.priceRange.isNotEmpty
+                    ? '₹${item.priceRange}'
+                    : (item.deliveryFee.isEmpty ? '' : '₹${item.deliveryFee}'),
                 rating: item.rating,
                 mins: item.etaMins.isEmpty ? '' : '${item.etaMins} mins',
               ),
             )
             .toList();
       });
-    } catch (_) {
-      if (mounted) setState(() => _results = const []);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _results = const [];
+      });
+      showAppToast(context, e);
     }
   }
 
@@ -118,14 +128,28 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
                 children: [
                   _buildTopBar(),
                   _buildChips(),
+                  if (_searching)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator(),
+                    )
+                  else if (_results.isEmpty &&
+                      (_controller.text.trim().isNotEmpty ||
+                          _activeChips.isNotEmpty))
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'No restaurants or dishes found. Try another word.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: ListView.separated(
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        4,
-                        16,
-                        100 + bottomPad,
-                      ),
+                      padding: EdgeInsets.fromLTRB(16, 4, 16, 100 + bottomPad),
                       physics: const BouncingScrollPhysics(),
                       itemCount: _results.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 14),
@@ -246,37 +270,48 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
   }
 
   Widget _buildChips() {
-    if (_chips.isEmpty) return const SizedBox(height: 4);
+    final chips = ref.watch(kitchenFilterChipsProvider).valueOrNull ?? const [];
+    if (chips.isEmpty) return const SizedBox(height: 4);
 
     return SizedBox(
       height: 42,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        itemCount: _chips.length,
+        itemCount: chips.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
+          final chip = chips[i];
+          final active = _activeChips.contains(chip);
           return GestureDetector(
-            onTap: () => setState(() => _chips.removeAt(i)),
+            onTap: () {
+              setState(() {
+                if (!_activeChips.remove(chip)) _activeChips.add(chip);
+              });
+              _runSearch(_controller.text);
+            },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
-                color: _chipYellow,
+                color: active ? _chipYellow : Colors.white,
                 borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: _chipYellow),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _chips[i],
+                    chip,
                     style: GoogleFonts.poppins(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: Colors.black,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.close, size: 15, color: Colors.black),
+                  if (active) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.close, size: 15, color: Colors.black),
+                  ],
                 ],
               ),
             ),
@@ -356,191 +391,197 @@ class _SearchResultCard extends StatelessWidget {
         },
       ),
       child: Container(
-      height: 200,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AppImage(
-              path: result.image,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: 200,
+        height: 200,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
-            // Bottom fade into glass
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 110,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.45),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AppImage(
+                path: result.image,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: 200,
+              ),
+              // Bottom fade into glass
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 110,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.45),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // Rating — top left
+              Positioned(
+                left: 12,
+                top: 12,
+                child: KistcherGlassPill(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 14,
+                        color: Color(0xFFFFD600),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        result.rating,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-            ),
-            // Rating — top left
-            Positioned(
-              left: 12,
-              top: 12,
-              child: KistcherGlassPill(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.star_rounded,
-                      size: 14,
-                      color: Color(0xFFFFD600),
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      result.rating,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // Time — top right
-            Positioned(
-              right: 12,
-              top: 12,
-              child: KistcherGlassPill(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.schedule, size: 13, color: Colors.white),
-                    const SizedBox(width: 4),
-                    Text(
-                      result.mins,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // Frosted info bar — Figma glass bottom
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(24),
-                ),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.28),
-                      border: Border(
-                        top: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.12),
+              // Time — top right
+              Positioned(
+                right: 12,
+                top: 12,
+                child: KistcherGlassPill(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.schedule, size: 13, color: Colors.white),
+                      const SizedBox(width: 4),
+                      Text(
+                        result.mins,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white,
                         ),
                       ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    ],
+                  ),
+                ),
+              ),
+              // Frosted info bar — Figma glass bottom
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(24),
+                  ),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.28),
+                        border: Border(
+                          top: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.12),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  result.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  result.categories,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w400,
+                                    color: Colors.white.withValues(alpha: 0.88),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                result.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                'Price Range from',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 15,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                              Text(
+                                result.priceRange,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: Colors.white,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                result.categories,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                'Free Delivery',
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w400,
-                                  color: Colors.white.withValues(alpha: 0.88),
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Price Range from',
-                              style: GoogleFonts.poppins(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w400,
-                                color: Colors.white70,
-                              ),
-                            ),
-                            Text(
-                              result.priceRange,
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Free Delivery',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -579,9 +620,7 @@ class _KitchenBottomNav extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFF2A2A2A).withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.12),
-            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,

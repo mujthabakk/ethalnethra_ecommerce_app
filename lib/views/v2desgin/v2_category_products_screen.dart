@@ -10,6 +10,8 @@ import '../../core/providers/favorites_providers.dart';
 import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
 
+import '../../core/utils/auth_guard.dart';
+
 /// Figma category product listing (sidebar + 2-col product cards).
 class V2CategoryProductsScreen extends ConsumerStatefulWidget {
   const V2CategoryProductsScreen({
@@ -173,7 +175,11 @@ class _V2CategoryProductsScreenState
         padding: const EdgeInsets.symmetric(horizontal: 12),
         children: [
           _chip(
-            child: Icon(Icons.tune_rounded, size: 18, color: Colors.grey.shade800),
+            child: Icon(
+              Icons.tune_rounded,
+              size: 18,
+              color: Colors.grey.shade800,
+            ),
             pad: 10,
           ),
           const SizedBox(width: 8),
@@ -183,8 +189,8 @@ class _V2CategoryProductsScreenState
               child: _chip(
                 onTap: f == 'Sort by'
                     ? () => setState(() {
-                          _sort = _sort == 'popular' ? 'price_asc' : 'popular';
-                        })
+                        _sort = _sort == 'popular' ? 'price_asc' : 'popular';
+                      })
                     : null,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -307,10 +313,7 @@ class _V2CategoryProductsScreenState
       return Center(
         child: Text(
           'No products in this category',
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            color: Colors.grey.shade500,
-          ),
+          style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey.shade500),
         ),
       );
     }
@@ -328,22 +331,19 @@ class _V2CategoryProductsScreenState
       itemBuilder: (context, i) {
         final p = items[i];
         return GestureDetector(
-          onTap: () => context.push(
-            AppRouter.v2ProductDetails,
-            extra: {'id': p.id},
-          ),
+          onTap: () =>
+              context.push(AppRouter.v2ProductDetails, extra: {'id': p.id}),
           child: _ProductCard(
             product: p,
             onLike: () async {
+              if (!await ensureLoggedIn(context, ref)) return;
               try {
                 await ref
                     .read(favoritesNotifierProvider.notifier)
                     .toggleFavorite(p.id);
               } catch (e) {
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(e.toString())),
-                );
+                await showCartOrAuthError(context, e);
               }
             },
           ),
@@ -380,10 +380,7 @@ class _Product {
 }
 
 class _ProductCard extends StatelessWidget {
-  const _ProductCard({
-    required this.product,
-    required this.onLike,
-  });
+  const _ProductCard({required this.product, required this.onLike});
 
   final _Product product;
   final VoidCallback onLike;
@@ -407,10 +404,7 @@ class _ProductCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                AppImage(
-                  path: product.image,
-                  fit: BoxFit.cover,
-                ),
+                AppImage(path: product.image, fit: BoxFit.cover),
                 if (!product.badgeInImage) ...[
                   Positioned(
                     left: 8,

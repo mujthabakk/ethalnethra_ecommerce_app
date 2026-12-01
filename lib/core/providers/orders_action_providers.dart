@@ -30,17 +30,16 @@ class CheckoutPreviewParams {
 /// Preview totals + reward wallet from POST `/api/orders/checkout`.
 final checkoutPreviewProvider = FutureProvider.autoDispose
     .family<CheckoutResponse, CheckoutPreviewParams>((ref, params) async {
-  return ref.watch(ordersRepositoryProvider).checkout(
-        addressId: params.addressId,
-        type: params.type,
-      );
-});
+      return ref
+          .watch(ordersRepositoryProvider)
+          .checkout(addressId: params.addressId, type: params.type);
+    });
 
 /// One-shot place order / create payment; clears when checkout sheet closes.
 final placeOrderNotifierProvider =
     AutoDisposeAsyncNotifierProvider<PlaceOrderNotifier, PlaceOrderResponse?>(
-  PlaceOrderNotifier.new,
-);
+      PlaceOrderNotifier.new,
+    );
 
 class PlaceOrderNotifier extends AutoDisposeAsyncNotifier<PlaceOrderResponse?> {
   @override
@@ -54,7 +53,9 @@ class PlaceOrderNotifier extends AutoDisposeAsyncNotifier<PlaceOrderResponse?> {
   }) async {
     state = const AsyncValue.loading();
     try {
-      final res = await ref.read(ordersRepositoryProvider).placeOrder(
+      final res = await ref
+          .read(ordersRepositoryProvider)
+          .placeOrder(
             addressId: addressId,
             paymentMethod: PaymentMethod.cod,
             isInstantCart: isInstantCart,
@@ -77,7 +78,9 @@ class PlaceOrderNotifier extends AutoDisposeAsyncNotifier<PlaceOrderResponse?> {
     state = const AsyncValue.loading();
     try {
       final type = isInstantCart ? 'instant' : 'preorder';
-      final payment = await ref.read(ordersRepositoryProvider).createPayment(
+      final payment = await ref
+          .read(ordersRepositoryProvider)
+          .createPayment(
             addressId: addressId,
             type: type,
             useRewardCoins: useRewardCoins,

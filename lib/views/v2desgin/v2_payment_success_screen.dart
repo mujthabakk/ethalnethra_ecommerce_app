@@ -8,10 +8,7 @@ import 'v2_assets.dart';
 
 /// Figma Payment Success — check graphic + Track / Home actions.
 class V2PaymentSuccessScreen extends StatelessWidget {
-  const V2PaymentSuccessScreen({
-    super.key,
-    this.orderId = 'IT-ORD-23984XQ7',
-  });
+  const V2PaymentSuccessScreen({super.key, this.orderId = 'IT-ORD-23984XQ7'});
 
   final String orderId;
 

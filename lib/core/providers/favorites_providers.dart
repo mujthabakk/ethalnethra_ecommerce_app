@@ -10,9 +10,10 @@ final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {
 });
 
 final favoritesNotifierProvider =
-    AutoDisposeAsyncNotifierProvider<FavoritesNotifier, List<FavoriteProductDto>>(
-  FavoritesNotifier.new,
-);
+    AutoDisposeAsyncNotifierProvider<
+      FavoritesNotifier,
+      List<FavoriteProductDto>
+    >(FavoritesNotifier.new);
 
 class FavoritesNotifier
     extends AutoDisposeAsyncNotifier<List<FavoriteProductDto>> {
@@ -25,8 +26,7 @@ class FavoritesNotifier
   FavoritesRepository get _repo => ref.read(favoritesRepositoryProvider);
 
   Future<void> toggleFavorite(String productId) async {
-    final current =
-        state.asData?.value ?? await _repo.fetchFavorites();
+    final current = state.asData?.value ?? await _repo.fetchFavorites();
     final exists = current.any((e) => e.id == productId);
     if (exists) {
       await _repo.removeFavorite(productId);

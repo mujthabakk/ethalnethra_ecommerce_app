@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,8 @@ import '../providers/auth_providers.dart';
 import '../routes/app_router.dart';
 import '../widgets/added_to_cart_dialog.dart';
 
+import '../widgets/app_toast.dart';
+
 /// Returns `true` when a non-empty auth token is stored.
 bool isLoggedIn(WidgetRef ref) {
   final token = ref.read(authStorageProvider).token;
@@ -15,6 +18,7 @@ bool isLoggedIn(WidgetRef ref) {
 }
 
 bool _isUnauthenticatedError(Object error) {
+  if (error is DioException && error.response?.statusCode == 401) return true;
   if (error is ApiException) {
     if (error.statusCode == 401) return true;
     final m = error.message.toLowerCase();
@@ -47,7 +51,9 @@ Future<void> showLoginRequiredDialog(BuildContext context) async {
         ElevatedButton(
           onPressed: () {
             Navigator.of(ctx).pop();
-            context.push(AppRouter.mobileNumber);
+            context.push(
+              kUseV2DesignEntry ? AppRouter.v2Login : AppRouter.mobileNumber,
+            );
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
@@ -74,20 +80,11 @@ Future<void> showAddedToCartPopup(
 }
 
 /// Maps API/auth errors to a friendly snackbar or login dialog.
-Future<void> showCartOrAuthError(
-  BuildContext context,
-  Object error,
-) async {
+Future<void> showCartOrAuthError(BuildContext context, Object error) async {
   if (_isUnauthenticatedError(error)) {
     await showLoginRequiredDialog(context);
     return;
   }
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text('$error'),
-      backgroundColor: Colors.red.shade600,
-      behavior: SnackBarBehavior.floating,
-    ),
-  );
+  showAppToast(context, error, type: ToastType.error);
 }

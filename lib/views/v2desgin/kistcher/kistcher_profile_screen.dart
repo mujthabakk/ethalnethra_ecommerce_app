@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/models/user/user_details_models.dart';
 import '../../../core/providers/auth_providers.dart';
+import '../../../core/utils/session_refresh.dart';
 import '../../../core/providers/location_user_providers.dart';
 import '../../../core/routes/app_router.dart';
 import 'kistcher_assets.dart';
@@ -97,6 +98,7 @@ class KistcherProfileScreen extends ConsumerWidget {
         title: 'Log Out',
         onTap: () async {
           await ref.read(authRepositoryProvider).logout();
+          refreshSessionProviders(ref);
           if (context.mounted) context.go(AppRouter.v2Login);
         },
       ),
@@ -169,7 +171,9 @@ class KistcherProfileScreen extends ConsumerWidget {
 
   Widget _buildUser(WidgetRef ref) {
     final user = ref.watch(userDetailsProvider).valueOrNull;
-    final name = user?.displayName.isNotEmpty == true ? user!.displayName : 'Guest';
+    final name = user?.displayName.isNotEmpty == true
+        ? user!.displayName
+        : 'Guest';
     final email = user?.email ?? '';
     final phone = user?.phone ?? '';
     final contact = user == null
@@ -340,11 +344,7 @@ class KistcherProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: Colors.black,
-                ),
+                const Icon(Icons.chevron_right, size: 18, color: Colors.black),
               ],
             ),
           ),

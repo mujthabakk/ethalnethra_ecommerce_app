@@ -45,21 +45,19 @@ import '../../views/v2desgin/kistcher/kistcher_search_screen.dart';
 import '../../views/v2desgin/kistcher/kistcher_shell.dart';
 import '../../views/v2desgin/kistcher/kistcher_wishlist_screen.dart';
 import '../../views/v2desgin/service/buy_sell/buy_sell_data.dart';
-import '../../views/v2desgin/service/buy_sell/buy_sell_details_screen.dart';
 import '../../views/v2desgin/service/buy_sell/buy_sell_home_screen.dart';
 import '../../views/v2desgin/service/buy_sell/buy_sell_results_screen.dart';
 import '../../views/v2desgin/service/buy_sell/buy_sell_search_screen.dart';
 import '../../views/v2desgin/service/real_estate/real_estate_data.dart';
-import '../../views/v2desgin/service/real_estate/real_estate_details_screen.dart';
 import '../../views/v2desgin/service/real_estate/real_estate_featured_screen.dart';
 import '../../views/v2desgin/service/real_estate/real_estate_home_screen.dart';
 import '../../views/v2desgin/service/account/activity_screens.dart';
 import '../../views/v2desgin/service/account/info_screens.dart';
 import '../../views/v2desgin/service/account/profile_screens.dart';
 import '../../views/v2desgin/service/service_data.dart';
+import '../../views/v2desgin/service/service_detail_loaders.dart';
 import '../../views/v2desgin/service/service_enquiry_screen.dart';
 import '../../views/v2desgin/service/spare_parts/spare_parts_data.dart';
-import '../../views/v2desgin/service/spare_parts/spare_parts_details_screen.dart';
 import '../../views/v2desgin/service/spare_parts/spare_parts_home_screen.dart';
 import '../../views/v2desgin/service/spare_parts/spare_parts_search_screen.dart';
 import '../../views/v2desgin/service/service_home_screen.dart';
@@ -126,6 +124,7 @@ class AppRouter {
   static const String promoCode = '/promo-code';
   static const String selectLocation = '/select-location';
   static const String services = '/services';
+
   /// V2 design home (temporary app-open entry; old flow kept intact).
   static const String v2Home = '/v2-home';
   static const String v2Categories = '/v2-categories';
@@ -159,6 +158,7 @@ class AppRouter {
   static const String serviceBookings = '/our-services/bookings';
   static const String serviceChat = '/our-services/chat';
   static const String serviceEnquiry = '/our-services/enquiry';
+  static const String serviceEnquiries = '/our-services/enquiries';
   static const String serviceProfile = '/our-services/profile';
   static const String serviceEditProfile = '/our-services/profile/edit';
   static const String serviceAddresses = '/our-services/profile/addresses';
@@ -178,6 +178,7 @@ class AppRouter {
   static const String buySellResults = '/our-services/buy-sell/results';
   static const String buySellDetails = '/our-services/buy-sell/details';
   static const String buySellLocation = '/our-services/buy-sell/location';
+
   /// V2 auth / onboarding (app open when [kUseV2DesignEntry] is true).
   static const String v2Onboarding = '/v2-onboarding';
   static const String v2Login = '/v2-login';
@@ -191,16 +192,14 @@ class AppRouter {
     debugLogDiagnostics: false,
     redirect: (context, state) {
       if (!kUseV2DesignEntry) return null;
-      final token = AuthStorage().token;
-      final loggedIn = token != null && token.isNotEmpty;
-      if (!loggedIn) return null;
+      final storage = AuthStorage();
       final path = state.uri.path;
-      const authEntry = {
-        v2Onboarding,
-        v2Login,
-        v2Signup,
-        v2Otp,
-      };
+      if (!storage.isLoggedIn) {
+        // Onboarding is shown once; after that open straight on login.
+        if (path == v2Onboarding && storage.onboardingSeen) return v2Login;
+        return null;
+      }
+      const authEntry = {v2Onboarding, v2Login, v2Signup, v2Otp};
       if (authEntry.contains(path)) return v2Home;
       return null;
     },
@@ -218,14 +217,22 @@ class AppRouter {
       GoRoute(
         path: v2Signup,
         name: 'v2Signup',
-        builder: (context, state) => const V2SignupScreen(),
+        builder: (context, state) =>
+            V2SignupScreen(returnBack: state.extra == true),
       ),
       GoRoute(
         path: v2Otp,
         name: 'v2Otp',
         builder: (context, state) {
-          final phone = state.extra is String ? state.extra as String : '';
-          return V2OtpScreen(phoneDisplay: phone);
+          // extra: phone String, or {'phone': String, 'returnBack': bool}.
+          final extra = state.extra;
+          if (extra is Map) {
+            return V2OtpScreen(
+              phoneDisplay: extra['phone']?.toString() ?? '',
+              returnBack: extra['returnBack'] == true,
+            );
+          }
+          return V2OtpScreen(phoneDisplay: extra is String ? extra : '');
         },
       ),
       GoRoute(
@@ -280,8 +287,15 @@ class AppRouter {
         path: v2Checkout,
         name: 'v2Checkout',
         builder: (context, state) {
-          final total = state.extra is int ? state.extra as int : 200;
-          return V2CheckoutScreen(total: total);
+          // extra: total int, or {'total': int, 'type': 'instant'|'preorder'}.
+          final extra = state.extra;
+          if (extra is Map) {
+            return V2CheckoutScreen(
+              total: (extra['total'] as num?)?.toInt() ?? 0,
+              cartType: extra['type']?.toString() ?? '',
+            );
+          }
+          return V2CheckoutScreen(total: extra is int ? extra : 0);
         },
       ),
       GoRoute(
@@ -348,9 +362,15 @@ class AppRouter {
         path: serviceProviders,
         name: 'serviceProviders',
         builder: (context, state) {
-          final category = state.extra is String ? state.extra as String : '';
+          final extra = state.extra;
+          final category = extra is String
+              ? extra
+              : extra is Map
+              ? (extra['category'] as String? ?? '')
+              : '';
           return ServiceProvidersScreen(
             category: category.isEmpty ? 'Services' : category,
+            serviceId: extra is Map ? '${extra['serviceId'] ?? ''}' : '',
           );
         },
       ),
@@ -360,7 +380,9 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra;
           if (extra is! ServiceProvider) {
-            return const Scaffold(body: Center(child: Text('Choose a provider first')));
+            return const Scaffold(
+              body: Center(child: Text('Choose a provider first')),
+            );
           }
           return ServiceScheduleScreen(provider: extra);
         },
@@ -381,6 +403,11 @@ class AppRouter {
                 : const ServiceEnquiryArgs(),
           );
         },
+      ),
+      GoRoute(
+        path: serviceEnquiries,
+        name: 'serviceEnquiries',
+        builder: (context, state) => const ServiceMyEnquiriesScreen(),
       ),
       GoRoute(
         path: serviceProfile,
@@ -428,7 +455,9 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra;
           if (extra is! ServiceProvider) {
-            return const Scaffold(body: Center(child: Text('Choose a provider first')));
+            return const Scaffold(
+              body: Center(child: Text('Choose a provider first')),
+            );
           }
           return ServiceChatScreen(provider: extra);
         },
@@ -449,9 +478,11 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra;
           if (extra is! Property) {
-            return const Scaffold(body: Center(child: Text('Property not found')));
+            return const Scaffold(
+              body: Center(child: Text('Property not found')),
+            );
           }
-          return RealEstateDetailsScreen(property: extra);
+          return LivePropertyDetails(initial: extra);
         },
       ),
       GoRoute(
@@ -472,7 +503,7 @@ class AppRouter {
           if (extra is! SparePart) {
             return const Scaffold(body: Center(child: Text('Part not found')));
           }
-          return SparePartsDetailsScreen(part: extra);
+          return LiveSparePartDetails(initial: extra);
         },
       ),
       GoRoute(
@@ -504,9 +535,11 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra;
           if (extra is! BuySellListing) {
-            return const Scaffold(body: Center(child: Text('Listing not found')));
+            return const Scaffold(
+              body: Center(child: Text('Listing not found')),
+            );
           }
-          return BuySellDetailsScreen(listing: extra);
+          return LiveListingDetails(initial: extra);
         },
       ),
       GoRoute(
@@ -671,8 +704,9 @@ class AppRouter {
           final extras = _extraMap(state.extra);
           final fromProducts = _productListFromExtra(extras['products']);
           final fromInitial = _productListFromExtra(extras['initialProducts']);
-          final initialProducts =
-              fromProducts.isNotEmpty ? fromProducts : fromInitial;
+          final initialProducts = fromProducts.isNotEmpty
+              ? fromProducts
+              : fromInitial;
           final title = extras['title'] is String
               ? extras['title'] as String
               : 'Products';

@@ -84,11 +84,11 @@ class ExploreScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 20),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 15,
-                      mainAxisSpacing: 15,
-                      childAspectRatio: 0.85,
-                    ),
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 15,
+                          mainAxisSpacing: 15,
+                          childAspectRatio: 0.85,
+                        ),
                     itemBuilder: (context, index) {
                       final category = categoryItems[index];
                       final model = CategoryModel(
@@ -96,8 +96,9 @@ class ExploreScreen extends ConsumerWidget {
                         name: category.name,
                         nameMl: category.nameMl,
                         imagePath: categoryDisplayImagePath(category),
-                        backgroundColor: _exploreCategoryColors[
-                            index % _exploreCategoryColors.length],
+                        backgroundColor:
+                            _exploreCategoryColors[index %
+                                _exploreCategoryColors.length],
                       );
                       return ExploreCategoryCard(
                         category: model,

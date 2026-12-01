@@ -12,14 +12,23 @@ import 'service_enquiry_screen.dart';
 
 /// Figma "Services" — list of providers with Message / Book Now.
 class ServiceProvidersScreen extends ConsumerWidget {
-  const ServiceProvidersScreen({super.key, this.category = 'Services'});
+  const ServiceProvidersScreen({
+    super.key,
+    this.category = 'Services',
+    this.serviceId = '',
+  });
 
   final String category;
 
+  /// Tile id from GET /api/services (sent as `service_id`).
+  final String serviceId;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(serviceProvidersProvider(category));
-    final providers = async.value ?? const <ServiceProvider>[];
+    final async = ref.watch(
+      serviceProvidersProvider((category: category, serviceId: serviceId)),
+    );
+    final providers = async.valueOrNull ?? const <ServiceProvider>[];
     return ServiceScaffold(
       body: SafeArea(
         bottom: false,
@@ -30,36 +39,38 @@ class ServiceProvidersScreen extends ConsumerWidget {
               child: async.isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : providers.isEmpty
-                      ? Center(
-                          child: Text(
-                            'No providers yet',
-                            style: servicePoppins(color: ServiceColors.textSecondary),
+                  ? Center(
+                      child: Text(
+                        'No providers yet',
+                        style: servicePoppins(
+                          color: ServiceColors.textSecondary,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        4,
+                        16,
+                        24 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      itemCount: providers.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 16),
+                      itemBuilder: (context, i) => ProviderCard(
+                        provider: providers[i],
+                        onBook: () => openServiceEnquiry(
+                          context,
+                          ServiceEnquiryArgs(
+                            service: category == 'Services' ? '' : category,
+                            providerId: providers[i].id,
+                            referenceType: 'provider',
+                            referenceId: providers[i].id,
+                            title: providers[i].name,
                           ),
-                        )
-                      : ListView.separated(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  4,
-                  16,
-                  24 + MediaQuery.paddingOf(context).bottom,
-                ),
-                itemCount: providers.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 16),
-                itemBuilder: (context, i) => ProviderCard(
-                  provider: providers[i],
-                  onBook: () => openServiceEnquiry(
-                    context,
-                    ServiceEnquiryArgs(
-                      service: category == 'Services' ? '' : category,
-                      providerId: providers[i].id,
-                      referenceType: 'provider',
-                      referenceId: providers[i].id,
-                      title: providers[i].name,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ),
             ),
           ],
         ),
@@ -144,8 +155,10 @@ class ProviderCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: ServiceColors.tagYellow,
                   borderRadius: BorderRadius.circular(6),
@@ -162,10 +175,8 @@ class ProviderCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _OutlineAction(
-                  onTap: () => context.push(
-                    AppRouter.serviceChat,
-                    extra: provider,
-                  ),
+                  onTap: () =>
+                      context.push(AppRouter.serviceChat, extra: provider),
                 ),
               ),
               const SizedBox(width: 28),

@@ -42,10 +42,12 @@ class SocialButton extends StatelessWidget {
         ),
         child: isLoading
             ? ShimmerButtonFill(
-                baseColor: (isGoogle ? AppColors.googleBlue : AppColors.facebookBlue)
-                    .withValues(alpha: 0.75),
-                highlightColor:
-                    isGoogle ? AppColors.googleBlue : AppColors.facebookBlue,
+                baseColor:
+                    (isGoogle ? AppColors.googleBlue : AppColors.facebookBlue)
+                        .withValues(alpha: 0.75),
+                highlightColor: isGoogle
+                    ? AppColors.googleBlue
+                    : AppColors.facebookBlue,
                 borderRadius: 19,
               )
             : Row(

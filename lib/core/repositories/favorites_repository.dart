@@ -11,8 +11,9 @@ class FavoritesRepository {
 
   Future<List<FavoriteProductDto>> fetchFavorites() async {
     try {
-      final response =
-          await _dio.get<Map<String, dynamic>>(ApiEndpoints.favorites);
+      final response = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.favorites,
+      );
       final data = response.data;
       if (data == null) throw Exception('Empty favorites response');
       return FavoritesListResponse.fromJson(data).products;

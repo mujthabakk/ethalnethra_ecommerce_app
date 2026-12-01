@@ -62,32 +62,61 @@ class AuthRepository {
       if (data == null) {
         throw AuthApiException('Empty response');
       }
-      final parsed = VerifyOtpResponse.fromJson(data);
-      if (!parsed.status) {
-        throw AuthApiException(parsed.message);
-      }
+      final parsed = VerifyOtpResponse.fromJson(_unwrap(data));
       final token = parsed.token;
       final user = parsed.user;
+      // Success is a token + user; some responses omit `status`.
       if (token == null || token.isEmpty || user == null) {
-        throw AuthApiException('Invalid login response');
+        throw AuthApiException(
+          parsed.message.isNotEmpty ? parsed.message : 'Invalid login response',
+        );
       }
-      await _storage.saveSession(token: token, user: user);
+      await _storage.saveSession(token: token, user: user, method: 'phone_otp');
+      await refreshProfile();
       return parsed;
     } on DioException catch (e) {
       throw _mapDio(e);
     }
   }
 
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> login({required String email, required String password}) async {
     await _saveTokenResponse(
+      'email',
       () => _dio.post<Map<String, dynamic>>(
         ApiEndpoints.login,
         data: {'email': email, 'password': password},
       ),
     );
+  }
+
+  /// Saves `GET /api/user/details` locally. Best effort: a failure here
+  /// never fails the login itself.
+  Future<void> refreshProfile() async {
+    if (!_storage.isLoggedIn) return;
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.userDetails,
+      );
+      final data = response.data;
+      if (data == null) return;
+      final inner = data['data'] ?? data['user'];
+      final profile = inner is Map ? Map<String, dynamic>.from(inner) : data;
+      await _storage.saveProfile(profile);
+    } catch (_) {
+      // Keep whatever profile was saved before.
+    }
+  }
+
+  /// Login responses come as `{token, user}` or `{data: {token, user}}`.
+  static Map<String, dynamic> _unwrap(Map<String, dynamic> data) {
+    final inner = data['data'];
+    if (data['token'] == null && inner is Map && inner['token'] != null) {
+      return {
+        ...Map<String, dynamic>.from(inner),
+        if (data['message'] != null) 'message': data['message'],
+      };
+    }
+    return data;
   }
 
   Future<void> signup({
@@ -97,6 +126,7 @@ class AuthRepository {
     required String password,
   }) async {
     await _saveTokenResponse(
+      'signup',
       () => _dio.post<Map<String, dynamic>>(
         ApiEndpoints.signup,
         data: {
@@ -128,6 +158,7 @@ class AuthRepository {
     required String name,
   }) async {
     await _saveTokenResponse(
+      'social',
       () => _dio.post<Map<String, dynamic>>(
         ApiEndpoints.socialLogin,
         data: {
@@ -150,19 +181,22 @@ class AuthRepository {
   }
 
   Future<void> _saveTokenResponse(
+    String method,
     Future<Response<Map<String, dynamic>>> Function() call,
   ) async {
     try {
       final response = await call();
-      final data = response.data;
-      if (data == null) throw AuthApiException('Empty response');
+      final raw = response.data;
+      if (raw == null) throw AuthApiException('Empty response');
+      final data = _unwrap(raw);
       final token = data['token']?.toString() ?? '';
       final userRaw = data['user'];
       if (token.isEmpty || userRaw is! Map) {
         throw AuthApiException(data['message']?.toString() ?? 'Login failed');
       }
       final user = AuthUser.fromJson(Map<String, dynamic>.from(userRaw));
-      await _storage.saveSession(token: token, user: user);
+      await _storage.saveSession(token: token, user: user, method: method);
+      await refreshProfile();
     } on DioException catch (e) {
       throw _mapDio(e);
     }
@@ -177,9 +211,6 @@ class AuthRepository {
         return AuthApiException(msg, statusCode: status);
       }
     }
-    return AuthApiException(
-      e.message ?? 'Network error',
-      statusCode: status,
-    );
+    return AuthApiException(e.message ?? 'Network error', statusCode: status);
   }
 }

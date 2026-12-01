@@ -10,6 +10,8 @@ import '../../../core/widgets/app_network_image.dart';
 import 'kistcher_assets.dart';
 import 'kistcher_page_header.dart';
 
+import '../../../core/widgets/app_toast.dart';
+
 /// Figma Kitchen "My Cart" — yellow → white page gradient, glass item cards,
 /// pill promo field, dashed bill summary, `#F8D148` pay button.
 class KistcherCartScreen extends ConsumerStatefulWidget {
@@ -74,16 +76,13 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
   Future<void> _changeQty(_CartItem item, int next) async {
     if (item.id.isEmpty || next < 1) return;
     try {
-      await ref.read(kitchenRepositoryProvider).updateCartItem(
-            item.id,
-            quantity: next,
-          );
+      await ref
+          .read(kitchenRepositoryProvider)
+          .updateCartItem(item.id, quantity: next);
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      showAppToast(context, e);
     }
   }
 
@@ -94,9 +93,7 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      showAppToast(context, e);
     }
   }
 
@@ -108,9 +105,7 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      showAppToast(context, e);
     }
   }
 
@@ -174,7 +169,15 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: _innerPad),
                   child: GestureDetector(
-                    onTap: () => context.push(AppRouter.kistcherReview),
+                    onTap: () async {
+                      if (_items.isEmpty) {
+                        showAppToast(context, 'Your kitchen cart is empty');
+                        return;
+                      }
+                      await context.push(AppRouter.kistcherReview);
+                      // Back from review (order placed or cancelled): refresh.
+                      if (mounted) _load();
+                    },
                     child: Container(
                       height: 38,
                       alignment: Alignment.center,

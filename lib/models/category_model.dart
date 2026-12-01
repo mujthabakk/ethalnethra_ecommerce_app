@@ -4,6 +4,7 @@ import '../core/utils/product_display_name.dart';
 
 class CategoryModel {
   final String id;
+
   /// English name (API / filters).
   final String name;
   final String nameMl;
