@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/providers/location_user_providers.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../v2_assets.dart';
 import 'kistcher_assets.dart';
 import '../../../core/models/orders/track_coords.dart';
@@ -54,36 +57,22 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final track = ref.watch(kitchenTrackProvider(orderId)).valueOrNull;
-    final orders =
-        ref.watch(ordersListProvider).valueOrNull?.orders ?? const [];
-    final shop = orders.isEmpty ? null : orders.first;
-    final shopTrack = shop == null
+    // Kitchen order only (GET /api/kitchen/orders/{id}/track); shop orders
+    // are tracked on their own screen.
+    final track = orderId.isEmpty
         ? null
-        : ref.watch(orderTrackProvider(shop.id)).valueOrNull;
-    final status =
-        (track?.status.isNotEmpty == true
-                ? track!.status
-                : shopTrack?.status ?? shop?.status ?? 'Order status')
-            .replaceAll('_', ' ');
-    final code = (track?.orderNumber.isNotEmpty == true
-        ? track!.orderNumber
-        : shopTrack?.orderNumber ?? shop?.orderNumber ?? '');
-    final eta = (track?.etaMins.isNotEmpty == true
+        : ref.watch(kitchenTrackProvider(orderId)).valueOrNull;
+    final rawStatus = track?.status ?? '';
+    final cancelled = rawStatus.toLowerCase().contains('cancel');
+    final status = orderId.isEmpty
+        ? 'No active kitchen order'
+        : (rawStatus.isEmpty ? 'Loading…' : rawStatus.replaceAll('_', ' '));
+    final code = track?.orderNumber ?? '';
+    final eta = !cancelled && (track?.etaMins.isNotEmpty ?? false)
         ? '${track!.etaMins} mins'
-        : shopTrack?.eta ?? '');
-    final driver = track?.driverName.isNotEmpty == true
-        ? track!.driverName
-        : 'Driver assigned after dispatch';
-    final activeStep = _stepFor(
-      track?.status.isNotEmpty == true
-          ? track!.status
-          : shopTrack?.status ?? shop?.status ?? '',
-    );
-    // Live rider → drop route from the kitchen track API (fallback: demo).
-    final coords = track != null && track.coords.hasRoute
-        ? track.coords
-        : shopTrackCoords(ref, shop?.id);
+        : '';
+    final activeStep = _stepFor(rawStatus);
+    final coords = track != null && track.coords.hasRoute ? track.coords : null;
     final live = coords != null && coords.hasRoute;
     final route = live ? [coords.rider!, coords.dest!] : _route;
     final camera = live ? coords.center! : const LatLng(10.5288, 76.2140);
@@ -216,9 +205,30 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                   children: [
                     _buildStatus(status, eta, code),
                     const SizedBox(height: 28),
-                    _buildStepper(activeStep),
-                    const SizedBox(height: 40),
-                    _buildPartner(driver),
+                    if (cancelled)
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFDECEA),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'This order was cancelled. Any online payment is refunded to your original payment method.',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12.5,
+                            color: Colors.red.shade800,
+                          ),
+                        ),
+                      )
+                    else if (orderId.isNotEmpty) ...[
+                      _buildStepper(activeStep),
+                      const SizedBox(height: 40),
+                      _buildPartner(
+                        context,
+                        track?.driverName ?? '',
+                        track?.driverPhone ?? '',
+                      ),
+                    ],
                     const SizedBox(height: 34),
                     Text(
                       'Products in order',
@@ -229,15 +239,28 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    if (shop != null)
-                      _buildProduct((
-                        '',
-                        shop.orderNumber,
-                        shop.status,
-                        '₹ ${shop.total}',
-                      )),
-                    const SizedBox(height: 30),
-                    _buildTip(),
+                    if (track == null || track.items.isEmpty)
+                      Text(
+                        code.isEmpty
+                            ? 'Your dishes will appear here.'
+                            : 'Order $code',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          color: Colors.black54,
+                        ),
+                      )
+                    else
+                      for (final line in track.items) ...[
+                        _buildProduct((
+                          line.imageUrl,
+                          line.name,
+                          line.size.isEmpty
+                              ? 'Qty ${line.qty}'
+                              : '${line.size} · Qty ${line.qty}',
+                          '₹ ${line.price * (line.qty == 0 ? 1 : line.qty)}',
+                        )),
+                        const SizedBox(height: 12),
+                      ],
                   ],
                 ),
               ),
@@ -375,14 +398,36 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPartner(String driverName) {
-    Widget action(String asset, double w, double h) => Container(
-      width: 43,
-      height: 43,
-      decoration: const BoxDecoration(color: _cream, shape: BoxShape.circle),
-      alignment: Alignment.center,
-      child: Image.asset(asset, width: w, height: h),
-    );
+  Widget _buildPartner(
+    BuildContext context,
+    String driverName,
+    String driverPhone,
+  ) {
+    Future<void> open(String scheme) async {
+      final ok = await launchUrl(Uri(scheme: scheme, path: driverPhone));
+      if (!ok && context.mounted) {
+        showAppToast(
+          context,
+          'Could not open ${scheme == 'tel' ? 'the dialer' : 'messages'}',
+        );
+      }
+    }
+
+    Widget action(String asset, double w, double h, VoidCallback onTap) =>
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 43,
+            height: 43,
+            decoration: const BoxDecoration(
+              color: _cream,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Image.asset(asset, width: w, height: h),
+          ),
+        );
+    final assigned = driverName.isNotEmpty || driverPhone.isNotEmpty;
 
     return Row(
       children: [
@@ -405,7 +450,9 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                driverName,
+                assigned
+                    ? (driverName.isEmpty ? 'Delivery partner' : driverName)
+                    : 'Delivery partner not assigned yet',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -426,9 +473,11 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
             ],
           ),
         ),
-        action(KistcherAssets.trackCall, 16, 21),
-        const SizedBox(width: 12),
-        action(KistcherAssets.trackChat, 21, 21),
+        if (driverPhone.isNotEmpty) ...[
+          action(KistcherAssets.trackCall, 16, 21, () => open('tel')),
+          const SizedBox(width: 12),
+          action(KistcherAssets.trackChat, 21, 21, () => open('sms')),
+        ],
       ],
     );
   }
@@ -447,7 +496,12 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(8),
             child: p.$1.isEmpty
                 ? const SizedBox(width: 92, height: 84)
-                : Image.asset(p.$1, width: 92, height: 84, fit: BoxFit.cover),
+                : AppImage(
+                    path: p.$1,
+                    width: 92,
+                    height: 84,
+                    fit: BoxFit.cover,
+                  ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -485,81 +539,6 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTip() {
-    return Container(
-      height: 63,
-      padding: const EdgeInsets.only(left: 13, right: 13),
-      decoration: BoxDecoration(
-        color: _cream,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 47,
-            height: 44,
-            decoration: BoxDecoration(
-              color: _accent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(
-              Icons.volunteer_activism,
-              size: 22,
-              color: Colors.black,
-            ),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Add a tip for your driver',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: _ink,
-                  ),
-                ),
-                Text(
-                  'Show appreciations for great service',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w300,
-                    color: _ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 72,
-            height: 29,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: _accent, width: 1.2),
-            ),
-            child: Text(
-              'Pay',
-              style: GoogleFonts.poppins(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: _ink,
-              ),
             ),
           ),
         ],

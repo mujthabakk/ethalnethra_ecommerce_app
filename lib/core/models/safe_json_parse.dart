@@ -84,10 +84,13 @@ List<AreaItem> areasFromJsonLoose(Map<String, dynamic> json) => parseListLoose(
 
 FavoriteProductDto favoriteProductFromJsonLoose(Map<String, dynamic> json) =>
     FavoriteProductDto(
-      id: stringFromJson(json['id']),
+      // Favorites rows may carry their own id; the product is product_id.
+      id: stringFromJson(json['product_id'] ?? json['id']),
       nameMl: stringFromJson(json['name_ml'] ?? json['nameMl']),
       name: stringFromJson(json['name']),
-      price: doubleFromJson(json['price']),
+      price: doubleFromJson(
+        json['display_price'] ?? json['final_price'] ?? json['price'],
+      ),
       imageUrl: stringFromJson(json['image_url'] ?? json['imageUrl']),
     );
 

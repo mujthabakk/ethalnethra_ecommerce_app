@@ -109,9 +109,9 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
     final cats = ref.watch(homeCategoriesProvider);
     final products = ref.watch(homeProductsProvider);
     final banners = ref.watch(homeBannersProvider);
-    _categories = cats.value ?? const [];
-    _products = products.value ?? const [];
-    _banners = banners.value ?? const [];
+    _categories = cats.valueOrNull ?? const [];
+    _products = products.valueOrNull ?? const [];
+    _banners = banners.valueOrNull ?? const [];
     _loadingCatalog = cats.isLoading || products.isLoading;
 
     final bottomPad = MediaQuery.paddingOf(context).bottom;
@@ -974,12 +974,32 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                     child: ElevatedButton(
                       onPressed: () async {
                         if (!await ensureLoggedIn(context, ref)) return;
+                        // Deal items have no availability flags: use the
+                        // same product from the list API. Pre-order-only
+                        // products go to the pre-order cart.
+                        final full =
+                            _products
+                                .where((p) => p.id == item.id)
+                                .firstOrNull ??
+                            item;
+                        final preorder =
+                            !full.instantOrderAvailable &&
+                            full.preorderAvailable;
                         try {
                           await ref
                               .read(cartNotifierProvider.notifier)
-                              .addToCart(item.id, quantity: qty);
+                              .addToCart(
+                                item.id,
+                                quantity: qty,
+                                preorder: preorder,
+                              );
                           if (context.mounted) {
-                            showAppToast(context, 'Added to cart');
+                            showAppToast(
+                              context,
+                              preorder
+                                  ? 'Added to pre-order cart'
+                                  : 'Added to cart',
+                            );
                           }
                         } catch (e) {
                           if (context.mounted) {
@@ -1093,7 +1113,10 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                 ),
               ),
               GestureDetector(
-                onTap: () => context.push(AppRouter.v2OrderTracking),
+                onTap: () => context.push(
+                  AppRouter.v2OrderTracking,
+                  extra: _activeOrder?.id ?? '',
+                ),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,

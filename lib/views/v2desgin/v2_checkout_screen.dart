@@ -90,6 +90,8 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
           type != 'preorder' &&
           (cart == null || cart.instant.isNotEmpty || !hasPreorder);
       if (method == PaymentMethod.online && widget.total > 0) {
+        // Card / Bank transfer / UPI: pay on the Razorpay page first; never
+        // place an "online" order without a completed payment.
         CreatePaymentResponse? payment;
         try {
           payment = await orders.createPaymentOrder(amount: widget.total);
@@ -97,18 +99,30 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
           if (e.response?.statusCode != 404) rethrow;
         }
         final link = payment?.paymentLink.trim() ?? '';
-        if (link.isNotEmpty) {
-          final paid = await Navigator.of(context).push<PlaceOrderResponse?>(
-            MaterialPageRoute(
-              builder: (_) =>
-                  PaymentWebViewScreen(paymentLink: link, payment: payment),
-            ),
+        if (!mounted) return;
+        if (link.isEmpty) {
+          showAppToast(
+            context,
+            'Online payment is not available right now. Please choose Cash On Delivery.',
+            type: ToastType.error,
           );
-          if (!mounted) return;
-          if (paid == null) {
-            setState(() => _placing = false);
-            return;
-          }
+          setState(() => _placing = false);
+          return;
+        }
+        final paid = await Navigator.of(context).push<PlaceOrderResponse?>(
+          MaterialPageRoute(
+            builder: (_) =>
+                PaymentWebViewScreen(paymentLink: link, payment: payment),
+          ),
+        );
+        if (!mounted) return;
+        if (paid == null) {
+          showAppToast(
+            context,
+            'Payment not completed. Your order was not placed.',
+          );
+          setState(() => _placing = false);
+          return;
         }
       }
       PlaceOrderResponse? result;

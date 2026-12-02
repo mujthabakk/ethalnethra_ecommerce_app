@@ -81,9 +81,10 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final catalog = ref.watch(serviceCatalogProvider);
-    final categories = catalog.value?.categories ?? const <ServiceCategory>[];
+    final categories =
+        catalog.valueOrNull?.categories ?? const <ServiceCategory>[];
     final recommended =
-        catalog.value?.recommended ?? const <RecommendedService>[];
+        catalog.valueOrNull?.recommended ?? const <RecommendedService>[];
     final items = _filtered(categories);
     return ServiceScaffold(
       body: SafeArea(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/orders/orders_models.dart';
 import '../../core/providers/location_user_providers.dart';
@@ -11,11 +12,15 @@ import '../../core/routes/app_router.dart';
 import 'v2_assets.dart';
 import '../../core/models/orders/track_coords.dart';
 
+import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/app_toast.dart';
 
 /// Figma Tracking Order — map + bottom sheet status / products / tip.
 class V2OrderTrackingScreen extends ConsumerStatefulWidget {
-  const V2OrderTrackingScreen({super.key});
+  const V2OrderTrackingScreen({super.key, this.orderId = ''});
+
+  /// Order to track; empty = the latest order from GET /api/orders.
+  final String orderId;
 
   @override
   ConsumerState<V2OrderTrackingScreen> createState() =>
@@ -46,22 +51,109 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
   List<OrderListItem> get _orders =>
       ref.watch(ordersListProvider).valueOrNull?.orders ?? const [];
 
-  OrderListItem? get _activeOrder => _orders.isEmpty ? null : _orders.first;
+  String get _orderId => widget.orderId.isNotEmpty
+      ? widget.orderId
+      : (_orders.isEmpty ? '' : _orders.first.id);
 
-  OrderTrackResponse? get _track {
-    final id = _activeOrder?.id ?? '';
-    if (id.isEmpty) return null;
-    return ref.watch(orderTrackProvider(id)).valueOrNull;
+  OrderListItem? get _listItem {
+    for (final o in _orders) {
+      if (o.id == _orderId) return o;
+    }
+    return null;
+  }
+
+  OrderDetailResponse? get _detail => _orderId.isEmpty
+      ? null
+      : ref.watch(orderDetailProvider(_orderId)).valueOrNull;
+
+  /// Raw GET /api/orders/{id}/track (status, steps, eta, rider, driver).
+  Map<String, dynamic> get _trackRaw => _orderId.isEmpty
+      ? const {}
+      : (ref.watch(orderTrackRawProvider(_orderId)).valueOrNull ?? const {});
+
+  String get _status {
+    final t = '${_trackRaw['status'] ?? ''}'.trim();
+    if (t.isNotEmpty) return t;
+    if ((_detail?.status ?? '').isNotEmpty) return _detail!.status;
+    return _listItem?.status ?? '';
+  }
+
+  bool get _cancelled => _status.toLowerCase().contains('cancel');
+
+  /// 0 Accepted, 1 Packed, 2 Pickup / on the way, 3 Delivered.
+  int get _step {
+    final s = _status.toLowerCase().replaceAll('_', ' ');
+    if (s.contains('deliver') && !s.contains('out for')) return 3;
+    if (s.contains('out for') ||
+        s.contains('pick') ||
+        s.contains('dispatch') ||
+        s.contains('on the way') ||
+        s.contains('shipped') ||
+        s.contains('transit')) {
+      return 2;
+    }
+    if (s.contains('pack') || s.contains('process') || s.contains('ready')) {
+      return 1;
+    }
+    return 0;
+  }
+
+  /// Orders can be cancelled until they are picked up.
+  bool get _canCancel =>
+      _orderId.isNotEmpty && !_cancelled && _step <= 1 && _status.isNotEmpty;
+
+  String _pretty(String status) {
+    final s = status.replaceAll('_', ' ').trim();
+    if (s.isEmpty) return 'Order status';
+    return s[0].toUpperCase() + s.substring(1);
+  }
+
+  ({String name, String phone})? get _driver {
+    final raw = _trackRaw;
+    final d = raw['driver'] ?? raw['rider'] ?? raw['delivery_partner'];
+    String name = '';
+    String phone = '';
+    if (d is Map) {
+      name = '${d['name'] ?? ''}'.trim();
+      phone = '${d['phone'] ?? d['mobile'] ?? ''}'.trim();
+    }
+    name = name.isNotEmpty
+        ? name
+        : '${raw['rider_name'] ?? raw['driver_name'] ?? ''}'.trim();
+    phone = phone.isNotEmpty
+        ? phone
+        : '${raw['rider_phone'] ?? raw['driver_phone'] ?? ''}'.trim();
+    if (name.isEmpty && phone.isEmpty) return null;
+    return (name: name, phone: phone);
   }
 
   Future<void> _cancelOrder() async {
-    final order = _activeOrder;
-    if (order == null) return;
+    final id = _orderId;
+    if (id.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Cancel this order?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Keep order'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Cancel order'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
     try {
       await ref
           .read(ordersRepositoryProvider)
-          .cancelOrder(order.id, reason: 'Ordered by mistake');
+          .cancelOrder(id, reason: 'Cancelled by customer');
       ref.invalidate(ordersListProvider);
+      ref.invalidate(orderDetailProvider(id));
+      ref.invalidate(orderTrackRawProvider(id));
       if (!mounted) return;
       showAppToast(context, 'Order cancelled');
     } catch (e) {
@@ -70,17 +162,27 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
     }
   }
 
-  /// 0 Accepted, 1 Packed, 2 Pickup (current), 3 Delivered pending
-  static const _activeStep = 2;
+  Future<void> _contactDriver(String scheme) async {
+    final phone = _driver?.phone ?? '';
+    if (phone.isEmpty) {
+      showAppToast(context, 'The delivery partner has not been assigned yet');
+      return;
+    }
+    final uri = Uri(scheme: scheme, path: phone);
+    if (!await launchUrl(uri) && mounted) {
+      showAppToast(
+        context,
+        'Could not open ${scheme == 'tel' ? 'the dialer' : 'messages'}',
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.paddingOf(context).bottom;
-    final orderId = _activeOrder?.id ?? '';
+    final orderId = _orderId;
     TrackCoords? coords;
-    if (orderId.isNotEmpty) {
-      ref.watch(orderDetailProvider(orderId));
-      ref.watch(orderTrackProvider(orderId));
+    if (orderId.isNotEmpty && !_cancelled) {
       coords = ref.watch(orderTrackCoordsProvider(orderId)).valueOrNull;
     }
     // Live rider/destination from the track API; fixed demo route otherwise.
@@ -243,9 +345,34 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
               children: [
                 _buildStatusHeader(),
                 const SizedBox(height: 18),
-                _buildStepper(),
-                const SizedBox(height: 20),
-                _buildDriver(),
+                if (_cancelled)
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFDECEA),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.cancel_outlined, color: Colors.red.shade700),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'This order was cancelled. Any online payment is refunded to your original payment method.',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12.5,
+                              color: Colors.red.shade800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  _buildStepper(),
+                  const SizedBox(height: 20),
+                  _buildDriver(),
+                ],
                 const SizedBox(height: 20),
                 Text(
                   'Products in order',
@@ -256,22 +383,9 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                if (_orders.isEmpty)
-                  Text(
-                    'No orders yet',
-                    style: GoogleFonts.poppins(color: Colors.black54),
-                  )
-                else
-                  ..._orders.map(
-                    (order) => _productRow((
-                      '',
-                      order.orderNumber,
-                      order.status,
-                      '₹ ${order.total.round()}',
-                    )),
-                  ),
-                const SizedBox(height: 14),
-                if (_activeOrder != null)
+                ..._buildItems(),
+                if (_canCancel) ...[
+                  const SizedBox(height: 6),
                   TextButton(
                     onPressed: _cancelOrder,
                     child: Text(
@@ -282,7 +396,7 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                       ),
                     ),
                   ),
-                _buildTipBanner(),
+                ],
               ],
             ),
           ),
@@ -291,7 +405,41 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
     );
   }
 
+  List<Widget> _buildItems() {
+    final items = _detail?.items ?? const <OrderDetailItem>[];
+    if (_orderId.isEmpty) {
+      return [
+        Text(
+          'No orders yet',
+          style: GoogleFonts.poppins(color: Colors.black54),
+        ),
+      ];
+    }
+    if (items.isEmpty) {
+      return [
+        Text(
+          _detail == null ? 'Loading items…' : 'No items in this order',
+          style: GoogleFonts.poppins(color: Colors.black54),
+        ),
+      ];
+    }
+    return [
+      for (final item in items)
+        _productRow((
+          item.imageUrl,
+          item.displayName,
+          item.quantitySubtitle.replaceAll(', Price', ''),
+          item.lineTotalLabel,
+        )),
+    ];
+  }
+
   Widget _buildStatusHeader() {
+    final total = _detail?.total ?? _listItem?.total;
+    final number = _detail?.orderNumber.isNotEmpty == true
+        ? _detail!.orderNumber
+        : (_listItem?.orderNumber ?? '');
+    final eta = '${_trackRaw['eta_mins'] ?? _trackRaw['eta'] ?? ''}'.trim();
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -300,20 +448,16 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _track?.status.isNotEmpty == true
-                    ? _track!.status
-                    : (_orders.isEmpty
-                          ? 'No active order'
-                          : _orders.first.status),
+                _orderId.isEmpty ? 'No active order' : _pretty(_status),
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: Colors.black,
+                  color: _cancelled ? Colors.red.shade700 : Colors.black,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
-                _orders.isEmpty ? '' : _orders.first.orderNumber,
+                number,
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   color: Colors.grey.shade600,
@@ -326,20 +470,21 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              _orders.isEmpty ? '--' : '₹ ${_orders.first.total.round()}',
+              total == null ? '--' : '₹ ${total.round()}',
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: Colors.black,
               ),
             ),
-            Text(
-              'Your code',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: Colors.grey.shade600,
+            if (!_cancelled && eta.isNotEmpty && _step < 3)
+              Text(
+                'Arriving in $eta min',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: Colors.grey.shade600,
+                ),
               ),
-            ),
           ],
         ),
       ],
@@ -360,13 +505,13 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
           children: List.generate(steps.length * 2 - 1, (i) {
             if (i.isOdd) {
               final afterStep = i ~/ 2;
-              final done = afterStep < _activeStep;
+              final done = afterStep < _step;
               return Expanded(
                 child: Container(height: 3, color: done ? _green : _grey),
               );
             }
             final step = i ~/ 2;
-            final done = step <= _activeStep;
+            final done = step <= _step;
             final s = steps[step];
             return Container(
               width: 40,
@@ -418,20 +563,15 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
   }
 
   Widget _buildDriver() {
+    final driver = _driver;
     return Row(
       children: [
         ClipOval(
-          child: Image.asset(
-            V2Assets.trackDriver,
+          child: Container(
             width: 48,
             height: 48,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              width: 48,
-              height: 48,
-              color: _mint,
-              child: const Icon(Icons.person, color: _green),
-            ),
+            color: _mint,
+            child: const Icon(Icons.person, color: _green),
           ),
         ),
         const SizedBox(width: 12),
@@ -440,7 +580,9 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Driver assigned after dispatch',
+                driver == null
+                    ? 'Delivery partner not assigned yet'
+                    : (driver.name.isEmpty ? 'Delivery partner' : driver.name),
                 style: GoogleFonts.poppins(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
@@ -448,7 +590,9 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                 ),
               ),
               Text(
-                'Delivery Partner',
+                driver == null
+                    ? 'We will assign one when your order is packed'
+                    : 'Delivery Partner',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   color: Colors.grey.shade600,
@@ -457,15 +601,23 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
             ],
           ),
         ),
-        _actionCircle(
-          asset: V2Assets.trackCall,
-          fallback: Icons.phone_outlined,
-        ),
-        const SizedBox(width: 10),
-        _actionCircle(
-          asset: V2Assets.trackChat,
-          fallback: Icons.chat_bubble_outline_rounded,
-        ),
+        if (driver != null && driver.phone.isNotEmpty) ...[
+          GestureDetector(
+            onTap: () => _contactDriver('tel'),
+            child: _actionCircle(
+              asset: V2Assets.trackCall,
+              fallback: Icons.phone_outlined,
+            ),
+          ),
+          const SizedBox(width: 10),
+          GestureDetector(
+            onTap: () => _contactDriver('sms'),
+            child: _actionCircle(
+              asset: V2Assets.trackChat,
+              fallback: Icons.chat_bubble_outline_rounded,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -499,17 +651,15 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              p.$1,
+            child: SizedBox(
               width: 56,
               height: 56,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                width: 56,
-                height: 56,
-                color: Colors.white,
-                child: const Icon(Icons.image_outlined),
-              ),
+              child: p.$1.isEmpty
+                  ? const ColoredBox(
+                      color: Colors.white,
+                      child: Icon(Icons.image_outlined),
+                    )
+                  : AppImage(path: p.$1, fit: BoxFit.cover),
             ),
           ),
           const SizedBox(width: 12),
@@ -541,77 +691,6 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: Colors.black,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTipBanner() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      decoration: BoxDecoration(
-        color: _mint,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: _green,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.volunteer_activism_outlined,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Add a tip for your driver',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black,
-                  ),
-                ),
-                Text(
-                  'Show appreciations for great service',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: Colors.grey.shade700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          OutlinedButton(
-            onPressed: () {},
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _green,
-              side: const BorderSide(color: _green, width: 1.2),
-              minimumSize: const Size(64, 34),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            child: Text(
-              'Pay',
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                height: 1,
-              ),
             ),
           ),
         ],

@@ -11,7 +11,10 @@ import '../../core/widgets/app_network_image.dart';
 
 /// Figma My Cart — Instant / Pre-order tabs + pastel item rows.
 class V2CartScreen extends ConsumerStatefulWidget {
-  const V2CartScreen({super.key});
+  const V2CartScreen({super.key, this.preorderTab = false});
+
+  /// Start on the Pre-order tab (after adding a pre-order item).
+  final bool preorderTab;
 
   @override
   ConsumerState<V2CartScreen> createState() => _V2CartScreenState();
@@ -20,7 +23,7 @@ class V2CartScreen extends ConsumerStatefulWidget {
 class _V2CartScreenState extends ConsumerState<V2CartScreen> {
   static const _green = Color(0xFF0E5A03);
 
-  int _tab = 0; // 0 Instant, 1 Pre-order
+  late int _tab = widget.preorderTab ? 1 : 0; // 0 Instant, 1 Pre-order
   List<_CartItem> _items = const [];
   String? _cartError;
   bool _cartLoading = true;

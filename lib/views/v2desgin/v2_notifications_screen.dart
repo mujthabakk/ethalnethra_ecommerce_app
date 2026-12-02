@@ -35,8 +35,8 @@ class V2NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final inbox = ref.watch(notificationsProvider);
-    final today = _map(inbox.value?.today ?? const []);
-    final yesterday = _map(inbox.value?.yesterday ?? const []);
+    final today = _map(inbox.valueOrNull?.today ?? const []);
+    final yesterday = _map(inbox.valueOrNull?.yesterday ?? const []);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(

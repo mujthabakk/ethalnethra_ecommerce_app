@@ -221,6 +221,12 @@ class ServiceProfileScreen extends ConsumerWidget {
                   () => context.push(AppRouter.serviceBookings),
                 ),
                 _MenuEntry(
+                  Icons.favorite_border,
+                  'My Wishlist',
+                  'Saved properties and listings',
+                  () => context.push(AppRouter.serviceWishlist),
+                ),
+                _MenuEntry(
                   Icons.mark_email_read_outlined,
                   'My Enquiries',
                   'Track the enquiries you sent',

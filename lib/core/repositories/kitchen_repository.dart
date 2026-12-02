@@ -209,7 +209,13 @@ class KitchenTrack {
     this.driverName = '',
     this.driverPhone = '',
     this.coords = const TrackCoords(),
+    this.items = const [],
+    this.total = 0,
   });
+
+  /// Dishes in the order, when the track API sends them (`items`).
+  final List<KitchenCartLine> items;
+  final int total;
 
   /// Rider / drop coordinates for the map.
   final TrackCoords coords;
@@ -507,15 +513,48 @@ class KitchenRepository {
       activeStep: int.tryParse(_s(map['active_step'])) ?? 0,
       etaMins: _s(map['eta_mins']),
       driverName: driver is Map ? _s(driver['name']) : '',
-      driverPhone: driver is Map ? _s(driver['phone']) : '',
+      driverPhone: driver is Map
+          ? _s(driver['phone'] ?? driver['mobile'])
+          : _s(map['driver_phone'] ?? map['rider_phone']),
       coords: TrackCoords.fromJson(map),
+      items: _maps(map['items'] ?? map['order_items']).map((item) {
+        return KitchenCartLine(
+          id: _s(item['id']),
+          menuItemId: _s(item['menu_item_id']),
+          name: _s(item['name']),
+          price: _i(item['price']),
+          qty: _i(item['qty'] ?? item['quantity']),
+          imageUrl: _s(item['image_url']),
+          size: _s(item['size']),
+          restaurantName: '',
+        );
+      }).toList(),
+      total: _i(map['total']),
     );
   }
 
   Future<List<KitchenMenuItem>> fetchWishlist() async {
     final data = await _get(ApiEndpoints.kitchenWishlist);
-    if (data is Map) return _menuItems(data['items'] ?? data['data']);
-    return _menuItems(data);
+    final raw = data is Map
+        ? (data['items'] ?? data['data'] ?? data['wishlist'])
+        : data;
+    // Wishlist rows may have their own `id`; the dish is `menu_item_id`
+    // (used by add/remove), so prefer it.
+    return _maps(raw)
+        .map((row) {
+          final map = Map<String, dynamic>.from(row);
+          final dish = map['menu_item'];
+          if (dish is Map) {
+            map.addAll({
+              for (final e in dish.entries)
+                if (map[e.key] == null) '${e.key}': e.value,
+            });
+          }
+          if (map['menu_item_id'] != null) map['id'] = map['menu_item_id'];
+          return _menuItem(map);
+        })
+        .where((item) => item.name.isNotEmpty)
+        .toList();
   }
 
   Future<void> addWishlist(String menuItemId) async {

@@ -89,12 +89,22 @@ class CatalogRepository {
           .map((item) {
             final map = Map<String, dynamic>.from(item);
             map['name'] ??= map['title'];
-            map['display_price'] ??= map['price'];
-            map['our_price'] ??= map['price'];
-            map['final_price'] ??= map['price'];
-            map['old_price'] ??= map['price'];
-            if (map['price'] == null && map['old_price'] != null) {
-              map['price'] = map['old_price'];
+            // Deal rows: `price` = selling price, `old_price` = MRP.
+            final sell = num.tryParse(
+              '${map['display_price'] ?? map['price'] ?? ''}',
+            );
+            final mrp = num.tryParse('${map['old_price'] ?? ''}');
+            if (sell != null) {
+              map['display_price'] = sell;
+              map['our_price'] ??= sell;
+              map['final_price'] ??= sell;
+            }
+            if (mrp != null && sell != null && mrp > sell) {
+              map['price'] = mrp;
+              map['has_discount'] ??= true;
+              map['discount_percentage'] ??= ((mrp - sell) / mrp * 100).round();
+            } else if (map['price'] == null && mrp != null) {
+              map['price'] = mrp;
             }
             return catalogProductFromJsonLoose(map);
           })

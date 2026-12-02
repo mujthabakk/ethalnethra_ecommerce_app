@@ -55,14 +55,18 @@ class _V2CategoryProductsScreenState
   Widget build(BuildContext context) {
     final categories = ref.watch(homeCategoriesProvider);
     ref.watch(filtersProvider);
-    final categoryItems = categories.value ?? const [];
+    final categoryItems = categories.valueOrNull ?? const [];
     final names = categoryItems
         .map((item) => item.name)
         .where((name) => name.isNotEmpty)
         .toList();
+    // Searching without a picked category searches every category (the
+    // API filters by category too, so defaulting to the first one hid
+    // most results).
+    final searchAll = _search.isNotEmpty && _selected.isEmpty;
     final selected = _selected.isNotEmpty
         ? _selected
-        : (names.isNotEmpty ? names.first : '');
+        : (searchAll ? '' : (names.isNotEmpty ? names.first : ''));
     final selectedId = categoryItems
         .where((item) => item.name == selected)
         .map((item) => item.id)
@@ -144,8 +148,11 @@ class _V2CategoryProductsScreenState
                     child: TextField(
                       controller: _searchController,
                       textInputAction: TextInputAction.search,
-                      onSubmitted: (value) =>
-                          setState(() => _search = value.trim()),
+                      onSubmitted: (value) => setState(() {
+                        _search = value.trim();
+                        // A new search looks in every category.
+                        if (_search.isNotEmpty) _selected = '';
+                      }),
                       decoration: InputDecoration(
                         hintText: 'Search products',
                         hintStyle: GoogleFonts.poppins(
@@ -291,7 +298,7 @@ class _V2CategoryProductsScreenState
         ),
       );
     }
-    final source = products.value ?? const <CatalogProduct>[];
+    final source = products.valueOrNull ?? const <CatalogProduct>[];
     final items = source
         .map(
           (p) => _Product(

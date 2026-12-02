@@ -3,18 +3,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/models/catalog/catalog_product.dart';
 import '../../core/models/catalog/product_detail_dto.dart';
 import '../../core/providers/cart_providers.dart';
 import '../../core/providers/catalog_providers.dart';
 import '../../core/providers/favorites_providers.dart';
+import '../../core/providers/location_user_providers.dart';
 import '../../core/providers/marketplace_providers.dart';
 import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
 import 'v2_assets.dart';
 
 import '../../core/utils/auth_guard.dart';
+import '../../core/widgets/app_toast.dart';
 
 /// Figma Product Details — exact layout (#0E5A03 / #5AA000).
 class V2ProductDetailsScreen extends ConsumerStatefulWidget {
@@ -47,8 +50,29 @@ class _V2ProductDetailsScreenState
 
   int _qty = 1;
   int _page = 0;
-  bool _liked = false;
   bool _adding = false;
+  bool _liking = false;
+
+  /// Order type picked by the user; null = default for this product.
+  bool? _preorder;
+
+  /// Same product from the list API (`POST /api/products`): the detail API
+  /// has no weight, category, stock, discount or instant/pre-order flags.
+  CatalogProduct? _card(String? id) {
+    if (id == null || id.isEmpty) return null;
+    final list =
+        ref.watch(homeProductsProvider).valueOrNull ?? const <CatalogProduct>[];
+    for (final p in list) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  bool _isLiked(String? id) {
+    if (id == null || id.isEmpty) return false;
+    final favs = ref.watch(favoritesNotifierProvider).valueOrNull;
+    return favs != null && favoriteIdsContain(favs, id);
+  }
 
   String _money(num value) {
     if (value == value.roundToDouble()) return value.toInt().toString();
@@ -78,29 +102,42 @@ class _V2ProductDetailsScreenState
           )
         : ref.watch(productDetailProvider(id));
     final detail = detailAsync.valueOrNull;
+    final card = _card(id);
     final title = (detail != null && detail.name.isNotEmpty)
         ? detail.name
-        : widget.title;
+        : (card?.name.isNotEmpty == true ? card!.name : widget.title);
     final weight = (detail != null && detail.weight.isNotEmpty)
         ? detail.weight
-        : widget.weight;
-    final price = detail?.displayPrice ?? widget.price.toDouble();
-    final oldPrice = detail?.price ?? widget.oldPrice.toDouble();
+        : (card?.weight.isNotEmpty == true ? card!.weight : widget.weight);
+    final price = (detail?.displayPrice ?? 0) > 0
+        ? detail!.displayPrice
+        : ((card?.displayPrice ?? 0) > 0
+              ? card!.displayPrice
+              : widget.price.toDouble());
+    final mrp = (detail?.price ?? 0) > 0
+        ? detail!.price
+        : ((card?.price ?? 0) > 0 ? card!.price : widget.oldPrice.toDouble());
+    final oldPrice = mrp > price ? mrp : price;
+    final category = detail != null && detail.category.isNotEmpty
+        ? detail.category
+        : (card?.category ?? '');
+    // Detail API has no stock: unknown counts as in stock.
+    final stock = (detail?.stock ?? 0) > 0 ? detail!.stock : card?.stock;
+    final canInstant = card?.instantOrderAvailable ?? true;
+    final canPreorder =
+        card?.preorderAvailable ?? (detail?.preorderAvailable ?? false);
+    final preorder = _preorder ?? (!canInstant && canPreorder);
     final images = <String>[
       if (detail != null && detail.imageUrl.isNotEmpty) detail.imageUrl,
       if (detail != null) ...detail.images.where((e) => e.isNotEmpty),
       if ((widget.image ?? '').isNotEmpty) widget.image!,
     ];
-    final similar = detail == null || detail.category.isEmpty
+    final similar = category.isEmpty
         ? const <CatalogProduct>[]
         : ref
-                  .watch(
-                    catalogQueryProvider(
-                      CatalogQuery(category: detail.category),
-                    ),
-                  )
+                  .watch(catalogQueryProvider(CatalogQuery(category: category)))
                   .valueOrNull
-                  ?.where((item) => item.id != detail.id)
+                  ?.where((item) => item.id != id)
                   .take(8)
                   .toList() ??
               const <CatalogProduct>[];
@@ -118,7 +155,9 @@ class _V2ProductDetailsScreenState
               child: CustomScrollView(
                 physics: const BouncingScrollPhysics(),
                 slivers: [
-                  SliverToBoxAdapter(child: _buildTopBar()),
+                  SliverToBoxAdapter(
+                    child: _buildTopBar(title: title, price: price),
+                  ),
                   if (detailAsync.isLoading)
                     const SliverToBoxAdapter(
                       child: Padding(
@@ -128,17 +167,47 @@ class _V2ProductDetailsScreenState
                     ),
                   SliverToBoxAdapter(child: _buildHero(images)),
                   SliverToBoxAdapter(
-                    child: _buildInfo(title, weight, price, oldPrice, detail),
+                    child: _buildInfo(
+                      title,
+                      weight,
+                      price,
+                      oldPrice,
+                      detail,
+                      category: category,
+                      stock: stock,
+                    ),
                   ),
-                  SliverToBoxAdapter(child: _buildFeatures()),
+                  SliverToBoxAdapter(
+                    child: _buildOrderType(
+                      canInstant: canInstant,
+                      canPreorder: canPreorder,
+                      preorder: preorder,
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: _buildFeatures(
+                      preorder: preorder,
+                      rating: detail?.rating,
+                      reviewCount: detail?.reviewCount ?? 0,
+                      card: card,
+                    ),
+                  ),
                   SliverToBoxAdapter(
                     child: _buildDescription(detail?.description),
                   ),
-                  SliverToBoxAdapter(child: _buildNutritions()),
-                  SliverToBoxAdapter(child: _buildReview()),
+                  SliverToBoxAdapter(
+                    child: _buildNutritions(detail?.nutritions ?? const []),
+                  ),
+                  SliverToBoxAdapter(
+                    child: _buildReview(
+                      detail?.rating,
+                      detail?.reviewCount ?? 0,
+                    ),
+                  ),
                   if (id != null && id.isNotEmpty)
                     SliverToBoxAdapter(child: _buildReviews(id)),
-                  SliverToBoxAdapter(child: _buildSimilar(similar)),
+                  if (similar.isNotEmpty)
+                    SliverToBoxAdapter(child: _buildSimilar(similar)),
                   SliverToBoxAdapter(child: SizedBox(height: 110 + bottomPad)),
                 ],
               ),
@@ -147,7 +216,12 @@ class _V2ProductDetailsScreenState
               left: 0,
               right: 0,
               bottom: 0,
-              child: _buildBottomBar(bottomPad, detail),
+              child: _buildBottomBar(
+                bottomPad,
+                detail,
+                preorder: preorder,
+                outOfStock: stock != null && stock <= 0,
+              ),
             ),
           ],
         ),
@@ -155,7 +229,25 @@ class _V2ProductDetailsScreenState
     );
   }
 
-  Widget _buildTopBar() {
+  Future<void> _share(String title, double price) async {
+    Map<String, dynamic> about = const {};
+    try {
+      about = await ref.read(aboutProvider.future);
+    } catch (_) {}
+    final store = '${about['android_store_url'] ?? ''}'.trim();
+    final text = StringBuffer('$title – ₹${_money(price)} on Ethalnethra');
+    if (store.isNotEmpty) text.write('\n$store');
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text.toString(), subject: title),
+      );
+    } catch (e) {
+      if (mounted) showAppToast(context, 'Could not open share options');
+    }
+  }
+
+  Widget _buildTopBar({required String title, required double price}) {
+    final liked = _isLiked(widget.productId);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       child: Row(
@@ -173,37 +265,41 @@ class _V2ProductDetailsScreenState
             bg: const Color(0xFFEAF6E0),
             onTap: () async {
               final productId = widget.productId;
-              if (productId == null || productId.isEmpty) return;
+              if (productId == null || productId.isEmpty || _liking) return;
               if (!await ensureLoggedIn(context, ref)) return;
-              final next = !_liked;
-              setState(() => _liked = next);
+              setState(() => _liking = true);
               try {
-                final repo = ref.read(favoritesRepositoryProvider);
-                if (next) {
-                  await repo.addFavorite(int.tryParse(productId) ?? 0);
-                } else {
-                  await repo.removeFavorite(productId);
+                await ref
+                    .read(favoritesNotifierProvider.notifier)
+                    .toggleFavorite(productId);
+                if (mounted) {
+                  showAppToast(
+                    context,
+                    liked ? 'Removed from wishlist' : 'Added to wishlist',
+                  );
                 }
-              } catch (_) {
-                if (mounted) setState(() => _liked = !next);
+              } catch (e) {
+                if (mounted) await showCartOrAuthError(context, e);
+              } finally {
+                if (mounted) setState(() => _liking = false);
               }
             },
-            child: Image.asset(
-              V2Assets.prodDetailHeart,
-              width: 18,
-              height: 16,
-              color: _darkGreen,
-              colorBlendMode: BlendMode.srcIn,
-              errorBuilder: (_, __, ___) => Icon(
-                _liked ? Icons.favorite : Icons.favorite_border,
-                size: 20,
-                color: _darkGreen,
-              ),
-            ),
+            // Filled heart = saved in GET /api/favorites.
+            child: _liking
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    liked ? Icons.favorite : Icons.favorite_border,
+                    size: 20,
+                    color: liked ? Colors.red : _darkGreen,
+                  ),
           ),
           const SizedBox(width: 10),
           _circleIcon(
-            onTap: () {},
+            onTap: () => _share(title, price),
             child: Image.asset(
               V2Assets.prodDetailShare,
               width: 16,
@@ -282,8 +378,13 @@ class _V2ProductDetailsScreenState
     String weight,
     double price,
     double oldPrice,
-    ProductDetailDto? detail,
-  ) {
+    ProductDetailDto? detail, {
+    String category = '',
+    int? stock,
+  }) {
+    final off = oldPrice > price && oldPrice > 0
+        ? ((oldPrice - price) / oldPrice * 100).round()
+        : 0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
       child: Column(
@@ -294,9 +395,7 @@ class _V2ProductDetailsScreenState
               if (context.canPop()) context.pop();
             },
             child: Text(
-              detail == null || detail.category.isEmpty
-                  ? 'Product'
-                  : 'Explore ${detail.category}  >',
+              category.isEmpty ? 'Product' : 'Explore $category  >',
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -320,7 +419,7 @@ class _V2ProductDetailsScreenState
                 ),
               ),
               Text(
-                (detail?.stock ?? 0) > 0 ? 'In Stock' : 'Out of stock',
+                stock != null && stock <= 0 ? 'Out of stock' : 'In Stock',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -348,15 +447,36 @@ class _V2ProductDetailsScreenState
                   color: Colors.black,
                 ),
               ),
-              const SizedBox(width: 10),
-              Text(
-                '₹ ${_money(oldPrice)}',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  color: const Color(0xFFB0B0B0),
-                  decoration: TextDecoration.lineThrough,
+              if (off > 0) ...[
+                const SizedBox(width: 10),
+                Text(
+                  '₹ ${_money(oldPrice)}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    color: const Color(0xFFB0B0B0),
+                    decoration: TextDecoration.lineThrough,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF6E0),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$off% OFF',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: _darkGreen,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ],
@@ -364,26 +484,159 @@ class _V2ProductDetailsScreenState
     );
   }
 
-  Widget _buildFeatures() {
-    Widget item(IconData icon, String label) {
+  /// Instant delivery vs Pre-order (from the product's availability flags).
+  Widget _buildOrderType({
+    required bool canInstant,
+    required bool canPreorder,
+    required bool preorder,
+  }) {
+    Widget chip(
+      String label,
+      String sub,
+      bool selected,
+      bool enabled,
+      VoidCallback onTap,
+    ) {
       return Expanded(
-        child: Column(
-          children: [
-            Icon(icon, size: 22, color: Colors.black87),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-                color: Colors.black87,
+        child: GestureDetector(
+          onTap: enabled
+              ? onTap
+              : () => showAppToast(
+                  context,
+                  '$label is not available for this product',
+                ),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+            decoration: BoxDecoration(
+              color: selected ? _darkGreen : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: enabled ? _darkGreen : const Color(0xFFDDDDDD),
               ),
             ),
-          ],
+            child: Column(
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: selected
+                        ? Colors.white
+                        : (enabled ? _darkGreen : Colors.black38),
+                  ),
+                ),
+                Text(
+                  enabled ? sub : 'Not available',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: selected ? Colors.white70 : Colors.black45,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Row(
+        children: [
+          chip(
+            'Instant order',
+            'Delivered today',
+            !preorder,
+            canInstant,
+            () => setState(() => _preorder = false),
+          ),
+          const SizedBox(width: 12),
+          chip(
+            'Pre-order',
+            'Scheduled delivery',
+            preorder,
+            canPreorder,
+            () => setState(() => _preorder = true),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showInfoSheet(String title, String body) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.poppins(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                body,
+                style: GoogleFonts.poppins(fontSize: 13.5, height: 1.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeatures({
+    required bool preorder,
+    required double? rating,
+    required int reviewCount,
+    required CatalogProduct? card,
+  }) {
+    Widget item(IconData icon, String label, VoidCallback onTap) {
+      return Expanded(
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            children: [
+              Icon(icon, size: 22, color: Colors.black87),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    String window(String start, String end) =>
+        start.isEmpty || end.isEmpty ? '' : ' Order between $start and $end.';
+    final deliveryBody = preorder
+        ? 'Pre-order: pick a delivery slot at checkout and we deliver on that day.'
+              '${window(card?.preorderOrderStartTime ?? '', card?.preorderOrderEndTime ?? '')}'
+        : 'Instant order: delivered to your address today, usually within the hour.'
+              '${window(card?.instantOrderStartTime ?? '', card?.instantOrderEndTime ?? '')}';
+    final ratingLabel = rating == null || rating <= 0
+        ? 'No ratings yet'
+        : '${rating.toStringAsFixed(1)} Rating';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
@@ -395,17 +648,123 @@ class _V2ProductDetailsScreenState
             bottom: BorderSide(color: Color(0xFFEEEEEE)),
           ),
         ),
-        child: Row(
-          children: [
-            item(Icons.local_shipping_outlined, 'Fast Delivery'),
-            Container(width: 1, height: 36, color: const Color(0xFFE5E5E5)),
-            item(Icons.star_border_rounded, '4.5 Rating'),
-            Container(width: 1, height: 36, color: const Color(0xFFE5E5E5)),
-            item(Icons.headset_mic_outlined, '24/7 Support'),
-          ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: Row(
+            children: [
+              item(
+                Icons.local_shipping_outlined,
+                preorder ? 'Pre-order' : 'Fast Delivery',
+                () => _showInfoSheet(
+                  preorder ? 'Pre-order delivery' : 'Fast delivery',
+                  deliveryBody,
+                ),
+              ),
+              Container(width: 1, height: 36, color: const Color(0xFFE5E5E5)),
+              item(Icons.star_border_rounded, ratingLabel, _openReviewSheet),
+              Container(width: 1, height: 36, color: const Color(0xFFE5E5E5)),
+              item(
+                Icons.headset_mic_outlined,
+                '24/7 Support',
+                () => context.push(AppRouter.v2Help),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  /// Rate the product: POST /api/products/{id}/reviews.
+  Future<void> _openReviewSheet() async {
+    final id = widget.productId;
+    if (id == null || id.isEmpty) return;
+    if (!await ensureLoggedIn(context, ref)) return;
+    if (!mounted) return;
+    var stars = 5;
+    final comment = TextEditingController();
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            22,
+            20,
+            22,
+            20 + MediaQuery.viewInsetsOf(sheet).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Rate this product',
+                style: GoogleFonts.poppins(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (i) {
+                  return IconButton(
+                    onPressed: () => setSheet(() => stars = i + 1),
+                    icon: Icon(
+                      i < stars
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      size: 34,
+                      color: const Color(0xFFFFC107),
+                    ),
+                  );
+                }),
+              ),
+              TextField(
+                controller: comment,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Write a short review (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _darkGreen,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(sheet).pop(true),
+                  child: const Text('Submit review'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (sent != true || !mounted) return;
+    try {
+      await ref
+          .read(marketplaceRepositoryProvider)
+          .submitReview(
+            productId: id,
+            rating: stars,
+            comment: comment.text.trim(),
+          );
+      ref.invalidate(productReviewsProvider(id));
+      ref.invalidate(productDetailProvider(id));
+      if (mounted) showAppToast(context, 'Thanks! Your review was submitted');
+    } catch (e) {
+      if (mounted) await showCartOrAuthError(context, e);
+    }
   }
 
   Widget _buildDescription(String? description) {
@@ -438,37 +797,62 @@ class _V2ProductDetailsScreenState
     );
   }
 
-  Widget _buildNutritions() {
+  /// `nutritions` from the detail API (e.g. {"Calories": "18 kcal"}).
+  Widget _buildNutritions(List<dynamic> nutritions) {
+    final entries = <(String, String)>[
+      for (final n in nutritions)
+        if (n is Map)
+          for (final e in n.entries) ('${e.key}', '${e.value}'),
+    ];
+    if (entries.isEmpty) return const SizedBox.shrink();
     return _listRow(
       title: 'Nutritions',
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF0F0F0),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          '500kcal',
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: const Color(0xFF6B6B6B),
-          ),
+      trailing: Flexible(
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final e in entries)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0F0F0),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${e.$1}: ${e.$2}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: const Color(0xFF6B6B6B),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildReview() {
-    return _listRow(
-      title: 'Review',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(
-          5,
-          (_) => const Icon(
-            Icons.star_rounded,
-            size: 18,
-            color: Color(0xFFFFC107),
+  Widget _buildReview(double? rating, int count) {
+    final r = (rating ?? 0).clamp(0, 5);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _openReviewSheet,
+      child: _listRow(
+        title: count > 0 ? 'Review ($count)' : 'Review',
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(
+            5,
+            (i) => Icon(
+              i < r.round() ? Icons.star_rounded : Icons.star_border_rounded,
+              size: 18,
+              color: const Color(0xFFFFC107),
+            ),
           ),
         ),
       ),
@@ -579,7 +963,12 @@ class _V2ProductDetailsScreenState
     );
   }
 
-  Widget _buildBottomBar(double bottomPad, ProductDetailDto? detail) {
+  Widget _buildBottomBar(
+    double bottomPad,
+    ProductDetailDto? detail, {
+    bool preorder = false,
+    bool outOfStock = false,
+  }) {
     return Container(
       padding: EdgeInsets.fromLTRB(16, 14, 16, 14 + bottomPad * 0.5),
       decoration: BoxDecoration(
@@ -653,14 +1042,32 @@ class _V2ProductDetailsScreenState
                         : () async {
                             final id = detail?.id ?? widget.productId;
                             if (id == null || id.isEmpty) return;
+                            if (outOfStock) {
+                              showAppToast(
+                                context,
+                                'This product is out of stock',
+                              );
+                              return;
+                            }
                             if (!await ensureLoggedIn(context, ref)) return;
                             setState(() => _adding = true);
                             try {
                               await ref
                                   .read(cartNotifierProvider.notifier)
-                                  .addToCart(id, quantity: _qty);
+                                  .addToCart(
+                                    id,
+                                    quantity: _qty,
+                                    preorder: preorder,
+                                  );
                               if (context.mounted) {
-                                context.push(AppRouter.v2Cart);
+                                showAppToast(
+                                  context,
+                                  preorder
+                                      ? 'Added to pre-order cart'
+                                      : 'Added to cart',
+                                );
+                                // Open the cart on the matching tab.
+                                context.push(AppRouter.v2Cart, extra: preorder);
                               }
                             } catch (e) {
                               if (context.mounted) {
@@ -672,7 +1079,7 @@ class _V2ProductDetailsScreenState
                           },
                     child: Center(
                       child: Text(
-                        'Add to cart',
+                        preorder ? 'Pre-order now' : 'Add to cart',
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/repositories/kitchen_repository.dart';
 import '../../../core/routes/app_router.dart';
@@ -84,6 +85,7 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
   void initState() {
     super.initState();
     _load();
+    _loadLiked();
   }
 
   Future<void> _load() async {
@@ -126,11 +128,23 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
     } catch (_) {}
   }
 
+  /// Heart state from GET /api/kitchen/wishlist (logged-in users).
+  Future<void> _loadLiked() async {
+    final id = widget.menuItemId;
+    if (id.isEmpty || !ref.read(authStorageProvider).isLoggedIn) return;
+    try {
+      final rows = await ref.read(kitchenRepositoryProvider).fetchWishlist();
+      if (mounted) setState(() => _liked = rows.any((r) => r.id == id));
+    } catch (_) {}
+  }
+
   Future<void> _toggleLike() async {
     final id = widget.menuItemId;
+    if (id.isEmpty) return;
+    if (!await ensureLoggedIn(context, ref)) return;
+    if (!mounted) return;
     final next = !_liked;
     setState(() => _liked = next);
-    if (id.isEmpty) return;
     final repo = ref.read(kitchenRepositoryProvider);
     try {
       if (next) {
@@ -138,10 +152,16 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
       } else {
         await repo.removeWishlist(id);
       }
+      if (mounted) {
+        showAppToast(
+          context,
+          next ? 'Added to wishlist' : 'Removed from wishlist',
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _liked = !next);
-      showAppToast(context, e);
+      await showCartOrAuthError(context, e);
     }
   }
 

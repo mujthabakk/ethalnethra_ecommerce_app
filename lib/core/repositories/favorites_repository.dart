@@ -11,12 +11,27 @@ class FavoritesRepository {
 
   Future<List<FavoriteProductDto>> fetchFavorites() async {
     try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        ApiEndpoints.favorites,
-      );
+      // GET /api/favorites returns a plain JSON array `[...]` (older
+      // builds wrapped it in {products: [...]}); accept both.
+      final response = await _dio.get<dynamic>(ApiEndpoints.favorites);
       final data = response.data;
-      if (data == null) throw Exception('Empty favorites response');
-      return FavoritesListResponse.fromJson(data).products;
+      if (data is List) {
+        return data
+            .whereType<Map>()
+            .map(
+              (e) => FavoriteProductDto.fromJson(Map<String, dynamic>.from(e)),
+            )
+            .toList();
+      }
+      if (data is Map) {
+        final map = Map<String, dynamic>.from(data);
+        final inner = map['data'] ?? map['favorites'];
+        if (map['products'] == null && inner is List) {
+          map['products'] = inner;
+        }
+        return FavoritesListResponse.fromJson(map).products;
+      }
+      return const [];
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }

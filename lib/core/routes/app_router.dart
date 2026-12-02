@@ -54,6 +54,7 @@ import '../../views/v2desgin/service/real_estate/real_estate_home_screen.dart';
 import '../../views/v2desgin/service/account/activity_screens.dart';
 import '../../views/v2desgin/service/account/info_screens.dart';
 import '../../views/v2desgin/service/account/profile_screens.dart';
+import '../../views/v2desgin/service/account/wishlist_screen.dart';
 import '../../views/v2desgin/service/service_data.dart';
 import '../../views/v2desgin/service/service_detail_loaders.dart';
 import '../../views/v2desgin/service/service_enquiry_screen.dart';
@@ -159,6 +160,7 @@ class AppRouter {
   static const String serviceChat = '/our-services/chat';
   static const String serviceEnquiry = '/our-services/enquiry';
   static const String serviceEnquiries = '/our-services/enquiries';
+  static const String serviceWishlist = '/our-services/wishlist';
   static const String serviceProfile = '/our-services/profile';
   static const String serviceEditProfile = '/our-services/profile/edit';
   static const String serviceAddresses = '/our-services/profile/addresses';
@@ -281,7 +283,9 @@ class AppRouter {
       GoRoute(
         path: v2Cart,
         name: 'v2Cart',
-        builder: (context, state) => const V2CartScreen(),
+        // extra: true = open the Pre-order tab.
+        builder: (context, state) =>
+            V2CartScreen(preorderTab: state.extra == true),
       ),
       GoRoute(
         path: v2Checkout,
@@ -321,7 +325,10 @@ class AppRouter {
       GoRoute(
         path: v2OrderTracking,
         name: 'v2OrderTracking',
-        builder: (context, state) => const V2OrderTrackingScreen(),
+        // extra: order id (String); none = latest order.
+        builder: (context, state) => V2OrderTrackingScreen(
+          orderId: state.extra is String ? state.extra as String : '',
+        ),
       ),
       GoRoute(
         path: v2AiChat,
@@ -408,6 +415,11 @@ class AppRouter {
         path: serviceEnquiries,
         name: 'serviceEnquiries',
         builder: (context, state) => const ServiceMyEnquiriesScreen(),
+      ),
+      GoRoute(
+        path: serviceWishlist,
+        name: 'serviceWishlist',
+        builder: (context, state) => const ServiceWishlistScreen(),
       ),
       GoRoute(
         path: serviceProfile,

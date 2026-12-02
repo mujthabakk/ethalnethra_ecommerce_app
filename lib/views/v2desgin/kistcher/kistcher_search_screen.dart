@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,8 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
   bool _searching = false;
 
   List<_SearchResult> _results = const [];
+  Timer? _debounce;
+  int _seq = 0;
 
   @override
   void initState() {
@@ -49,17 +52,26 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
     _runSearch(widget.initialQuery);
   }
 
+  /// Search while typing (short pause so we do not call the API per key).
+  void _onChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(
+      const Duration(milliseconds: 400),
+      () => _runSearch(value),
+    );
+  }
+
   Future<void> _runSearch(String query) async {
     final trimmed = query.trim();
-    if (trimmed.isEmpty && _activeChips.isEmpty) {
-      if (mounted) setState(() => _results = const []);
-      return;
-    }
+    final seq = ++_seq;
     setState(() => _searching = true);
     try {
-      final rows = await ref
-          .read(kitchenRepositoryProvider)
-          .search(trimmed, filters: _activeChips.toList());
+      final repo = ref.read(kitchenRepositoryProvider);
+      // Empty search box: show every restaurant (GET /api/kitchen/restaurants).
+      final rows = trimmed.isEmpty && _activeChips.isEmpty
+          ? await repo.fetchRestaurants()
+          : await repo.search(trimmed, filters: _activeChips.toList());
+      if (!mounted || seq != _seq) return;
       if (!mounted) return;
       setState(() {
         _searching = false;
@@ -91,6 +103,7 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -217,6 +230,7 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
                       cursorColor: _chipYellow,
                       textInputAction: TextInputAction.search,
                       onSubmitted: _runSearch,
+                      onChanged: _onChanged,
                       decoration: InputDecoration(
                         isDense: true,
                         border: InputBorder.none,

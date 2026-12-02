@@ -117,22 +117,28 @@ class ServiceEnquiry {
   final String? referenceId;
 
   /// Body for POST /api/services/enquiry (28 Nov contract).
+  /// Body for POST /api/services/enquiry: only the fields the collection
+  /// documents (name, phone, service_id/service, location, description,
+  /// contact_method). Extra context (provider / property / listing / email)
+  /// goes into the description text instead of undocumented fields.
   Map<String, dynamic> toMobileJson({String? serviceId, String email = ''}) {
     final id = int.tryParse(serviceId ?? '');
+    final notes = <String>[
+      if (message.trim().isNotEmpty) message.trim(),
+      if (referenceType != null &&
+          referenceId != null &&
+          referenceId!.isNotEmpty)
+        'Enquiry about ${referenceType!.replaceAll('_', ' ')} #$referenceId',
+      if (providerId != null && providerId!.isNotEmpty) 'Provider #$providerId',
+      if (email.trim().isNotEmpty) 'Email: ${email.trim()}',
+    ];
     return {
       'name': name,
       'phone': phone,
-      if (id != null) 'service_id': id,
-      'service': service,
+      if (id != null) 'service_id': id else 'service': service,
       'location': location,
-      if (message.trim().isNotEmpty) 'description': message.trim(),
+      if (notes.isNotEmpty) 'description': notes.join('\n'),
       'contact_method': contactMethod == 'whatsapp' ? 'whatsapp' : 'phone_call',
-      if (email.trim().isNotEmpty) 'contact_email': email.trim(),
-      if (providerId != null && providerId!.isNotEmpty)
-        'provider_id': providerId,
-      if (referenceType != null) 'reference_type': referenceType,
-      if (referenceId != null && referenceId!.isNotEmpty)
-        'reference_id': referenceId,
     };
   }
 
