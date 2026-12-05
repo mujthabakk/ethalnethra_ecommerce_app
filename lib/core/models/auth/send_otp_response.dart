@@ -8,7 +8,7 @@ part 'send_otp_response.g.dart';
 
 /// Response for [POST /api/auth/send-otp] and [POST /api/auth/resend-otp].
 @freezed
-class SendOtpResponse with _$SendOtpResponse {
+abstract class SendOtpResponse with _$SendOtpResponse {
   const factory SendOtpResponse({
     required bool status,
     required String message,

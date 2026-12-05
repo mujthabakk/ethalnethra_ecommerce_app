@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'core/api/dio_client.dart' show onSessionExpired;
+import 'core/utils/session_expired.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,6 +10,7 @@ import 'core/routes/app_router.dart';
 import 'core/api/dio_client.dart';
 import 'core/repositories/auth_repository.dart';
 import 'core/storage/auth_storage.dart';
+import 'core/services/push_notification_service.dart';
 import 'core/widgets/force_update_wrapper.dart';
 
 /// App entry. Old screens are unchanged; open route is controlled in
@@ -48,6 +51,13 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
+
+  // Token rejected by the API → popup that sends the user to login.
+  onSessionExpired = showSessionExpiredPopup;
+
+  // Firebase push: permission, device token → backend, foreground banners.
+  // Never blocks start-up; a no-op until the Firebase config files exist.
+  PushNotificationService.instance.init();
 
   runApp(const ProviderScope(child: ForceUpdateWrapper(child: MyApp())));
 }

@@ -14,6 +14,8 @@ import '../../../../core/repositories/content_repository.dart';
 import '../../../../core/repositories/marketplace_repository.dart';
 import '../../../../core/routes/app_router.dart';
 import '../service_assets.dart';
+import '../../../../core/utils/notification_icons.dart';
+import '../../../../core/widgets/filter_sheet.dart';
 import '../service_widgets.dart';
 import 'account_widgets.dart';
 import '../../../../core/ads/rewarded_ads.dart';
@@ -49,7 +51,7 @@ _Status _statusOf(String raw) {
   _Status.upcoming => (
     label: 'Upcoming',
     fg: AccountColors.blue,
-    bg: const Color(0xFFC9DDF0),
+    bg: AccountColors.chip,
   ),
   _Status.inProgress => (
     label: 'In Progress',
@@ -482,7 +484,7 @@ class _BookingCard extends StatelessWidget {
     if (asset != null) {
       return Image.asset(asset, fit: BoxFit.cover);
     }
-    return const ColoredBox(
+    return ColoredBox(
       color: AccountColors.chip,
       child: Icon(
         Icons.home_repair_service_outlined,
@@ -803,14 +805,19 @@ class ServiceRewardsScreen extends ConsumerWidget {
                   child: LinearProgressIndicator(
                     value: ads.limit == 0 ? 0 : ads.watched / ads.limit,
                     minHeight: 5,
-                    backgroundColor: const Color(0xFFB7DBF7),
-                    valueColor: const AlwaysStoppedAnimation(
-                      AccountColors.blue,
-                    ),
+                    backgroundColor: AccountColors.chip,
+                    valueColor: AlwaysStoppedAnimation(AccountColors.blue),
                   ),
                 ),
                 const SizedBox(height: 28),
-                _RedeemBanner(onTap: () => context.go(AppRouter.serviceHome)),
+                _RedeemBanner(
+                  // Back to the section the user came from.
+                  onTap: () => context.go(switch (AccountColors.section) {
+                    'mart' => AppRouter.v2Home,
+                    'kitchen' => AppRouter.kistcherHome,
+                    _ => AppRouter.serviceHome,
+                  }),
+                ),
                 if (tx.isNotEmpty) ...[
                   const SizedBox(height: 26),
                   Text('Recent activity', style: servicePoppins(size: 14.5)),
@@ -942,10 +949,7 @@ class _BalanceCard extends StatelessWidget {
 class _WavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0xFFBFE0FA),
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = AccountColors.chip);
     final paint = Paint()
       ..color = Colors.white.withValues(alpha: 0.75)
       ..style = PaintingStyle.stroke
@@ -992,7 +996,7 @@ class _DayTile extends StatelessWidget {
         color: today
             ? AccountColors.blue
             : past
-            ? const Color(0xFF7FC7E8)
+            ? AccountColors.light
             : const Color(0xFFEDEDED),
         borderRadius: BorderRadius.circular(4),
       ),
@@ -1023,7 +1027,7 @@ class _DayTile extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   past
-                      ? const Icon(
+                      ? Icon(
                           Icons.check_circle,
                           size: 14,
                           color: AccountColors.blue,
@@ -1080,7 +1084,7 @@ class _EarnRow extends StatelessWidget {
               Container(
                 width: 32,
                 height: 32,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AccountColors.blue,
                   shape: BoxShape.circle,
                 ),
@@ -1120,7 +1124,7 @@ class _EarnRow extends StatelessWidget {
                   height: 24,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFA9D6F7),
+                    color: AccountColors.chip,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(action, style: servicePoppins(size: 11)),
@@ -1142,44 +1146,62 @@ class _RedeemBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Copy, image and colour follow the section (Shop / Kitchen / Services).
+    final (body, action, icon) = switch (AccountColors.section) {
+      'mart' => (
+        'Use your coins to get discounts on\nyour grocery orders',
+        'Shop Now',
+        Icons.shopping_basket_outlined,
+      ),
+      'kitchen' => (
+        'Use your coins to get discounts on\nyour food orders',
+        'Order Now',
+        Icons.restaurant_menu,
+      ),
+      _ => (
+        'Use your coins to get discounts on\nservice bookings',
+        'Book Now',
+        Icons.home_repair_service_outlined,
+      ),
+    };
     return Container(
       height: 86,
-      padding: const EdgeInsets.fromLTRB(0, 0, 12, 0),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
       decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(8),
+        gradient: LinearGradient(
+          colors: [AccountColors.blue, AccountColors.light],
+        ),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.horizontal(
-              left: Radius.circular(8),
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
             ),
-            child: Image.asset(
-              ServiceAssets.houseKeeping,
-              width: 70,
-              height: 86,
-              fit: BoxFit.cover,
-            ),
+            child: Icon(icon, size: 28, color: AccountColors.blue),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Redeem your points',
+                  'Redeem your coins',
                   style: servicePoppins(
-                    size: 12.5,
-                    weight: FontWeight.w500,
+                    size: 13,
+                    weight: FontWeight.w600,
                     color: Colors.white,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Use your points to get discounts on\nService Booking',
-                  style: servicePoppins(size: 8, color: Colors.white70),
+                  body,
+                  style: servicePoppins(size: 10, color: Colors.white),
                 ),
               ],
             ),
@@ -1187,14 +1209,18 @@ class _RedeemBanner extends StatelessWidget {
           GestureDetector(
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                'Book Now',
-                style: servicePoppins(size: 9.5, weight: FontWeight.w500),
+                action,
+                style: servicePoppins(
+                  size: 11,
+                  weight: FontWeight.w600,
+                  color: AccountColors.blue,
+                ),
               ),
             ),
           ),
@@ -1206,48 +1232,41 @@ class _RedeemBanner extends StatelessWidget {
 
 // ────────────────────────── Notifications ──────────────────────────
 
-IconData _notificationIcon(String title, [String type = '']) {
-  switch (type) {
-    case 'provider_on_way':
-      return Icons.local_shipping_outlined;
-    case 'booking_confirmed':
-      return Icons.check_circle_outline;
-    case 'new_message':
-      return Icons.chat_bubble_outline;
-    case 'rescheduled':
-      return Icons.schedule;
-    case 'completed':
-      return Icons.inventory_2_outlined;
-    case 'rate_experience':
-      return Icons.star;
-    case 'offer':
-      return Icons.card_giftcard;
-  }
-  final t = title.toLowerCase();
-  if (t.contains('way') || t.contains('arriv') || t.contains('dispatch')) {
-    return Icons.local_shipping_outlined;
-  }
-  if (t.contains('confirm')) return Icons.check_circle_outline;
-  if (t.contains('message') || t.contains('chat')) {
-    return Icons.chat_bubble_outline;
-  }
-  if (t.contains('reschedul') || t.contains('delay')) {
-    return Icons.schedule;
-  }
-  if (t.contains('complet') || t.contains('deliver')) {
-    return Icons.inventory_2_outlined;
-  }
-  if (t.contains('rate') || t.contains('review')) return Icons.star;
-  if (t.contains('cancel')) return Icons.cancel_outlined;
-  if (t.contains('offer') || t.contains('reward')) return Icons.card_giftcard;
-  return Icons.notifications_none;
-}
+IconData _notificationIcon(String title, [String type = '']) =>
+    notificationIcon(title, type);
 
-class ServiceNotificationsScreen extends ConsumerWidget {
+class ServiceNotificationsScreen extends ConsumerStatefulWidget {
   const ServiceNotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ServiceNotificationsScreen> createState() =>
+      _ServiceNotificationsScreenState();
+}
+
+class _ServiceNotificationsScreenState
+    extends ConsumerState<ServiceNotificationsScreen> {
+  static const _filters = ['All', 'Bookings', 'Messages', 'Offers'];
+  int _filter = 0;
+
+  /// Filter by the API notification `type`.
+  bool _matches(InboxNotification n) {
+    final t = n.type;
+    return switch (_filter) {
+      1 => const {
+        'provider_on_way',
+        'booking_confirmed',
+        'rescheduled',
+        'completed',
+        'rate_experience',
+      }.contains(t),
+      2 => t == 'new_message',
+      3 => t == 'offer',
+      _ => true,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
     if (!_loggedIn(ref)) {
       return AccountScaffold(
         title: 'Notifications',
@@ -1257,13 +1276,44 @@ class ServiceNotificationsScreen extends ConsumerWidget {
     final async = ref.watch(notificationsProvider);
     return AccountScaffold(
       title: 'Notifications',
+      action: GestureDetector(
+        onTap: () async {
+          final picked = await showChipFilterSheet(
+            context,
+            title: 'Show notifications',
+            options: _filters,
+            selected: {_filter},
+            accent: AccountColors.blue,
+          );
+          if (picked != null && picked.isNotEmpty && mounted) {
+            setState(() => _filter = picked.first);
+          }
+        },
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(
+            color: AccountColors.backCircle,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.tune_rounded,
+            size: 20,
+            color: _filter == 0 ? Colors.black : AccountColors.blue,
+          ),
+        ),
+      ),
       body: async.when(
         loading: () => const AccountLoading(),
         error: (e, _) => AccountError(
           error: e,
           onRetry: () => ref.invalidate(notificationsProvider),
         ),
-        data: (grouped) {
+        data: (all) {
+          final grouped = GroupedNotifications(
+            today: all.today.where(_matches).toList(),
+            yesterday: all.yesterday.where(_matches).toList(),
+          );
           final empty = grouped.today.isEmpty && grouped.yesterday.isEmpty;
           return RefreshIndicator(
             color: AccountColors.blue,
@@ -1429,7 +1479,7 @@ class ServiceMyEnquiriesScreen extends ConsumerWidget {
         bg: const Color(0xFFF2C9C9),
       );
     }
-    return (label: 'New', fg: AccountColors.blue, bg: const Color(0xFFC9DDF0));
+    return (label: 'New', fg: AccountColors.blue, bg: AccountColors.chip);
   }
 
   @override

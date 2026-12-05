@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,8 +7,11 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/models/commerce/cart_dtos.dart';
 import '../../core/providers/cart_providers.dart';
+import '../../core/providers/orders_action_providers.dart';
+import '../../core/repositories/orders_repository.dart';
 import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
+import '../../core/widgets/app_toast.dart';
 
 /// Figma My Cart — Instant / Pre-order tabs + pastel item rows.
 class V2CartScreen extends ConsumerStatefulWidget {
@@ -52,6 +56,80 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
           qty: lines[i].quantity,
         ),
     ];
+  }
+
+  /// DISCOUNT → Apply: take a promo code; it is checked and applied on
+  /// the checkout page (POST /api/orders/checkout promo_code).
+  Future<void> _askPromo() async {
+    final codes = await ref
+        .read(promoCodesProvider.future)
+        .catchError((_) => <PromoCode>[]);
+    if (!mounted) return;
+    final ctrl = TextEditingController(
+      text: GetStorage().read<String>('mart_promo_code') ?? '',
+    );
+    final code = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Promo code'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: ctrl,
+              autofocus: codes.isEmpty,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(hintText: 'Enter code'),
+            ),
+            // Available codes (GET /api/promo-codes): tap to use one.
+            if (codes.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                'Available offers',
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              for (final p in codes)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    p.code,
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w700,
+                      color: _green,
+                    ),
+                  ),
+                  subtitle: Text(
+                    p.summary,
+                    style: GoogleFonts.poppins(fontSize: 11.5),
+                  ),
+                  onTap: () => Navigator.pop(d, p.code),
+                ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(d, ctrl.text.trim().toUpperCase()),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    // Dispose after the dialog's exit animation has finished.
+    Future.delayed(const Duration(milliseconds: 400), ctrl.dispose);
+    if (code == null || code.isEmpty || !mounted) return;
+    await GetStorage().write('mart_promo_code', code);
+    if (!mounted) return;
+    showAppToast(context, 'Code $code will be applied at checkout');
   }
 
   @override
@@ -429,7 +507,7 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
                 ),
               ),
               ElevatedButton(
-                onPressed: () {},
+                onPressed: _askPromo,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _green,
                   foregroundColor: Colors.white,
@@ -458,8 +536,39 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
   }
 
   Widget _buildSummary() {
-    final delivery = 0;
-    final total = _itemTotal + delivery;
+    // Delivery charge + grand total come from POST /api/orders/checkout
+    // (GET /api/cart has no delivery fee).
+    final billAsync = ref.watch(
+      martBillProvider(_tab == 0 ? 'instant' : 'preorder'),
+    );
+    final bill = billAsync.valueOrNull;
+    // Fallback: GET /api/cart now also sends delivery_fee / charges[] /
+    // grand_total (5 Dec handover). Used when the checkout preview fails
+    // (e.g. no saved address yet).
+    final cart = ref.watch(cartNotifierProvider).valueOrNull;
+    final serverCart =
+        bill == null && _tab == 0 && cart != null && cart.hasServerBill
+        ? cart
+        : null;
+    final delivery = bill != null
+        ? billDelivery(bill).round()
+        : (serverCart?.deliveryFee.round() ?? 0);
+    final int total;
+    if (bill != null && bill.total > 0) {
+      total = bill.total.round();
+    } else if (serverCart != null && serverCart.grandTotal > 0) {
+      total = serverCart.grandTotal.round();
+    } else {
+      total = _itemTotal + delivery;
+    }
+    final String deliveryText;
+    if (bill != null || serverCart != null) {
+      deliveryText = delivery == 0 ? 'FREE' : '₹ $delivery';
+    } else if (billAsync.isLoading) {
+      deliveryText = '…';
+    } else {
+      deliveryText = 'At checkout';
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,10 +594,34 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
               _summaryRow('Item total', '₹ $_itemTotal'),
               const SizedBox(height: 10),
               _summaryRow(
-                'Delivery',
-                delivery == 0 ? 'FREE' : '₹ $delivery',
-                valueColor: _green,
+                'Delivery fee',
+                deliveryText,
+                valueColor: (bill != null || serverCart != null) &&
+                        delivery == 0
+                    ? _green
+                    : (bill == null && serverCart == null
+                          ? Colors.black54
+                          : null),
               ),
+              if (serverCart != null)
+                for (final c in serverCart.charges) ...[
+                  const SizedBox(height: 10),
+                  _summaryRow(c.label, '₹ ${c.amount.round()}'),
+                ],
+              // Packaging / handling / platform fee / taxes (API charges[]).
+              if (bill != null)
+                for (final c in bill.extraCharges) ...[
+                  const SizedBox(height: 10),
+                  _summaryRow(c.label, '₹ ${c.amount.round()}'),
+                ],
+              if (bill != null && bill.discount > 0) ...[
+                const SizedBox(height: 10),
+                _summaryRow(
+                  'Discount',
+                  '- ₹ ${bill.discount.round()}',
+                  valueColor: _green,
+                ),
+              ],
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(height: 1, color: Color(0xFFE0E0E0)),

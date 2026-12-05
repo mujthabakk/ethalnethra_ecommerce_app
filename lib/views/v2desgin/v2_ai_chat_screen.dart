@@ -3,11 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/models/catalog/catalog_product.dart';
+import '../../core/providers/favorites_providers.dart';
+import '../../core/utils/auth_guard.dart';
+import '../../core/utils/cart_actions.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../core/providers/cart_providers.dart';
 import '../../core/providers/catalog_providers.dart';
+import '../../core/repositories/content_repository.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/widgets/app_network_image.dart';
 import 'v2_assets.dart';
@@ -36,6 +42,7 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
 
   bool _speechReady = false;
   bool _listening = false;
+  bool _pulseUp = true;
   String _partial = '';
 
   final List<_ChatMsg> _messages = [];
@@ -43,18 +50,27 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
   List<String> get _suggestions =>
       ref.watch(aiSuggestionsProvider).valueOrNull ?? const <String>[];
 
+  /// API numbers may arrive as 85, 85.0 or "85.00".
+  static num _num(dynamic v) =>
+      v is num ? v : num.tryParse('${v ?? ''}'.replaceAll(',', '')) ?? 0;
+
   List<_ChatProduct> _cardsFromMaps(List<Map<String, dynamic>> raw) {
     return raw
         .map(
           (item) => _ChatProduct(
+            id: '${item['id'] ?? item['product_id'] ?? ''}',
+            discount: _num(item['discount_percentage']).round(),
+            canInstant: item['instant_order_available'] != false,
+            canPreorder: item['preorder_available'] == true,
             image: (item['image_url'] ?? item['imageUrl'] ?? '').toString(),
             name: (item['name'] ?? item['title'] ?? 'Product').toString(),
             weight: (item['weight'] ?? '').toString(),
-            price: (item['price'] as num?)?.round() ?? 0,
-            oldPrice:
-                (item['old_price'] as num?)?.round() ??
-                (item['price'] as num?)?.round() ??
-                0,
+            price: _num(
+              item['display_price'] ?? item['selling_price'] ?? item['price'],
+            ).round(),
+            oldPrice: _num(
+              item['old_price'] ?? item['mrp'] ?? item['price'],
+            ).round(),
             unit: (item['category'] ?? '').toString(),
             bg: const Color(0xFFF4F7EF),
           ),
@@ -114,7 +130,7 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
       showAppToast(
         context,
         'Microphone permission is required for voice.',
-        type: ToastType.success,
+        type: ToastType.error,
       );
       return;
     }
@@ -160,10 +176,108 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
     });
     if (result.finalResult) {
       setState(() => _listening = false);
+      // Spoken request: send it right away through the voice API.
+      if (_partial.trim().isNotEmpty) _send(_partial.trim(), true);
     }
   }
 
-  Future<void> _send([String? preset]) async {
+  static const _stopWords = {
+    'i',
+    'need',
+    'want',
+    'some',
+    'and',
+    'the',
+    'a',
+    'an',
+    'to',
+    'for',
+    'of',
+    'me',
+    'my',
+    'please',
+    'buy',
+    'get',
+    'show',
+    'give',
+    'with',
+    'kg',
+    'g',
+    'gm',
+    'ml',
+    'l',
+    'litre',
+    'liter',
+    'packet',
+    'pack',
+    'can',
+    'you',
+    'find',
+    'add',
+    'cart',
+    'order',
+    'is',
+    'are',
+    'any',
+    'have',
+    'do',
+    'what',
+    'in',
+  };
+
+  /// Store search for a sentence: whole text first, then each keyword
+  /// ("I need rice and milk" → rice, milk), merged without duplicates.
+  Future<List<CatalogProduct>> _searchKeywords(String text) async {
+    final repo = ref.read(catalogRepositoryProvider);
+    final out = <CatalogProduct>[];
+    final seen = <String>{};
+    void addAll(List<CatalogProduct> list) {
+      for (final p in list) {
+        if (seen.add(p.id)) out.add(p);
+      }
+    }
+
+    addAll((await repo.fetchProducts(search: text, limit: 6)).products);
+    final words = text
+        .toLowerCase()
+        .split(RegExp(r'[^a-z\u0D00-\u0D7F]+'))
+        .where((w) => w.length > 2 && !_stopWords.contains(w))
+        .toSet()
+        .take(6);
+    for (final w in words) {
+      if (out.length >= 12) break;
+      try {
+        addAll((await repo.fetchProducts(search: w, limit: 4)).products);
+      } catch (_) {}
+    }
+    return out.take(12).toList();
+  }
+
+  /// "rice, milk, 2 kg tomato" or one item per line = a shopping list.
+  static bool _isList(String t) =>
+      t.contains(',') || t.contains('\n') || t.contains(';');
+
+  /// Adds the top match of every list line in one call
+  /// (POST /api/ai/shopping-list/add-selected).
+  Future<void> _addAll(_ChatMsg m) async {
+    if (m.picks.isEmpty) return;
+    if (!await ensureLoggedIn(context, ref)) return;
+    try {
+      final msg = await ref
+          .read(contentRepositoryProvider)
+          .aiAddSelected(m.picks);
+      ref.invalidate(cartNotifierProvider);
+      if (!mounted) return;
+      showAppToast(
+        context,
+        msg.isNotEmpty ? msg : '${m.picks.length} items added to your cart',
+      );
+    } catch (e) {
+      if (mounted) showAppToast(context, e);
+    }
+  }
+
+  Future<void> _send([String? preset, bool voice = false]) async {
     final text = (preset ?? _controller.text).trim();
     if (text.isEmpty) return;
 
@@ -178,23 +292,55 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
 
     String reply = '';
     var cards = <_ChatProduct>[];
+    var picks = <String>[];
+    final repo = ref.read(contentRepositoryProvider);
     try {
-      final ai = await ref.read(contentRepositoryProvider).sendAiMessage(text);
+      // Voice → /api/ai/voice; typed list → shopping-list/build-cart;
+      // anything else → /api/ai/chat. Falls back to chat if empty.
+      AiChatResult ai = const AiChatResult(reply: '');
+      if (voice || _isList(text)) {
+        try {
+          ai = voice ? await repo.aiVoice(text) : await repo.aiBuildCart(text);
+        } catch (_) {}
+      }
+      if (ai.products.isEmpty && ai.reply.isEmpty) {
+        ai = await repo.sendAiMessage(text);
+      }
       reply = ai.reply;
-      cards = _cardsFromMaps(ai.products);
+      cards = _cardsFromMaps(ai.products.take(12).toList());
+      picks = [
+        for (final g in ai.groups)
+          if (g.products.isNotEmpty)
+            '${g.products.first['id'] ?? g.products.first['product_id'] ?? ''}',
+      ].where((id) => id.isNotEmpty).toList();
+      if (ai.groups.length > 1 && reply.isEmpty) {
+        reply =
+            'I found matches for ${ai.groups.length} items on your list. '
+            'Pick the ones you like, or add the best match of each.';
+      }
     } catch (e) {
-      reply = e.toString();
+      // Guests get 401 from /api/ai/chat: fall back to the store search
+      // quietly instead of showing "Unauthenticated".
+      final msg = e.toString();
+      if (!msg.toLowerCase().contains('unauthenticated') &&
+          !msg.contains('401')) {
+        reply = msg;
+      }
     }
 
     if (reply.isEmpty || cards.isEmpty) {
       try {
-        final products = await ref
-            .read(catalogRepositoryProvider)
-            .fetchProducts(search: text, limit: 6);
+        final products = await _searchKeywords(text);
         if (cards.isEmpty) {
-          cards = products.products
+          cards = products
               .map(
                 (item) => _ChatProduct(
+                  id: item.id,
+                  discount: item.hasDiscount
+                      ? item.discountPercentage.round()
+                      : 0,
+                  canInstant: item.instantOrderAvailable,
+                  canPreorder: item.preorderAvailable,
                   image: item.imageUrl,
                   name: item.name,
                   weight: item.weight,
@@ -223,6 +369,7 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
           text: reply,
           isUser: false,
           products: cards.isEmpty ? null : cards,
+          picks: picks,
         ),
       );
     });
@@ -237,38 +384,6 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
     });
   }
 
-  _Reply _replyFor(String q) {
-    final lower = q.toLowerCase();
-    if (lower.contains('fruit') ||
-        lower.contains('vegetable') ||
-        lower.contains('veggie') ||
-        lower.contains('produce')) {
-      return const _Reply(
-        text:
-            'Sure, Here are the good quality fruits and vegetables available in the store',
-        showProducts: true,
-      );
-    }
-    if ((lower.contains('apple') && lower.contains('price')) ||
-        lower.contains('prize') ||
-        lower.contains('rate')) {
-      return const _Reply(
-        text:
-            'Fresh Apple is ₹120 / kg right now. Want me to add 1 kg to your cart?',
-      );
-    }
-    if (lower.contains('rice')) {
-      return const _Reply(
-        text:
-            'Got it — I can add 1 kg rice to your cart. Open Cart to confirm.',
-      );
-    }
-    return _Reply(
-      text:
-          'I heard: "$q". I can help you find products, check prices, or add items to cart.',
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.paddingOf(context).bottom;
@@ -278,25 +393,123 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: _bg,
-        body: SafeArea(
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  _buildHeader(),
+                  Expanded(child: showEmpty ? _buildEmpty() : _buildChat()),
+                  if (showEmpty) _buildSuggestions(),
+                  _buildInputBar(bottomPad),
+                ],
+              ),
+            ),
+            if (_listening) Positioned.fill(child: _buildListening()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Full-screen "Listening" view while the mic is on.
+  Widget _buildListening() {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.82),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
           child: Column(
             children: [
-              _buildHeader(),
-              Expanded(child: showEmpty ? _buildEmpty() : _buildChat()),
-              if (showEmpty) _buildSuggestions(),
-              if (_listening)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    'Listening…',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: _green,
-                    ),
+              Text(
+                'Listening…',
+                style: GoogleFonts.poppins(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Say what you want to buy, e.g. "1 kg tomatoes and milk"',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(fontSize: 13, color: Colors.white70),
+              ),
+              const Spacer(),
+              TweenAnimationBuilder<double>(
+                // Flip the target each time so the mic keeps pulsing.
+                tween: Tween(begin: 1, end: _pulseUp ? 1.15 : 0.9),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeInOut,
+                onEnd: () {
+                  if (mounted && _listening) {
+                    setState(() => _pulseUp = !_pulseUp);
+                  }
+                },
+                builder: (context, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _green,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _green.withValues(alpha: 0.6),
+                        blurRadius: 40,
+                        spreadRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.mic, size: 54, color: Colors.white),
+                ),
+              ),
+              const SizedBox(height: 32),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 60),
+                child: Text(
+                  _partial.isEmpty ? '…' : _partial,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
                   ),
                 ),
-              _buildInputBar(bottomPad),
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white54),
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      onPressed: () async {
+                        await _speech.cancel();
+                        _controller.clear();
+                        if (mounted) setState(() => _listening = false);
+                      },
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: _green,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      onPressed: _toggleListen,
+                      child: const Text('Done'),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -466,6 +679,26 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
                 ),
               ),
             ),
+            if (m.picks.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: ElevatedButton.icon(
+                  onPressed: () => _addAll(m),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _green,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                  label: Text(
+                    'Add all ${m.picks.length} items to cart',
+                    style: GoogleFonts.poppins(fontSize: 13),
+                  ),
+                ),
+              ),
             if (m.products != null) ...[
               _ProductGrid(products: m.products!),
               const SizedBox(height: 8),
@@ -563,57 +796,45 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
                 ),
               ),
             ),
-            GestureDetector(
-              onTap: _toggleListen,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _listening
-                      ? _green.withValues(alpha: 0.12)
-                      : Colors.transparent,
-                ),
-                child: Image.asset(
-                  V2Assets.aiMic,
-                  width: 18,
-                  height: 22,
-                  color: _listening ? _green : Colors.black87,
-                  colorBlendMode: BlendMode.srcIn,
-                  errorBuilder: (_, __, ___) => Icon(
-                    _listening ? Icons.mic : Icons.mic_none_rounded,
-                    size: 22,
-                    color: _listening ? _green : Colors.black87,
+            // Figma: the round green button is the voice button; once the
+            // user types it turns into Send.
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _controller,
+              builder: (context, value, _) {
+                final hasText = value.text.trim().isNotEmpty;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: hasText ? () => _send() : _toggleListen,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: _listening && !hasText
+                          ? const Color(0xFFE53935)
+                          : _green,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 160),
+                      child: hasText
+                          ? const Icon(
+                              Icons.send_rounded,
+                              key: ValueKey('send'),
+                              size: 20,
+                              color: Colors.white,
+                            )
+                          : Icon(
+                              _listening ? Icons.stop_rounded : Icons.mic,
+                              key: ValueKey('mic$_listening'),
+                              size: 22,
+                              color: Colors.white,
+                            ),
+                    ),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            GestureDetector(
-              onTap: () => _send(),
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                  color: _green,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Image.asset(
-                  V2Assets.aiSend,
-                  width: 18,
-                  height: 18,
-                  color: Colors.white,
-                  colorBlendMode: BlendMode.srcIn,
-                  errorBuilder: (_, __, ___) => const Icon(
-                    Icons.send_rounded,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+                );
+              },
             ),
           ],
         ),
@@ -622,21 +843,27 @@ class _V2AiChatScreenState extends ConsumerState<V2AiChatScreen> {
   }
 }
 
-class _Reply {
-  const _Reply({required this.text, this.showProducts = false});
-  final String text;
-  final bool showProducts;
-}
-
 class _ChatMsg {
-  const _ChatMsg({required this.text, required this.isUser, this.products});
+  const _ChatMsg({
+    required this.text,
+    required this.isUser,
+    this.products,
+    this.picks = const [],
+  });
   final String text;
   final bool isUser;
   final List<_ChatProduct>? products;
+
+  /// Best product id for each shopping-list line ("Add all" button).
+  final List<String> picks;
 }
 
 class _ChatProduct {
   const _ChatProduct({
+    this.id = '',
+    this.discount = 0,
+    this.canInstant = true,
+    this.canPreorder = false,
     required this.image,
     required this.name,
     required this.weight,
@@ -646,6 +873,12 @@ class _ChatProduct {
     required this.bg,
   });
 
+  final String id;
+
+  /// `discount_percentage` (0 = no badge).
+  final int discount;
+  final bool canInstant;
+  final bool canPreorder;
   final String image;
   final String name;
   final String weight;
@@ -680,19 +913,34 @@ class _ProductGrid extends StatelessWidget {
   }
 }
 
-class _ChatProductCard extends StatefulWidget {
+class _ChatProductCard extends ConsumerStatefulWidget {
   const _ChatProductCard({required this.product});
 
   final _ChatProduct product;
 
   @override
-  State<_ChatProductCard> createState() => _ChatProductCardState();
+  ConsumerState<_ChatProductCard> createState() => _ChatProductCardState();
 }
 
-class _ChatProductCardState extends State<_ChatProductCard> {
+class _ChatProductCardState extends ConsumerState<_ChatProductCard> {
   static const _green = Color(0xFF0E5A03);
   static const _yellow = Color(0xFFFFD600);
-  bool _liked = true;
+
+  bool get _liked {
+    final favs = ref.watch(favoritesNotifierProvider).valueOrNull;
+    return favs != null && favoriteIdsContain(favs, widget.product.id);
+  }
+
+  Future<void> _toggleLike() async {
+    final id = widget.product.id;
+    if (id.isEmpty) return;
+    if (!await ensureLoggedIn(context, ref)) return;
+    try {
+      await ref.read(favoritesNotifierProvider.notifier).toggleFavorite(id);
+    } catch (e) {
+      if (mounted) await showCartOrAuthError(context, e);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -718,33 +966,34 @@ class _ChatProductCardState extends State<_ChatProductCard> {
                     child: AppImage(path: p.image, fit: BoxFit.cover),
                   ),
                 ),
-                Positioned(
-                  left: 14,
-                  top: 14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE53935),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '10 % OFF',
-                      style: GoogleFonts.poppins(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                if (p.discount > 0)
+                  Positioned(
+                    left: 14,
+                    top: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE53935),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${p.discount} % OFF',
+                        style: GoogleFonts.poppins(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
                 Positioned(
                   right: 14,
                   top: 14,
                   child: GestureDetector(
-                    onTap: () => setState(() => _liked = !_liked),
+                    onTap: _toggleLike,
                     child: Icon(
                       Icons.favorite,
                       size: 18,
@@ -805,15 +1054,17 @@ class _ChatProductCardState extends State<_ChatProductCard> {
                                     color: Colors.black,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '₹ ${p.oldPrice}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10,
-                                    color: Colors.grey.shade500,
-                                    decoration: TextDecoration.lineThrough,
+                                if (p.oldPrice > p.price) ...[
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '₹ ${p.oldPrice}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 10,
+                                      color: Colors.grey.shade500,
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                             Text(
@@ -839,57 +1090,69 @@ class _ChatProductCardState extends State<_ChatProductCard> {
                     ],
                   ),
                   const Spacer(),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 26,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _green,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 26),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                  if (p.canInstant)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 26,
+                      child: ElevatedButton(
+                        onPressed: () => addProductToCart(
+                          context,
+                          ref,
+                          p.id,
+                          preorder: false,
                         ),
-                      ),
-                      child: Text(
-                        'Instant Order',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _green,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 26),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 26,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _yellow,
-                        foregroundColor: Colors.black,
-                        elevation: 0,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 26),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        'Pre - order',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black,
+                        child: Text(
+                          'Instant Order',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  if (p.canInstant && p.canPreorder) const SizedBox(height: 5),
+                  if (p.canPreorder)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 26,
+                      child: ElevatedButton(
+                        onPressed: () => addProductToCart(
+                          context,
+                          ref,
+                          p.id,
+                          preorder: true,
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _yellow,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 26),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          'Pre - order',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

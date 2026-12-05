@@ -11,6 +11,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
+import '../../core/utils/road_route.dart' show kGoogleWebServicesKey;
 import '../../core/providers/auth_providers.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
@@ -40,10 +41,18 @@ class SelectDeliveryLocationScreen extends StatefulWidget {
 
 class _SelectDeliveryLocationScreenState
     extends State<SelectDeliveryLocationScreen> {
-  static const _apiKey = 'AIzaSyA9RITqSbjrdG8mPjO4d3mVMTUVnxoDLnA';
+  static const _apiKey = kGoogleWebServicesKey;
   Color get _green => widget.accent;
-  static const _mint = Color(0xFFDEFFD9);
-  static const _beige = Color(0xFFF2EDE7);
+
+  /// Light tint of the section colour (was a fixed Mart mint).
+  Color get _mint =>
+      Color.alphaBlend(widget.accent.withValues(alpha: 0.16), Colors.white);
+
+  /// "Order will be delivered here" strip: Mart keeps its beige; other
+  /// sections (Services, Kitchen) use a light tint of their own colour.
+  Color get _beige => widget.accent == const Color(0xFF0E5A03)
+      ? const Color(0xFFF2EDE7)
+      : Color.alphaBlend(widget.accent.withValues(alpha: 0.10), Colors.white);
 
   static const _pinAsset =
       'asstes/v2desgin/images/add_adders_page/Group 6984.png';
@@ -136,19 +145,36 @@ class _SelectDeliveryLocationScreenState
       setState(() => _suggestions = []);
       return;
     }
-    final url =
-        'https://maps.googleapis.com/maps/api/place/autocomplete/json'
-        '?input=${Uri.encodeComponent(input)}'
-        '&key=$_apiKey'
-        '&sessiontoken=$_sessionToken'
-        '&components=country:in';
-
+    // Places API (New): POST places:autocomplete.
     try {
-      final response = await http.get(Uri.parse(url));
+      final response = await http.post(
+        Uri.parse('https://places.googleapis.com/v1/places:autocomplete'),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': _apiKey,
+        },
+        body: json.encode({
+          'input': input,
+          'sessionToken': _sessionToken,
+          'includedRegionCodes': ['in'],
+        }),
+      );
       if (!mounted) return;
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() => _suggestions = data['predictions'] ?? []);
+        final data = json.decode(response.body) as Map<String, dynamic>;
+        // Same shape the list below reads: description + place_id.
+        final list = [
+          for (final e in (data['suggestions'] as List? ?? const []))
+            if (e is Map && e['placePrediction'] is Map)
+              {
+                'description':
+                    e['placePrediction']['text']?['text']?.toString() ?? '',
+                'place_id': e['placePrediction']['placeId']?.toString() ?? '',
+              },
+        ];
+        setState(() => _suggestions = list);
+      } else {
+        debugPrint('Suggestions error: ${response.body}');
       }
     } catch (e) {
       debugPrint('Suggestions error: $e');
@@ -156,21 +182,26 @@ class _SelectDeliveryLocationScreenState
   }
 
   Future<void> _getPlaceDetails(String placeId) async {
-    final url =
-        'https://maps.googleapis.com/maps/api/place/details/json'
-        '?placeid=$placeId'
-        '&fields=geometry,formatted_address,name'
-        '&key=$_apiKey'
-        '&sessiontoken=$_sessionToken';
-
+    // Places API (New): GET places/{id} with a field mask.
     try {
-      final response = await http.get(Uri.parse(url));
+      final response = await http.get(
+        Uri.parse(
+          'https://places.googleapis.com/v1/places/$placeId'
+          '?sessionToken=$_sessionToken',
+        ),
+        headers: {
+          'X-Goog-Api-Key': _apiKey,
+          'X-Goog-FieldMask': 'location,formattedAddress,displayName',
+        },
+      );
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final result = data['result'];
-        final location = result['geometry']['location'];
-        final address = result['formatted_address'] as String? ?? '';
-        final newPos = LatLng(location['lat'], location['lng']);
+        final result = json.decode(response.body) as Map<String, dynamic>;
+        final location = result['location'] as Map;
+        final address = result['formattedAddress'] as String? ?? '';
+        final newPos = LatLng(
+          (location['latitude'] as num).toDouble(),
+          (location['longitude'] as num).toDouble(),
+        );
         await _moveCamera(newPos);
         _applyAddress(address);
         if (!mounted) return;
@@ -488,7 +519,13 @@ class _SelectDeliveryLocationScreenState
             final s = _suggestions[index];
             return ListTile(
               dense: true,
-              leading: Image.asset(_vectorPin, width: 18, height: 22),
+              leading: Image.asset(
+                _vectorPin,
+                width: 18,
+                height: 22,
+                color: _green,
+                colorBlendMode: BlendMode.srcIn,
+              ),
               title: Text(
                 s['description'] ?? '',
                 style: GoogleFonts.poppins(fontSize: 13),
@@ -592,6 +629,9 @@ class _SelectDeliveryLocationScreenState
                                 _vectorPin,
                                 width: 18,
                                 height: 24,
+                                // Green artwork → section colour.
+                                color: _green,
+                                colorBlendMode: BlendMode.srcIn,
                                 errorBuilder: (_, __, ___) => Icon(
                                   Icons.location_on,
                                   color: _green,
@@ -644,6 +684,8 @@ class _SelectDeliveryLocationScreenState
                             _shippingAsset,
                             width: 34,
                             height: 34,
+                            color: _green,
+                            colorBlendMode: BlendMode.srcIn,
                             errorBuilder: (_, __, ___) => Icon(
                               Icons.delivery_dining,
                               color: _green,

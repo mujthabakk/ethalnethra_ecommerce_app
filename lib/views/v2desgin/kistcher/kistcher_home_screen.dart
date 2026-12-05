@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/widgets/user_avatar.dart';
+import '../../../core/providers/auth_providers.dart';
+import '../../../core/providers/location_user_providers.dart';
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/repositories/kitchen_repository.dart';
 import '../../../core/routes/app_router.dart';
@@ -27,7 +32,8 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
   static const _vegGreen = Color(0xFF2E7D32);
 
   /// Veg switch: only veg restaurants (and deals not marked non-veg).
-  bool get _vegOnly => kitchenVegOnly(ref);
+  KitchenDiet get _diet => kitchenDiet(ref);
+  bool get _vegOnly => _diet == KitchenDiet.veg;
   int _serviceIndex = 1; // kitchen selected
 
   /// Category picked on the wheel; `null` = all restaurants.
@@ -41,7 +47,11 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
       .toList();
 
   List<_HotDeal> get _hotDeals => _home.deals
-      .where((item) => !_vegOnly || item.isVeg != false)
+      .where((item) => kitchenDietAllows(_diet, item.isVeg))
+      // Expired deals (past `ends_at`) are hidden.
+      .where(
+        (item) => item.endsAt == null || item.endsAt!.isAfter(DateTime.now()),
+      )
       .map(
         (item) => _HotDeal(
           image: item.imageUrl,
@@ -50,6 +60,8 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
           price: item.price,
           oldPrice: item.oldPrice,
           discount: item.discount,
+          menuItemId: item.menuItemId,
+          restaurantId: item.restaurantId,
         ),
       )
       .toList();
@@ -69,7 +81,7 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
   }
 
   List<_RestCard> get _restaurants => _restaurantSource
-      .where((item) => !_vegOnly || item.isVeg)
+      .where((item) => kitchenDietAllows(_diet, item.isVeg))
       .map(
         (item) => _RestCard(
           id: item.id,
@@ -138,8 +150,11 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
               },
             ),
           ),
-          ContainedSliver(child: _buildHotDeals()),
-          ContainedSliver(child: _buildFlashBanner()),
+          // No live deals: hide the section and the flash countdown.
+          if (_hotDeals.isNotEmpty) ...[
+            ContainedSliver(child: _buildHotDeals()),
+            ContainedSliver(child: _buildFlashBanner()),
+          ],
           SliverToBoxAdapter(child: _buildRestaurantsHeader()),
           if (_restaurantsLoading)
             const SliverToBoxAdapter(
@@ -162,12 +177,12 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                 child: Text(
-                  _category != null
-                      ? (_vegOnly
-                            ? 'No veg restaurants for $_category. Turn off Veg or pick another category.'
-                            : 'No restaurants for $_category yet.')
-                      : _vegOnly
-                      ? 'No pure veg restaurants yet. Turn off Veg to see all.'
+                  _diet != KitchenDiet.all
+                      ? 'No ${_vegOnly ? 'veg' : 'non-veg'} restaurants'
+                            '${_category != null ? ' for $_category' : ''}. '
+                            'Choose All to see every restaurant.'
+                      : _category != null
+                      ? 'No restaurants for $_category yet.'
                       : 'No restaurants available right now.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
@@ -241,69 +256,67 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
                   // Avatar · location · bell
                   Row(
                     children: [
-                      ClipOval(
-                        child: Image.asset(
-                          KistcherAssets.avatar,
-                          width: 40,
-                          height: 40,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 40,
-                            height: 40,
-                            color: Colors.grey.shade700,
-                            child: const Icon(
-                              Icons.person,
-                              color: Colors.white,
-                            ),
-                          ),
+                      GestureDetector(
+                        onTap: () => context.push(AppRouter.kistcherProfile),
+                        // Real profile photo from the API (initials when none).
+                        child: UserAvatar(
+                          size: 40,
+                          color: Colors.grey.shade800,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Column(
-                          children: [
-                            Text(
-                              'Delivery location',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w400,
-                                color: const Color(0xFFBDBDBD),
-                              ),
-                            ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Image.asset(
-                                  KistcherAssets.locationPin,
-                                  width: 13,
-                                  height: 13,
-                                  errorBuilder: (_, __, ___) => const Icon(
-                                    Icons.location_on,
-                                    size: 13,
-                                    color: _yellow,
-                                  ),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => context.push(
+                            AppRouter.selectLocation,
+                            extra: 'kitchen',
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                'Delivery location',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  color: const Color(0xFFBDBDBD),
                                 ),
-                                const SizedBox(width: 3),
-                                Flexible(
-                                  child: Text(
-                                    'Mirpur, Dhaka Bangladesh',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                              ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Image.asset(
+                                    KistcherAssets.locationPin,
+                                    width: 13,
+                                    height: 13,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.location_on,
+                                      size: 13,
+                                      color: _yellow,
                                     ),
                                   ),
-                                ),
-                                const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 18,
-                                  color: Colors.white70,
-                                ),
-                              ],
-                            ),
-                          ],
+                                  const SizedBox(width: 3),
+                                  Flexible(
+                                    child: Text(
+                                      _deliveryLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    size: 18,
+                                    color: Colors.white70,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       GestureDetector(
@@ -406,9 +419,9 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
                       ),
                       const SizedBox(width: 10),
                       _VegToggle(
-                        value: _vegOnly,
+                        value: _diet,
                         onChanged: (v) =>
-                            ref.read(kitchenVegOnlyProvider.notifier).state = v,
+                            ref.read(kitchenDietProvider.notifier).state = v,
                         green: _vegGreen,
                       ),
                     ],
@@ -522,6 +535,44 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
     );
   }
 
+  /// Hot deal → the dish (menu_item_id), else its restaurant, else search.
+  void _openDeal(_HotDeal deal) {
+    if (deal.menuItemId.isNotEmpty) {
+      context.push(
+        AppRouter.kistcherProduct,
+        extra: {
+          'id': deal.menuItemId,
+          'restaurantId': deal.restaurantId,
+          'title': deal.title,
+          'price': deal.price,
+          'image': deal.image,
+        },
+      );
+    } else if (deal.restaurantId.isNotEmpty) {
+      context.push(
+        AppRouter.kistcherRestaurant,
+        extra: {
+          'id': deal.restaurantId,
+          'name': '',
+          'subtitle': '',
+          'image': '',
+        },
+      );
+    } else {
+      context.push(AppRouter.kistcherSearch, extra: deal.title);
+    }
+  }
+
+  /// Default saved address, else "Select location".
+  String get _deliveryLabel {
+    if (!ref.read(authStorageProvider).isLoggedIn) return 'Select location';
+    final list = ref.watch(userAddressesProvider).valueOrNull ?? const [];
+    if (list.isEmpty) return 'Select location';
+    final a = list.where((x) => x.isDefault).firstOrNull ?? list.first;
+    final line = a.addressLine.trim();
+    return line.isEmpty ? a.label : line;
+  }
+
   Widget _buildHotDeals() {
     // Title + cards as one block so floating food sits under "Hot deals" like Figma
     return Column(
@@ -547,12 +598,8 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
             physics: const BouncingScrollPhysics(),
             itemCount: _hotDeals.length,
             separatorBuilder: (_, __) => const SizedBox(width: 14),
-            // Deals have no menu-item id: search the dish name instead.
             itemBuilder: (context, i) => GestureDetector(
-              onTap: () => context.push(
-                AppRouter.kistcherSearch,
-                extra: _hotDeals[i].title,
-              ),
+              onTap: () => _openDeal(_hotDeals[i]),
               child: _HotDealCard(deal: _hotDeals[i]),
             ),
           ),
@@ -596,18 +643,18 @@ class _KistcherHomeScreenState extends ConsumerState<KistcherHomeScreen> {
                 ],
               ),
             ),
-            _TimerBlock(text: '05'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                ':',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                ),
-              ),
+            // Live countdown to the soonest deal end time from the API
+            // (`ends_at`); until the API sends one, to midnight.
+            _FlashCountdown(
+              end: _home.deals
+                  .map((d) => d.endsAt)
+                  .whereType<DateTime>()
+                  .where((t) => t.isAfter(DateTime.now()))
+                  .fold<DateTime?>(
+                    null,
+                    (a, b) => a == null || b.isBefore(a) ? b : a,
+                  ),
             ),
-            _TimerBlock(text: '12'),
           ],
         ),
       ),
@@ -623,6 +670,7 @@ class ContainedSliver extends StatelessWidget {
   Widget build(BuildContext context) => SliverToBoxAdapter(child: child);
 }
 
+/// All / Veg / Non-Veg filter: tap the pill to pick one.
 class _VegToggle extends StatelessWidget {
   const _VegToggle({
     required this.value,
@@ -630,15 +678,75 @@ class _VegToggle extends StatelessWidget {
     required this.green,
   });
 
-  final bool value;
-  final ValueChanged<bool> onChanged;
+  final KitchenDiet value;
+  final ValueChanged<KitchenDiet> onChanged;
   final Color green;
+
+  static const _red = Color(0xFFD32F2F);
+
+  String _label(KitchenDiet d) => switch (d) {
+    KitchenDiet.all => 'ALL',
+    KitchenDiet.veg => 'VEG',
+    KitchenDiet.nonVeg => 'NON-VEG',
+  };
+
+  Color _color(KitchenDiet d) => switch (d) {
+    KitchenDiet.all => Colors.grey.shade600,
+    KitchenDiet.veg => green,
+    KitchenDiet.nonVeg => _red,
+  };
+
+  /// Veg / non-veg mark: square with a dot (grey for All).
+  Widget _mark(KitchenDiet d, {double size = 14}) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      border: Border.all(color: _color(d), width: 1.5),
+      borderRadius: BorderRadius.circular(3),
+    ),
+    child: Container(
+      width: size * 0.45,
+      height: size * 0.45,
+      decoration: BoxDecoration(color: _color(d), shape: BoxShape.circle),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    // Figma: light grey pill, dark "VEG", green switch
-    return GestureDetector(
-      onTap: () => onChanged(!value),
+    return PopupMenuButton<KitchenDiet>(
+      initialValue: value,
+      onSelected: onChanged,
+      position: PopupMenuPosition.under,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      itemBuilder: (_) => [
+        for (final d in KitchenDiet.values)
+          PopupMenuItem(
+            value: d,
+            child: Row(
+              children: [
+                _mark(d),
+                const SizedBox(width: 10),
+                Text(
+                  switch (d) {
+                    KitchenDiet.all => 'All',
+                    KitchenDiet.veg => 'Veg',
+                    KitchenDiet.nonVeg => 'Non-Veg',
+                  },
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: d == value ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+                if (d == value) ...[
+                  const Spacer(),
+                  Icon(Icons.check_rounded, size: 18, color: _color(d)),
+                ],
+              ],
+            ),
+          ),
+      ],
       child: Container(
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -650,7 +758,7 @@ class _VegToggle extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'VEG',
+              _label(value),
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
@@ -658,29 +766,84 @@ class _VegToggle extends StatelessWidget {
                 height: 1,
               ),
             ),
-            const SizedBox(height: 4),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 34,
-              height: 18,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: value ? green : Colors.grey.shade500,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
+            const SizedBox(height: 5),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _mark(value),
+                const Icon(
+                  Icons.arrow_drop_down_rounded,
+                  size: 18,
+                  color: Colors.black87,
                 ),
-              ),
+              ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Flash-deal countdown, ticking every second, to [end] (the deals'
+/// `ends_at` from the API). Without one the deal runs until midnight.
+class _FlashCountdown extends StatefulWidget {
+  const _FlashCountdown({this.end});
+
+  final DateTime? end;
+
+  @override
+  State<_FlashCountdown> createState() => _FlashCountdownState();
+}
+
+class _FlashCountdownState extends State<_FlashCountdown> {
+  Timer? _timer;
+  Duration _left = Duration.zero;
+
+  DateTime get _end {
+    final apiEnd = widget.end;
+    if (apiEnd != null) return apiEnd;
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + 1);
+  }
+
+  void _tick() {
+    final left = _end.difference(DateTime.now());
+    setState(() => _left = left.isNegative ? Duration.zero : left);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tick();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    final colon = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Text(
+        ':',
+        style: GoogleFonts.poppins(fontWeight: FontWeight.w800, fontSize: 16),
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _TimerBlock(text: two(_left.inHours)),
+        colon,
+        _TimerBlock(text: two(_left.inMinutes % 60)),
+        colon,
+        _TimerBlock(text: two(_left.inSeconds % 60)),
+      ],
     );
   }
 }
@@ -719,6 +882,8 @@ class _HotDeal {
     required this.price,
     required this.oldPrice,
     required this.discount,
+    this.menuItemId = '',
+    this.restaurantId = '',
   });
 
   final String image;
@@ -727,6 +892,8 @@ class _HotDeal {
   final int price;
   final int oldPrice;
   final int discount;
+  final String menuItemId;
+  final String restaurantId;
 }
 
 class _HotDealCard extends StatelessWidget {

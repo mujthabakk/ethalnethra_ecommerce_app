@@ -31,12 +31,19 @@ class TrackCoords {
 
   factory TrackCoords.fromJson(Map<String, dynamic> json) {
     final driver = json['driver'] is Map ? json['driver'] as Map : const {};
+    final drop = json['drop'] is Map ? json['drop'] as Map : const {};
+    final pickup = json['pickup'] is Map ? json['pickup'] as Map : const {};
+    LatLng? fromMap(Map m) =>
+        _point(m['lat'] ?? m['latitude'], m['lng'] ?? m['longitude']);
     return TrackCoords(
+      // Rider position; before pickup the store (pickup) is the start.
       rider:
           _point(json['rider_lat'], json['rider_lng']) ??
-          _point(driver['lat'], driver['lng']),
+          fromMap(driver) ??
+          fromMap(pickup),
       dest:
           _point(json['dest_lat'], json['dest_lng']) ??
+          fromMap(drop) ??
           _point(json['drop_latitude'], json['drop_longitude']),
       etaMins: (_d(json['eta_mins']) ?? 0).round(),
     );

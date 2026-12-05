@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/repositories/content_repository.dart';
 import '../../core/routes/app_router.dart';
+import '../../core/utils/notification_icons.dart';
 
 /// Figma Notifications — Today (mint) + Yesterday (grey) cards.
 class V2NotificationsScreen extends ConsumerWidget {
@@ -23,7 +24,7 @@ class V2NotificationsScreen extends ConsumerWidget {
           (item) => _Notif(
             id: item.id,
             icon: '',
-            fallback: Icons.notifications_none_rounded,
+            fallback: notificationIcon(item.title, item.type),
             title: item.title,
             time: item.timestamp,
             body: item.message,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/utils/google_auth.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/session_refresh.dart';
 import 'v2_auth_colors.dart';
@@ -154,7 +155,25 @@ class _V2SignupScreenState extends ConsumerState<V2SignupScreen> {
             },
           ),
           const SizedBox(height: 16),
-          const V2SocialRow(),
+          V2SocialRow(
+            onGoogle: () async {
+              if (!await signInWithGoogle(context, ref) || !context.mounted) {
+                return;
+              }
+              refreshSessionProviders(ref);
+              if (widget.returnBack) {
+                final router = GoRouter.of(context);
+                router.pop();
+                if (router.canPop()) router.pop();
+                return;
+              }
+              context.go(AppRouter.v2Home);
+            },
+            onApple: () => showAppToast(
+              context,
+              'Apple sign-in is coming soon. Please use phone or email.',
+            ),
+          ),
           const SizedBox(height: 16),
           V2AuthFooterLink(
             prefix: 'Already have an account? ',

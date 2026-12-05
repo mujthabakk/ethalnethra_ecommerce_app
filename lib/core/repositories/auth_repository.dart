@@ -4,6 +4,7 @@ import '../api/api_endpoints.dart';
 import '../models/auth/auth_user.dart';
 import '../models/auth/send_otp_response.dart';
 import '../models/auth/verify_otp_response.dart';
+import '../services/push_notification_service.dart';
 import '../storage/auth_storage.dart';
 
 class AuthApiException implements Exception {
@@ -156,6 +157,7 @@ class AuthRepository {
     required String providerId,
     required String email,
     required String name,
+    String idToken = '',
   }) async {
     await _saveTokenResponse(
       'social',
@@ -166,6 +168,8 @@ class AuthRepository {
           'provider_id': providerId,
           'email': email,
           'name': name,
+          // Google ID token for the server to verify (audience = web client).
+          if (idToken.isNotEmpty) 'id_token': idToken,
         },
       ),
     );
@@ -177,6 +181,7 @@ class AuthRepository {
     } on DioException catch (_) {
       // Clear the local session even if the server token is already gone.
     }
+    await PushNotificationService.instance.clearToken();
     await _storage.clear();
   }
 
@@ -197,6 +202,8 @@ class AuthRepository {
       final user = AuthUser.fromJson(Map<String, dynamic>.from(userRaw));
       await _storage.saveSession(token: token, user: user, method: method);
       await refreshProfile();
+      // Register this phone for push notifications for the new account.
+      PushNotificationService.instance.syncToken();
     } on DioException catch (e) {
       throw _mapDio(e);
     }

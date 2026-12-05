@@ -10,7 +10,7 @@ part 'user_details_models.g.dart';
 
 /// GET/POST user profile. API may return `name` or `username` for display name.
 @freezed
-class UserDetails with _$UserDetails {
+abstract class UserDetails with _$UserDetails {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory UserDetails({
     @JsonKey(fromJson: stringFromJson) String? id,
@@ -39,7 +39,7 @@ extension UserDetailsX on UserDetails {
 }
 
 @freezed
-class UpdateUserDetailsResponse with _$UpdateUserDetailsResponse {
+abstract class UpdateUserDetailsResponse with _$UpdateUserDetailsResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory UpdateUserDetailsResponse({
     required String message,

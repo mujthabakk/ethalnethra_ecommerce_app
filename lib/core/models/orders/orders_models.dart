@@ -10,7 +10,7 @@ part 'orders_models.freezed.dart';
 part 'orders_models.g.dart';
 
 @freezed
-class OrderListItem with _$OrderListItem {
+abstract class OrderListItem with _$OrderListItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory OrderListItem({
     @JsonKey(fromJson: stringFromJson) required String id,
@@ -48,7 +48,7 @@ extension OrderListItemDisplay on OrderListItem {
 }
 
 @freezed
-class OrdersListResponse with _$OrdersListResponse {
+abstract class OrdersListResponse with _$OrdersListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory OrdersListResponse({
     required List<OrderListItem> orders,
@@ -64,7 +64,7 @@ class OrdersListResponse with _$OrdersListResponse {
 }
 
 @freezed
-class RewardWallet with _$RewardWallet {
+abstract class RewardWallet with _$RewardWallet {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory RewardWallet({
     @JsonKey(name: 'available_coins', fromJson: intFromJson)
@@ -95,7 +95,7 @@ class RewardWallet with _$RewardWallet {
 }
 
 @freezed
-class CheckoutAddress with _$CheckoutAddress {
+abstract class CheckoutAddress with _$CheckoutAddress {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CheckoutAddress({
     @JsonKey(fromJson: intFromJson) @Default(0) int id,
@@ -108,7 +108,7 @@ class CheckoutAddress with _$CheckoutAddress {
 }
 
 @freezed
-class CheckoutItem with _$CheckoutItem {
+abstract class CheckoutItem with _$CheckoutItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CheckoutItem({
     @JsonKey(name: 'product_id', fromJson: intFromJson)
@@ -124,8 +124,15 @@ class CheckoutItem with _$CheckoutItem {
       checkoutItemFromJsonLoose(json);
 }
 
+/// One bill line from the API pricing breakdown (`charges[]`).
+class BillCharge {
+  const BillCharge(this.label, this.amount);
+  final String label;
+  final double amount;
+}
+
 @freezed
-class CheckoutResponse with _$CheckoutResponse {
+abstract class CheckoutResponse with _$CheckoutResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CheckoutResponse({
     @Default([]) List<CheckoutItem> items,
@@ -139,6 +146,12 @@ class CheckoutResponse with _$CheckoutResponse {
     CheckoutAddress? address,
     @Default('') String type,
     @Default('') String eta,
+
+    /// Charges other than items, delivery and discount (packaging, handling,
+    /// platform fee, tax, tip, other) from the v3 pricing breakdown.
+    @JsonKey(includeToJson: false, includeFromJson: false)
+    @Default(<BillCharge>[])
+    List<BillCharge> extraCharges,
   }) = _CheckoutResponse;
 
   factory CheckoutResponse.fromJson(Map<String, dynamic> json) =>
@@ -155,7 +168,7 @@ enum PaymentMethod {
 }
 
 @freezed
-class PaymentRewardInfo with _$PaymentRewardInfo {
+abstract class PaymentRewardInfo with _$PaymentRewardInfo {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory PaymentRewardInfo({
     @JsonKey(fromJson: boolFromJson) @Default(false) bool used,
@@ -184,7 +197,7 @@ class PaymentRewardInfo with _$PaymentRewardInfo {
 }
 
 @freezed
-class PaymentCustomer with _$PaymentCustomer {
+abstract class PaymentCustomer with _$PaymentCustomer {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory PaymentCustomer({
     @Default('') String name,
@@ -197,7 +210,7 @@ class PaymentCustomer with _$PaymentCustomer {
 }
 
 @freezed
-class PaymentSummary with _$PaymentSummary {
+abstract class PaymentSummary with _$PaymentSummary {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory PaymentSummary({
     @JsonKey(fromJson: doubleFromJson) @Default(0) double subtotal,
@@ -215,7 +228,7 @@ class PaymentSummary with _$PaymentSummary {
 }
 
 @freezed
-class CreatePaymentResponse with _$CreatePaymentResponse {
+abstract class CreatePaymentResponse with _$CreatePaymentResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CreatePaymentResponse({
     @JsonKey(fromJson: boolFromJson) @Default(false) bool success,
@@ -236,7 +249,7 @@ class CreatePaymentResponse with _$CreatePaymentResponse {
 }
 
 @freezed
-class PlaceOrderResponse with _$PlaceOrderResponse {
+abstract class PlaceOrderResponse with _$PlaceOrderResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory PlaceOrderResponse({
     @JsonKey(name: 'order_id', fromJson: stringFromJson)
@@ -266,7 +279,7 @@ class PlaceOrderResponse with _$PlaceOrderResponse {
 }
 
 @freezed
-class OrderTrackResponse with _$OrderTrackResponse {
+abstract class OrderTrackResponse with _$OrderTrackResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory OrderTrackResponse({
     @JsonKey(name: 'order_number') required String orderNumber,
@@ -279,7 +292,7 @@ class OrderTrackResponse with _$OrderTrackResponse {
 }
 
 @freezed
-class CancelOrderResponse with _$CancelOrderResponse {
+abstract class CancelOrderResponse with _$CancelOrderResponse {
   const factory CancelOrderResponse({required String message}) =
       _CancelOrderResponse;
 
@@ -288,7 +301,7 @@ class CancelOrderResponse with _$CancelOrderResponse {
 }
 
 @freezed
-class OrderDetailItem with _$OrderDetailItem {
+abstract class OrderDetailItem with _$OrderDetailItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory OrderDetailItem({
     @JsonKey(fromJson: stringFromJson) @Default('') String productId,
@@ -325,7 +338,7 @@ extension OrderDetailItemDisplay on OrderDetailItem {
 }
 
 @freezed
-class OrderDetailResponse with _$OrderDetailResponse {
+abstract class OrderDetailResponse with _$OrderDetailResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory OrderDetailResponse({
     @JsonKey(fromJson: stringFromJson) required String id,

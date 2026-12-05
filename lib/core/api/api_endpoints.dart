@@ -51,6 +51,7 @@ abstract final class ApiEndpoints {
   static const String orders = '/api/orders';
   static String orderById(String id) => '/api/orders/$id';
   static const String ordersCheckout = '/api/orders/checkout';
+  static const String promoCodes = '/api/promo-codes';
   static const String ordersCreatePayment = '/api/orders/create-payment';
   static const String ordersPlace = '/api/orders/place';
   static const String ordersPlaceInstant = '/api/orders/place-instant';
@@ -59,6 +60,8 @@ abstract final class ApiEndpoints {
   static const String ordersPaymentCallback = '/api/orders/payment-callback';
   static String orderTrack(String id) => '/api/orders/$id/track';
   static String orderCancel(String id) => '/api/orders/$id/cancel';
+  static String orderTip(String id) => '/api/orders/$id/tip';
+  static String orderDriverChat(String id) => '/api/orders/$id/driver-chat';
 
   static const String notifications = '/api/notifications';
   static const String notificationsUnreadCount =
@@ -67,6 +70,10 @@ abstract final class ApiEndpoints {
   static const String notificationsReadAll = '/api/notifications/read-all';
   static const String aiSuggestions = '/api/ai/suggestions';
   static const String aiChat = '/api/ai/chat';
+  static const String aiVoice = '/api/ai/voice';
+  static const String aiListParse = '/api/ai/shopping-list/parse';
+  static const String aiListBuildCart = '/api/ai/shopping-list/build-cart';
+  static const String aiListAddSelected = '/api/ai/shopping-list/add-selected';
   static const String help = '/api/help';
   static const String helpTopics = '/api/help/topics';
 
@@ -132,11 +139,23 @@ abstract final class ApiEndpoints {
   static String kitchenCartUpdate(String id) => '/api/kitchen/cart/update/$id';
   static String kitchenCartRemove(String id) => '/api/kitchen/cart/remove/$id';
   static const String kitchenPromo = '/api/kitchen/promo/apply';
+  static const String kitchenOrders = '/api/kitchen/orders';
   static const String kitchenCheckout = '/api/kitchen/orders/checkout';
   static const String kitchenPlaceOrder = '/api/kitchen/orders/place';
   static String kitchenOrderTrack(String id) => '/api/kitchen/orders/$id/track';
+  static const String kitchenCreatePayment =
+      '/api/kitchen/orders/create-payment';
+  static String kitchenOrderCancel(String id) =>
+      '/api/kitchen/orders/$id/cancel';
+  static String kitchenOrderTip(String id) => '/api/kitchen/orders/$id/tip';
+  static String kitchenOrderDriverChat(String id) =>
+      '/api/kitchen/orders/$id/driver-chat';
 
   static const String kitchenWishlist = '/api/kitchen/wishlist';
+  static const String kitchenFavoriteRestaurants =
+      '/api/kitchen/favorites/restaurants';
+  static String kitchenFavoriteRestaurant(String id) =>
+      '/api/kitchen/favorites/restaurants/$id';
   static const String kitchenWishlistAdd = '/api/kitchen/wishlist/add';
   static const String kitchenWishlistCategories =
       '/api/kitchen/wishlist/categories';

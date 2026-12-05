@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/widgets/cart_count_badge.dart';
 import '../../core/models/catalog/banner_item.dart';
 import '../../core/models/catalog/catalog_product.dart';
 import '../../core/models/catalog/category_item.dart';
 import '../../core/models/user/user_address_models.dart';
 import '../../core/models/orders/orders_models.dart';
 import '../../core/providers/auth_providers.dart';
+import '../../core/providers/favorites_providers.dart';
 import '../../core/providers/cart_providers.dart';
 import '../../core/providers/catalog_providers.dart';
 import '../../core/providers/location_user_providers.dart';
@@ -22,6 +24,7 @@ import 'v2_colors.dart';
 import '../../core/widgets/app_toast.dart';
 
 import '../../core/utils/auth_guard.dart';
+import 'service/account/account_widgets.dart';
 
 /// V2 Ethalnethra home — layout kept, catalogue comes from the live API.
 class V2HomeScreen extends ConsumerStatefulWidget {
@@ -78,6 +81,30 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
     return _products.take(8).toList();
   }
 
+  bool _isFavorite(String id) {
+    if (!ref.read(authStorageProvider).isLoggedIn) return false;
+    final favs = ref.watch(favoritesNotifierProvider).valueOrNull;
+    return favs != null && favoriteIdsContain(favs, id);
+  }
+
+  /// Heart on product cards: POST /api/favorites/add or DELETE …/remove.
+  Future<void> _toggleFavorite(String id) async {
+    if (id.isEmpty) return;
+    if (!await ensureLoggedIn(context, ref)) return;
+    final wasLiked = _isFavorite(id);
+    try {
+      await ref.read(favoritesNotifierProvider.notifier).toggleFavorite(id);
+      if (mounted) {
+        showAppToast(
+          context,
+          wasLiked ? 'Removed from wishlist' : 'Added to wishlist',
+        );
+      }
+    } catch (e) {
+      if (mounted) await showCartOrAuthError(context, e);
+    }
+  }
+
   void _openProduct(CatalogProduct product) {
     context.push(AppRouter.v2ProductDetails, extra: {'id': product.id});
   }
@@ -106,6 +133,7 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AccountColors.use(ProfileTheme.mart);
     final cats = ref.watch(homeCategoriesProvider);
     final products = ref.watch(homeProductsProvider);
     final banners = ref.watch(homeBannersProvider);
@@ -287,7 +315,9 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
           const SizedBox(width: 10),
           GestureDetector(
             onTap: () => context.push(AppRouter.v2Cart),
-            child: _circleIcon(Icons.shopping_cart_outlined, size: 20),
+            child: CartCountBadge(
+              child: _circleIcon(Icons.shopping_cart_outlined, size: 20),
+            ),
           ),
         ],
       ),
@@ -380,36 +410,69 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: V2Colors.searchBar,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.search, color: Colors.grey.shade600, size: 22),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextField(
-                controller: _searchController,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _openSearch(),
-                decoration: InputDecoration(
-                  hintText: 'Search Store',
-                  hintStyle: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                ),
-                style: GoogleFonts.poppins(fontSize: 14),
+      child: Row(
+        children: [
+          Expanded(child: _buildSearchField()),
+          const SizedBox(width: 10),
+          // Filters (sort, price, offers, type) on the product list.
+          GestureDetector(
+            onTap: () => context.push(
+              AppRouter.v2CategoryProducts,
+              extra: {
+                'category': '',
+                'search': _searchController.text.trim(),
+                'filters': true,
+              },
+            ),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: V2Colors.searchBar,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.tune_rounded,
+                size: 22,
+                color: Colors.black87,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: V2Colors.searchBar,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.search, color: Colors.grey.shade600, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _openSearch(),
+              decoration: InputDecoration(
+                hintText: 'Search Store',
+                hintStyle: GoogleFonts.poppins(
+                  fontSize: 14,
+                  color: Colors.grey.shade600,
+                ),
+                border: InputBorder.none,
+                isDense: true,
+              ),
+              style: GoogleFonts.poppins(fontSize: 14),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -427,7 +490,8 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
             builder: (context, constraints) {
               final w = constraints.maxWidth;
               final h = (w * 0.52).clamp(176.0, 220.0);
-              final imgW = w * 0.56;
+              // Square image tile on the right, fully inside the card.
+              final imgW = (h - 28).clamp(120.0, w * 0.46);
               return SizedBox(
                 width: w,
                 height: h,
@@ -442,52 +506,64 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                       fit: StackFit.expand,
                       children: [
                         Positioned(
-                          right: -w * 0.04,
-                          bottom: -h * 0.08,
+                          right: 14,
+                          top: (h - imgW) / 2,
                           width: imgW,
-                          height: h * 1.08,
-                          child: AppImage(
-                            path: banner.imageUrl,
-                            fit: BoxFit.contain,
+                          height: imgW,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: AppImage(
+                              path: banner.imageUrl,
+                              fit: BoxFit.contain,
+                            ),
                           ),
                         ),
                         Padding(
-                          padding: EdgeInsets.fromLTRB(20, 18, imgW * 0.72, 16),
+                          padding: EdgeInsets.fromLTRB(20, 18, imgW + 26, 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Long API titles ("Fresh Vegetables Sale -
-                              // Thrissur Central") wrapped to 4 lines and
-                              // overflowed the banner: cap at 2 lines.
-                              Flexible(
-                                child: Text(
-                                  banner.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: w < 360 ? 20 : 22,
-                                    fontWeight: FontWeight.w700,
-                                    color: V2Colors.textPrimary,
-                                    height: 1.15,
-                                  ),
+                              // Title always gets its full 2 lines (it was
+                              // Flexible and shared space with the Spacer, so
+                              // its 2nd line was cut in half).
+                              Text(
+                                banner.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: w < 360 ? 16.5 : 18.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: V2Colors.textPrimary,
+                                  height: 1.2,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              Flexible(
-                                child: Text(
-                                  (banner.description ?? '').isEmpty
-                                      ? banner.title
-                                      : banner.description!,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: V2Colors.darkGreen,
-                                    height: 1.35,
+                              // Description only when it says something
+                              // different from the title.
+                              if ((banner.description ?? '')
+                                      .trim()
+                                      .isNotEmpty &&
+                                  banner.description!.trim().toLowerCase() !=
+                                      banner.title.trim().toLowerCase()) ...[
+                                const SizedBox(height: 6),
+                                Flexible(
+                                  child: Text(
+                                    banner.description!.trim(),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: V2Colors.darkGreen,
+                                      height: 1.35,
+                                    ),
                                   ),
                                 ),
-                              ),
+                              ],
                               const Spacer(),
                               GestureDetector(
                                 onTap: () => _openSearch(),
@@ -885,17 +961,24 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                         Positioned(
                           right: 6,
                           top: 6,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.favorite_border,
-                              size: 16,
-                              color: V2Colors.darkGreen,
+                          child: GestureDetector(
+                            onTap: () => _toggleFavorite(item.id),
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                _isFavorite(item.id)
+                                    ? Icons.favorite
+                                    : Icons.favorite_border,
+                                size: 16,
+                                color: _isFavorite(item.id)
+                                    ? Colors.red
+                                    : V2Colors.darkGreen,
+                              ),
                             ),
                           ),
                         ),
@@ -1239,11 +1322,21 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          icons[i],
-                          size: active ? 22 : 24,
-                          color: Colors.white,
-                        ),
+                        child: i == 2
+                            ? CartCountBadge(
+                                right: -9,
+                                top: -7,
+                                child: Icon(
+                                  icons[i],
+                                  size: active ? 22 : 24,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                icons[i],
+                                size: active ? 22 : 24,
+                                color: Colors.white,
+                              ),
                       ),
                     ),
                   ),

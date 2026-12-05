@@ -11,10 +11,80 @@ import '../service_widgets.dart';
 import '../../../../core/widgets/app_toast.dart';
 
 /// Account / support pages (Figma "ethalnethra profile").
+/// Colours for the shared profile layout (Services blue, Mart green,
+/// Kitchen yellow). Same layout everywhere, only the palette changes.
+class ProfileTheme {
+  const ProfileTheme({
+    required this.accent,
+    required this.soft,
+    required this.avatarLight,
+    required this.editChip,
+    this.background,
+  });
+
+  /// Icons, invite button, pull-to-refresh.
+  final Color accent;
+
+  /// Icon tiles and the Refer & Earn card.
+  final Color soft;
+
+  /// Light end of the avatar gradient (dark end is [accent]).
+  final Color avatarLight;
+
+  /// "Edit Profile" pill.
+  final Color editChip;
+
+  /// Optional page gradient (Kitchen); plain white otherwise.
+  final Gradient? background;
+
+  static const services = ProfileTheme(
+    accent: Color(0xFF0B6AAE),
+    soft: Color(0xFFD8E6F3),
+    avatarLight: Color(0xFF6FA8DC),
+    editChip: Color(0xFF5E9BD1),
+  );
+
+  static const mart = ProfileTheme(
+    accent: Color(0xFF3C7A32),
+    soft: Color(0xFFDCECD9),
+    avatarLight: Color(0xFF8BC37F),
+    editChip: Color(0xFF5E9E53),
+  );
+
+  static const kitchen = ProfileTheme(
+    accent: Color(0xFFB8860B),
+    soft: Color(0xFFFDF0C4),
+    avatarLight: Color(0xFFF5C842),
+    editChip: Color(0xFFD9A21B),
+    background: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFFFEFCBF), Color(0xFFFEFEEB), Color(0xFFFEFEFA)],
+      stops: [0.0, 0.5, 1.0],
+    ),
+  );
+}
+
+/// Account screen colours. The accent follows the section the user came
+/// from (Services blue, Mart green, Kitchen yellow) — see [use].
 abstract final class AccountColors {
-  static const Color blue = Color(0xFF0B6AAE);
-  static const Color chip = Color(0xFFD8E6F3);
-  static const Color editChip = Color(0xFF5E9BD1);
+  static ProfileTheme _theme = ProfileTheme.services;
+
+  /// Switch the account screens to a section's palette.
+  static void use(ProfileTheme theme) => _theme = theme;
+
+  /// 'mart', 'kitchen' or 'services' — the section in use.
+  static String get section => identical(_theme, ProfileTheme.mart)
+      ? 'mart'
+      : identical(_theme, ProfileTheme.kitchen)
+      ? 'kitchen'
+      : 'services';
+
+  static ProfileTheme get theme => _theme;
+  static Color get blue => _theme.accent;
+  static Color get chip => _theme.soft;
+  static Color get editChip => _theme.editChip;
+  static Color get light => _theme.avatarLight;
   static const Color backCircle = Color(0xFFEDEDED);
   static const Color divider = Color(0xFFD6D6D6);
   static const Color grey = Color(0xFF6E6E6E);
@@ -28,11 +98,15 @@ class AccountScaffold extends StatelessWidget {
     required this.title,
     required this.body,
     this.bottom,
+    this.action,
   });
 
   final String title;
   final Widget body;
   final Widget? bottom;
+
+  /// Optional button on the right of the title bar (e.g. filter).
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +122,8 @@ class AccountScaffold extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
                 child: SizedBox(
+                  width: double
+                      .infinity, // full width so back sits at the left edge
                   height: 42,
                   child: Stack(
                     alignment: Alignment.center,
@@ -81,6 +157,7 @@ class AccountScaffold extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (action != null) Positioned(right: 0, child: action!),
                     ],
                   ),
                 ),
@@ -100,7 +177,7 @@ class AccountLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator(color: AccountColors.blue));
+      Center(child: CircularProgressIndicator(color: AccountColors.blue));
 }
 
 /// Error state: 401 shows a Log in button, anything else a Retry.

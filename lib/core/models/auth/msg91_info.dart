@@ -6,7 +6,7 @@ part 'msg91_info.freezed.dart';
 part 'msg91_info.g.dart';
 
 @freezed
-class Msg91Info with _$Msg91Info {
+abstract class Msg91Info with _$Msg91Info {
   // ignore: invalid_annotation_target
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory Msg91Info({required String requestId, required String type}) =

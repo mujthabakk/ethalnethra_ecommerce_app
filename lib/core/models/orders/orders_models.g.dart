@@ -6,8 +6,8 @@ part of 'orders_models.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$OrderListItemImpl _$$OrderListItemImplFromJson(Map<String, dynamic> json) =>
-    _$OrderListItemImpl(
+_OrderListItem _$OrderListItemFromJson(Map<String, dynamic> json) =>
+    _OrderListItem(
       id: stringFromJson(json['id']),
       orderNumber: json['order_number'] as String,
       status: json['status'] as String,
@@ -20,7 +20,7 @@ _$OrderListItemImpl _$$OrderListItemImplFromJson(Map<String, dynamic> json) =>
       total: doubleFromJson(json['total']),
     );
 
-Map<String, dynamic> _$$OrderListItemImplToJson(_$OrderListItemImpl instance) =>
+Map<String, dynamic> _$OrderListItemToJson(_OrderListItem instance) =>
     <String, dynamic>{
       'id': instance.id,
       'order_number': instance.orderNumber,
@@ -34,32 +34,30 @@ Map<String, dynamic> _$$OrderListItemImplToJson(_$OrderListItemImpl instance) =>
       'total': instance.total,
     };
 
-_$OrdersListResponseImpl _$$OrdersListResponseImplFromJson(
-  Map<String, dynamic> json,
-) => _$OrdersListResponseImpl(
-  orders: (json['orders'] as List<dynamic>)
-      .map((e) => OrderListItem.fromJson(e as Map<String, dynamic>))
-      .toList(),
-  totalCount: json['total_count'] == null
-      ? 0
-      : intFromJson(json['total_count']),
-  currentPage: json['current_page'] == null
-      ? 1
-      : intFromJson(json['current_page']),
-  lastPage: json['last_page'] == null ? 1 : intFromJson(json['last_page']),
-);
+_OrdersListResponse _$OrdersListResponseFromJson(Map<String, dynamic> json) =>
+    _OrdersListResponse(
+      orders: (json['orders'] as List<dynamic>)
+          .map((e) => OrderListItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      totalCount: json['total_count'] == null
+          ? 0
+          : intFromJson(json['total_count']),
+      currentPage: json['current_page'] == null
+          ? 1
+          : intFromJson(json['current_page']),
+      lastPage: json['last_page'] == null ? 1 : intFromJson(json['last_page']),
+    );
 
-Map<String, dynamic> _$$OrdersListResponseImplToJson(
-  _$OrdersListResponseImpl instance,
-) => <String, dynamic>{
-  'orders': instance.orders,
-  'total_count': instance.totalCount,
-  'current_page': instance.currentPage,
-  'last_page': instance.lastPage,
-};
+Map<String, dynamic> _$OrdersListResponseToJson(_OrdersListResponse instance) =>
+    <String, dynamic>{
+      'orders': instance.orders,
+      'total_count': instance.totalCount,
+      'current_page': instance.currentPage,
+      'last_page': instance.lastPage,
+    };
 
-_$RewardWalletImpl _$$RewardWalletImplFromJson(Map<String, dynamic> json) =>
-    _$RewardWalletImpl(
+_RewardWallet _$RewardWalletFromJson(Map<String, dynamic> json) =>
+    _RewardWallet(
       availableCoins: json['available_coins'] == null
           ? 0
           : intFromJson(json['available_coins']),
@@ -83,7 +81,7 @@ _$RewardWalletImpl _$$RewardWalletImplFromJson(Map<String, dynamic> json) =>
           : doubleFromJson(json['payable_after_redeeming']),
     );
 
-Map<String, dynamic> _$$RewardWalletImplToJson(_$RewardWalletImpl instance) =>
+Map<String, dynamic> _$RewardWalletToJson(_RewardWallet instance) =>
     <String, dynamic>{
       'available_coins': instance.availableCoins,
       'minimum_required': instance.minimumRequired,
@@ -94,24 +92,22 @@ Map<String, dynamic> _$$RewardWalletImplToJson(_$RewardWalletImpl instance) =>
       'payable_after_redeeming': instance.payableAfterRedeeming,
     };
 
-_$CheckoutAddressImpl _$$CheckoutAddressImplFromJson(
-  Map<String, dynamic> json,
-) => _$CheckoutAddressImpl(
-  id: json['id'] == null ? 0 : intFromJson(json['id']),
-  addressLine: json['address_line'] as String? ?? '',
-  pincode: json['pincode'] as String? ?? '',
-);
+_CheckoutAddress _$CheckoutAddressFromJson(Map<String, dynamic> json) =>
+    _CheckoutAddress(
+      id: json['id'] == null ? 0 : intFromJson(json['id']),
+      addressLine: json['address_line'] as String? ?? '',
+      pincode: json['pincode'] as String? ?? '',
+    );
 
-Map<String, dynamic> _$$CheckoutAddressImplToJson(
-  _$CheckoutAddressImpl instance,
-) => <String, dynamic>{
-  'id': instance.id,
-  'address_line': instance.addressLine,
-  'pincode': instance.pincode,
-};
+Map<String, dynamic> _$CheckoutAddressToJson(_CheckoutAddress instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'address_line': instance.addressLine,
+      'pincode': instance.pincode,
+    };
 
-_$CheckoutItemImpl _$$CheckoutItemImplFromJson(Map<String, dynamic> json) =>
-    _$CheckoutItemImpl(
+_CheckoutItem _$CheckoutItemFromJson(Map<String, dynamic> json) =>
+    _CheckoutItem(
       productId: json['product_id'] == null
           ? 0
           : intFromJson(json['product_id']),
@@ -121,7 +117,7 @@ _$CheckoutItemImpl _$$CheckoutItemImplFromJson(Map<String, dynamic> json) =>
       subtotal: json['subtotal'] == null ? 0 : doubleFromJson(json['subtotal']),
     );
 
-Map<String, dynamic> _$$CheckoutItemImplToJson(_$CheckoutItemImpl instance) =>
+Map<String, dynamic> _$CheckoutItemToJson(_CheckoutItem instance) =>
     <String, dynamic>{
       'product_id': instance.productId,
       'name': instance.name,
@@ -130,98 +126,94 @@ Map<String, dynamic> _$$CheckoutItemImplToJson(_$CheckoutItemImpl instance) =>
       'subtotal': instance.subtotal,
     };
 
-_$CheckoutResponseImpl _$$CheckoutResponseImplFromJson(
-  Map<String, dynamic> json,
-) => _$CheckoutResponseImpl(
-  items:
-      (json['items'] as List<dynamic>?)
-          ?.map((e) => CheckoutItem.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const [],
-  subtotal: json['subtotal'] == null ? 0 : doubleFromJson(json['subtotal']),
-  deliveryCharge: json['delivery_charge'] == null
-      ? 0
-      : doubleFromJson(json['delivery_charge']),
-  discount: json['discount'] == null ? 0 : doubleFromJson(json['discount']),
-  total: json['total'] == null ? 0 : doubleFromJson(json['total']),
-  rewardWallet: json['reward_wallet'] == null
-      ? null
-      : RewardWallet.fromJson(json['reward_wallet'] as Map<String, dynamic>),
-  address: json['address'] == null
-      ? null
-      : CheckoutAddress.fromJson(json['address'] as Map<String, dynamic>),
-  type: json['type'] as String? ?? '',
-  eta: json['eta'] as String? ?? '',
-);
+_CheckoutResponse _$CheckoutResponseFromJson(Map<String, dynamic> json) =>
+    _CheckoutResponse(
+      items:
+          (json['items'] as List<dynamic>?)
+              ?.map((e) => CheckoutItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      subtotal: json['subtotal'] == null ? 0 : doubleFromJson(json['subtotal']),
+      deliveryCharge: json['delivery_charge'] == null
+          ? 0
+          : doubleFromJson(json['delivery_charge']),
+      discount: json['discount'] == null ? 0 : doubleFromJson(json['discount']),
+      total: json['total'] == null ? 0 : doubleFromJson(json['total']),
+      rewardWallet: json['reward_wallet'] == null
+          ? null
+          : RewardWallet.fromJson(
+              json['reward_wallet'] as Map<String, dynamic>,
+            ),
+      address: json['address'] == null
+          ? null
+          : CheckoutAddress.fromJson(json['address'] as Map<String, dynamic>),
+      type: json['type'] as String? ?? '',
+      eta: json['eta'] as String? ?? '',
+    );
 
-Map<String, dynamic> _$$CheckoutResponseImplToJson(
-  _$CheckoutResponseImpl instance,
-) => <String, dynamic>{
-  'items': instance.items,
-  'subtotal': instance.subtotal,
-  'delivery_charge': instance.deliveryCharge,
-  'discount': instance.discount,
-  'total': instance.total,
-  'reward_wallet': instance.rewardWallet,
-  'address': instance.address,
-  'type': instance.type,
-  'eta': instance.eta,
-};
+Map<String, dynamic> _$CheckoutResponseToJson(_CheckoutResponse instance) =>
+    <String, dynamic>{
+      'items': instance.items,
+      'subtotal': instance.subtotal,
+      'delivery_charge': instance.deliveryCharge,
+      'discount': instance.discount,
+      'total': instance.total,
+      'reward_wallet': instance.rewardWallet,
+      'address': instance.address,
+      'type': instance.type,
+      'eta': instance.eta,
+    };
 
-_$PaymentRewardInfoImpl _$$PaymentRewardInfoImplFromJson(
-  Map<String, dynamic> json,
-) => _$PaymentRewardInfoImpl(
-  used: json['used'] == null ? false : boolFromJson(json['used']),
-  availableCoins: json['available_coins'] == null
-      ? 0
-      : intFromJson(json['available_coins']),
-  canRedeem: json['can_redeem'] == null
-      ? false
-      : boolFromJson(json['can_redeem']),
-  rewardDiscount: json['reward_discount'] == null
-      ? 0
-      : doubleFromJson(json['reward_discount']),
-  rewardCoinsRedeemed: json['reward_coins_redeemed'] == null
-      ? 0
-      : intFromJson(json['reward_coins_redeemed']),
-  rewardCoinsEarned: json['reward_coins_earned'] == null
-      ? 0
-      : intFromJson(json['reward_coins_earned']),
-  payableAmount: json['payable_amount'] == null
-      ? 0
-      : doubleFromJson(json['payable_amount']),
-);
+_PaymentRewardInfo _$PaymentRewardInfoFromJson(Map<String, dynamic> json) =>
+    _PaymentRewardInfo(
+      used: json['used'] == null ? false : boolFromJson(json['used']),
+      availableCoins: json['available_coins'] == null
+          ? 0
+          : intFromJson(json['available_coins']),
+      canRedeem: json['can_redeem'] == null
+          ? false
+          : boolFromJson(json['can_redeem']),
+      rewardDiscount: json['reward_discount'] == null
+          ? 0
+          : doubleFromJson(json['reward_discount']),
+      rewardCoinsRedeemed: json['reward_coins_redeemed'] == null
+          ? 0
+          : intFromJson(json['reward_coins_redeemed']),
+      rewardCoinsEarned: json['reward_coins_earned'] == null
+          ? 0
+          : intFromJson(json['reward_coins_earned']),
+      payableAmount: json['payable_amount'] == null
+          ? 0
+          : doubleFromJson(json['payable_amount']),
+    );
 
-Map<String, dynamic> _$$PaymentRewardInfoImplToJson(
-  _$PaymentRewardInfoImpl instance,
-) => <String, dynamic>{
-  'used': instance.used,
-  'available_coins': instance.availableCoins,
-  'can_redeem': instance.canRedeem,
-  'reward_discount': instance.rewardDiscount,
-  'reward_coins_redeemed': instance.rewardCoinsRedeemed,
-  'reward_coins_earned': instance.rewardCoinsEarned,
-  'payable_amount': instance.payableAmount,
-};
+Map<String, dynamic> _$PaymentRewardInfoToJson(_PaymentRewardInfo instance) =>
+    <String, dynamic>{
+      'used': instance.used,
+      'available_coins': instance.availableCoins,
+      'can_redeem': instance.canRedeem,
+      'reward_discount': instance.rewardDiscount,
+      'reward_coins_redeemed': instance.rewardCoinsRedeemed,
+      'reward_coins_earned': instance.rewardCoinsEarned,
+      'payable_amount': instance.payableAmount,
+    };
 
-_$PaymentCustomerImpl _$$PaymentCustomerImplFromJson(
-  Map<String, dynamic> json,
-) => _$PaymentCustomerImpl(
-  name: json['name'] as String? ?? '',
-  email: json['email'] as String? ?? '',
-  contact: json['contact'] as String? ?? '',
-);
+_PaymentCustomer _$PaymentCustomerFromJson(Map<String, dynamic> json) =>
+    _PaymentCustomer(
+      name: json['name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      contact: json['contact'] as String? ?? '',
+    );
 
-Map<String, dynamic> _$$PaymentCustomerImplToJson(
-  _$PaymentCustomerImpl instance,
-) => <String, dynamic>{
-  'name': instance.name,
-  'email': instance.email,
-  'contact': instance.contact,
-};
+Map<String, dynamic> _$PaymentCustomerToJson(_PaymentCustomer instance) =>
+    <String, dynamic>{
+      'name': instance.name,
+      'email': instance.email,
+      'contact': instance.contact,
+    };
 
-_$PaymentSummaryImpl _$$PaymentSummaryImplFromJson(Map<String, dynamic> json) =>
-    _$PaymentSummaryImpl(
+_PaymentSummary _$PaymentSummaryFromJson(Map<String, dynamic> json) =>
+    _PaymentSummary(
       subtotal: json['subtotal'] == null ? 0 : doubleFromJson(json['subtotal']),
       deliveryCharge: json['delivery_charge'] == null
           ? 0
@@ -232,18 +224,17 @@ _$PaymentSummaryImpl _$$PaymentSummaryImplFromJson(Map<String, dynamic> json) =>
       total: json['total'] == null ? 0 : doubleFromJson(json['total']),
     );
 
-Map<String, dynamic> _$$PaymentSummaryImplToJson(
-  _$PaymentSummaryImpl instance,
-) => <String, dynamic>{
-  'subtotal': instance.subtotal,
-  'delivery_charge': instance.deliveryCharge,
-  'reward_discount': instance.rewardDiscount,
-  'total': instance.total,
-};
+Map<String, dynamic> _$PaymentSummaryToJson(_PaymentSummary instance) =>
+    <String, dynamic>{
+      'subtotal': instance.subtotal,
+      'delivery_charge': instance.deliveryCharge,
+      'reward_discount': instance.rewardDiscount,
+      'total': instance.total,
+    };
 
-_$CreatePaymentResponseImpl _$$CreatePaymentResponseImplFromJson(
+_CreatePaymentResponse _$CreatePaymentResponseFromJson(
   Map<String, dynamic> json,
-) => _$CreatePaymentResponseImpl(
+) => _CreatePaymentResponse(
   success: json['success'] == null ? false : boolFromJson(json['success']),
   key: json['key'] as String? ?? '',
   razorpayOrderId: json['razorpay_order_id'] as String? ?? '',
@@ -263,8 +254,8 @@ _$CreatePaymentResponseImpl _$$CreatePaymentResponseImplFromJson(
       : PaymentSummary.fromJson(json['summary'] as Map<String, dynamic>),
 );
 
-Map<String, dynamic> _$$CreatePaymentResponseImplToJson(
-  _$CreatePaymentResponseImpl instance,
+Map<String, dynamic> _$CreatePaymentResponseToJson(
+  _CreatePaymentResponse instance,
 ) => <String, dynamic>{
   'success': instance.success,
   'key': instance.key,
@@ -279,133 +270,127 @@ Map<String, dynamic> _$$CreatePaymentResponseImplToJson(
   'summary': instance.summary,
 };
 
-_$PlaceOrderResponseImpl _$$PlaceOrderResponseImplFromJson(
-  Map<String, dynamic> json,
-) => _$PlaceOrderResponseImpl(
-  orderId: json['order_id'] == null ? '' : stringFromJson(json['order_id']),
-  orderNumber: json['order_number'] as String? ?? '',
-  status: json['status'] as String? ?? '',
-  trackingUrl: json['tracking_url'] as String? ?? '',
-  dispatchDate: json['dispatch_date'] as String? ?? '',
-  notes: json['notes'] as String? ?? '',
-  deliveryCharge: json['delivery_charge'] == null
-      ? 0
-      : doubleFromJson(json['delivery_charge']),
-  total: json['total'] == null ? 0 : doubleFromJson(json['total']),
-  discount: json['discount'] == null ? 0 : doubleFromJson(json['discount']),
-  discounts: json['discounts'] == null
-      ? const []
-      : dynamicListFromJson(json['discounts']),
-  loyaltyApplied: json['loyalty_applied'] as bool? ?? false,
-  eta: json['eta'] as String? ?? '',
-  paymentMethod: json['payment_method'] as String? ?? '',
-  message: json['message'] as String? ?? '',
-);
+_PlaceOrderResponse _$PlaceOrderResponseFromJson(Map<String, dynamic> json) =>
+    _PlaceOrderResponse(
+      orderId: json['order_id'] == null ? '' : stringFromJson(json['order_id']),
+      orderNumber: json['order_number'] as String? ?? '',
+      status: json['status'] as String? ?? '',
+      trackingUrl: json['tracking_url'] as String? ?? '',
+      dispatchDate: json['dispatch_date'] as String? ?? '',
+      notes: json['notes'] as String? ?? '',
+      deliveryCharge: json['delivery_charge'] == null
+          ? 0
+          : doubleFromJson(json['delivery_charge']),
+      total: json['total'] == null ? 0 : doubleFromJson(json['total']),
+      discount: json['discount'] == null ? 0 : doubleFromJson(json['discount']),
+      discounts: json['discounts'] == null
+          ? const []
+          : dynamicListFromJson(json['discounts']),
+      loyaltyApplied: json['loyalty_applied'] as bool? ?? false,
+      eta: json['eta'] as String? ?? '',
+      paymentMethod: json['payment_method'] as String? ?? '',
+      message: json['message'] as String? ?? '',
+    );
 
-Map<String, dynamic> _$$PlaceOrderResponseImplToJson(
-  _$PlaceOrderResponseImpl instance,
-) => <String, dynamic>{
-  'order_id': instance.orderId,
-  'order_number': instance.orderNumber,
-  'status': instance.status,
-  'tracking_url': instance.trackingUrl,
-  'dispatch_date': instance.dispatchDate,
-  'notes': instance.notes,
-  'delivery_charge': instance.deliveryCharge,
-  'total': instance.total,
-  'discount': instance.discount,
-  'discounts': instance.discounts,
-  'loyalty_applied': instance.loyaltyApplied,
-  'eta': instance.eta,
-  'payment_method': instance.paymentMethod,
-  'message': instance.message,
-};
+Map<String, dynamic> _$PlaceOrderResponseToJson(_PlaceOrderResponse instance) =>
+    <String, dynamic>{
+      'order_id': instance.orderId,
+      'order_number': instance.orderNumber,
+      'status': instance.status,
+      'tracking_url': instance.trackingUrl,
+      'dispatch_date': instance.dispatchDate,
+      'notes': instance.notes,
+      'delivery_charge': instance.deliveryCharge,
+      'total': instance.total,
+      'discount': instance.discount,
+      'discounts': instance.discounts,
+      'loyalty_applied': instance.loyaltyApplied,
+      'eta': instance.eta,
+      'payment_method': instance.paymentMethod,
+      'message': instance.message,
+    };
 
-_$OrderTrackResponseImpl _$$OrderTrackResponseImplFromJson(
-  Map<String, dynamic> json,
-) => _$OrderTrackResponseImpl(
-  orderNumber: json['order_number'] as String,
-  status: json['status'] as String,
-  eta: json['eta'] as String? ?? '',
-);
+_OrderTrackResponse _$OrderTrackResponseFromJson(Map<String, dynamic> json) =>
+    _OrderTrackResponse(
+      orderNumber: json['order_number'] as String,
+      status: json['status'] as String,
+      eta: json['eta'] as String? ?? '',
+    );
 
-Map<String, dynamic> _$$OrderTrackResponseImplToJson(
-  _$OrderTrackResponseImpl instance,
-) => <String, dynamic>{
-  'order_number': instance.orderNumber,
-  'status': instance.status,
-  'eta': instance.eta,
-};
+Map<String, dynamic> _$OrderTrackResponseToJson(_OrderTrackResponse instance) =>
+    <String, dynamic>{
+      'order_number': instance.orderNumber,
+      'status': instance.status,
+      'eta': instance.eta,
+    };
 
-_$CancelOrderResponseImpl _$$CancelOrderResponseImplFromJson(
-  Map<String, dynamic> json,
-) => _$CancelOrderResponseImpl(message: json['message'] as String);
+_CancelOrderResponse _$CancelOrderResponseFromJson(Map<String, dynamic> json) =>
+    _CancelOrderResponse(message: json['message'] as String);
 
-Map<String, dynamic> _$$CancelOrderResponseImplToJson(
-  _$CancelOrderResponseImpl instance,
+Map<String, dynamic> _$CancelOrderResponseToJson(
+  _CancelOrderResponse instance,
 ) => <String, dynamic>{'message': instance.message};
 
-_$OrderDetailItemImpl _$$OrderDetailItemImplFromJson(
-  Map<String, dynamic> json,
-) => _$OrderDetailItemImpl(
-  productId: json['product_id'] == null
-      ? ''
-      : stringFromJson(json['product_id']),
-  nameMl: json['name_ml'] as String? ?? '',
-  name: json['name'] as String? ?? '',
-  quantity: json['quantity'] == null ? 1 : doubleFromJson(json['quantity']),
-  unit: json['unit'] as String? ?? '',
-  price: json['price'] == null ? 0 : doubleFromJson(json['price']),
-  subtotal: json['subtotal'] == null ? 0 : doubleFromJson(json['subtotal']),
-  imageUrl: json['image_url'] == null ? '' : stringFromJson(json['image_url']),
-  isPreorder: json['is_preorder'] == null
-      ? false
-      : boolFromJson(json['is_preorder']),
-);
+_OrderDetailItem _$OrderDetailItemFromJson(Map<String, dynamic> json) =>
+    _OrderDetailItem(
+      productId: json['product_id'] == null
+          ? ''
+          : stringFromJson(json['product_id']),
+      nameMl: json['name_ml'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      quantity: json['quantity'] == null ? 1 : doubleFromJson(json['quantity']),
+      unit: json['unit'] as String? ?? '',
+      price: json['price'] == null ? 0 : doubleFromJson(json['price']),
+      subtotal: json['subtotal'] == null ? 0 : doubleFromJson(json['subtotal']),
+      imageUrl: json['image_url'] == null
+          ? ''
+          : stringFromJson(json['image_url']),
+      isPreorder: json['is_preorder'] == null
+          ? false
+          : boolFromJson(json['is_preorder']),
+    );
 
-Map<String, dynamic> _$$OrderDetailItemImplToJson(
-  _$OrderDetailItemImpl instance,
-) => <String, dynamic>{
-  'product_id': instance.productId,
-  'name_ml': instance.nameMl,
-  'name': instance.name,
-  'quantity': instance.quantity,
-  'unit': instance.unit,
-  'price': instance.price,
-  'subtotal': instance.subtotal,
-  'image_url': instance.imageUrl,
-  'is_preorder': instance.isPreorder,
-};
+Map<String, dynamic> _$OrderDetailItemToJson(_OrderDetailItem instance) =>
+    <String, dynamic>{
+      'product_id': instance.productId,
+      'name_ml': instance.nameMl,
+      'name': instance.name,
+      'quantity': instance.quantity,
+      'unit': instance.unit,
+      'price': instance.price,
+      'subtotal': instance.subtotal,
+      'image_url': instance.imageUrl,
+      'is_preorder': instance.isPreorder,
+    };
 
-_$OrderDetailResponseImpl _$$OrderDetailResponseImplFromJson(
-  Map<String, dynamic> json,
-) => _$OrderDetailResponseImpl(
-  id: stringFromJson(json['id']),
-  orderNumber: json['order_number'] as String,
-  status: json['status'] as String,
-  orderType: json['order_type'] as String? ?? '',
-  date: json['created_at'] as String? ?? '',
-  subtotal: json['subtotal'] == null ? 0 : doubleFromJson(json['subtotal']),
-  discount: json['discount'] == null ? 0 : doubleFromJson(json['discount']),
-  total: doubleFromJson(json['total']),
-  deliveryCharge: json['delivery_charge'] == null
-      ? 0
-      : doubleFromJson(json['delivery_charge']),
-  notes: json['notes'] as String? ?? '',
-  items:
-      (json['items'] as List<dynamic>?)
-          ?.map((e) => OrderDetailItem.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const [],
-  historyItems:
-      (json['order_history'] as List<dynamic>?)
-          ?.map((e) => OrderDetailItem.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const [],
-);
+_OrderDetailResponse _$OrderDetailResponseFromJson(Map<String, dynamic> json) =>
+    _OrderDetailResponse(
+      id: stringFromJson(json['id']),
+      orderNumber: json['order_number'] as String,
+      status: json['status'] as String,
+      orderType: json['order_type'] as String? ?? '',
+      date: json['created_at'] as String? ?? '',
+      subtotal: json['subtotal'] == null ? 0 : doubleFromJson(json['subtotal']),
+      discount: json['discount'] == null ? 0 : doubleFromJson(json['discount']),
+      total: doubleFromJson(json['total']),
+      deliveryCharge: json['delivery_charge'] == null
+          ? 0
+          : doubleFromJson(json['delivery_charge']),
+      notes: json['notes'] as String? ?? '',
+      items:
+          (json['items'] as List<dynamic>?)
+              ?.map((e) => OrderDetailItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      historyItems:
+          (json['order_history'] as List<dynamic>?)
+              ?.map((e) => OrderDetailItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+    );
 
-Map<String, dynamic> _$$OrderDetailResponseImplToJson(
-  _$OrderDetailResponseImpl instance,
+Map<String, dynamic> _$OrderDetailResponseToJson(
+  _OrderDetailResponse instance,
 ) => <String, dynamic>{
   'id': instance.id,
   'order_number': instance.orderNumber,

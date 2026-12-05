@@ -6,14 +6,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/road_route.dart';
 import '../../core/models/orders/orders_models.dart';
 import '../../core/providers/location_user_providers.dart';
 import '../../core/routes/app_router.dart';
-import 'v2_assets.dart';
+import 'driver_chat_screen.dart';
 import '../../core/models/orders/track_coords.dart';
 
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/app_toast.dart';
+import '../../core/widgets/tip_sheet.dart';
 
 /// Figma Tracking Order — map + bottom sheet status / products / tip.
 class V2OrderTrackingScreen extends ConsumerStatefulWidget {
@@ -43,6 +45,37 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
   {"featureType":"water","elementType":"geometry","stylers":[{"color":"#C9D9E8"}]}
 ]
 ''';
+
+  /// Bottom sheet starts collapsed (status + steps) so the map is visible;
+  /// "View more" shows driver, products, tip and cancel.
+  bool _expanded = false;
+
+  GoogleMapController? _map;
+  String _fittedFor = '';
+
+  /// Zooms the map so the whole route (rider → delivery point) is visible.
+  void _fitRoute(List<LatLng> points) {
+    final map = _map;
+    if (map == null || points.length < 2) return;
+    final sig = '${points.length}:${points.first}:${points.last}';
+    if (sig == _fittedFor) return;
+    _fittedFor = sig;
+    var s = points.first.latitude, n = s;
+    var w = points.first.longitude, e = w;
+    for (final p in points) {
+      if (p.latitude < s) s = p.latitude;
+      if (p.latitude > n) n = p.latitude;
+      if (p.longitude < w) w = p.longitude;
+      if (p.longitude > e) e = p.longitude;
+    }
+    // Bottom padding keeps the route above the details sheet.
+    map.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(southwest: LatLng(s, w), northeast: LatLng(n, e)),
+        70,
+      ),
+    );
+  }
 
   static const _origin = LatLng(10.5300, 76.2100);
   static const _dest = LatLng(10.5276, 76.2144);
@@ -114,6 +147,7 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
     String name = '';
     String phone = '';
     if (d is Map) {
+      if (d['is_assigned'] == false) return null;
       name = '${d['name'] ?? ''}'.trim();
       phone = '${d['phone'] ?? d['mobile'] ?? ''}'.trim();
     }
@@ -190,127 +224,132 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
     final origin = live ? coords.rider! : _origin;
     final dest = live ? coords.dest! : _dest;
     final mid = live ? coords.center! : _mid;
+    // Road route from Google (Routes API); straight line until it loads.
+    final road = live
+        ? ref.watch(roadRouteProvider(RouteKey(origin, dest))).valueOrNull
+        : null;
+    final routeLine = live
+        ? routePoints(road, origin, dest)
+        : const [_origin, _mid, _dest];
+    if (live) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fitRoute(routeLine));
+    }
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFE8EEF2),
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            GoogleMap(
-              key: ValueKey(mid),
-              initialCameraPosition: CameraPosition(target: mid, zoom: 14.8),
-              style: _mapStyle,
-              zoomControlsEnabled: false,
-              myLocationButtonEnabled: false,
-              compassEnabled: false,
-              mapToolbarEnabled: false,
-              polylines: {
-                Polyline(
-                  polylineId: const PolylineId('route'),
-                  color: _green,
-                  width: 5,
-                  points: live ? [origin, dest] : [origin, mid, dest],
-                ),
+    // Opened with go() after payment: system back returns to Home
+    // instead of closing the app.
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(AppRouter.v2Home);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFE8EEF2),
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            centerTitle: true,
+            systemOverlayStyle: SystemUiOverlayStyle.dark,
+            leading: IconButton(
+              tooltip: 'Back',
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 18,
+                color: Colors.black,
+              ),
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRouter.v2Home);
+                }
               },
-              circles: {
-                Circle(
-                  circleId: const CircleId('dest'),
-                  center: dest,
-                  radius: 28,
-                  fillColor: Colors.white,
-                  strokeColor: _green,
-                  strokeWidth: 3,
+            ),
+            title: Text(
+              'Track Order',
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Colors.black,
+              ),
+            ),
+            bottom: const PreferredSize(
+              preferredSize: Size.fromHeight(1),
+              child: Divider(height: 1, thickness: 1, color: Color(0xFFEDEDED)),
+            ),
+          ),
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              GoogleMap(
+                key: ValueKey(mid),
+                initialCameraPosition: CameraPosition(target: mid, zoom: 14.8),
+                onMapCreated: (c) {
+                  _map = c;
+                  _fittedFor = '';
+                  if (live) _fitRoute(routeLine);
+                },
+                padding: EdgeInsets.only(
+                  top: 16,
+                  bottom: MediaQuery.sizeOf(context).height * 0.3,
                 ),
-              },
-              markers: {
-                Marker(
-                  markerId: const MarkerId('driver'),
-                  position: live ? origin : mid,
-                  icon: BitmapDescriptor.defaultMarkerWithHue(
-                    BitmapDescriptor.hueGreen,
+                style: _mapStyle,
+                zoomControlsEnabled: false,
+                myLocationButtonEnabled: false,
+                compassEnabled: false,
+                mapToolbarEnabled: false,
+                polylines: {
+                  Polyline(
+                    polylineId: const PolylineId('route'),
+                    color: _green,
+                    width: 5,
+                    points: routeLine,
+                    jointType: JointType.round,
+                    startCap: Cap.roundCap,
+                    endCap: Cap.roundCap,
                   ),
-                ),
-              },
-            ),
-
-            // Header overlay
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go(AppRouter.v2Home);
-                        }
-                      },
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          size: 16,
-                          color: Colors.black,
-                        ),
-                      ),
+                },
+                circles: {
+                  Circle(
+                    circleId: const CircleId('dest'),
+                    center: dest,
+                    radius: 28,
+                    fillColor: Colors.white,
+                    strokeColor: _green,
+                    strokeWidth: 3,
+                  ),
+                },
+                markers: {
+                  Marker(
+                    markerId: const MarkerId('driver'),
+                    position: live ? origin : mid,
+                    infoWindow: const InfoWindow(title: 'Delivery partner'),
+                    icon: BitmapDescriptor.defaultMarkerWithHue(
+                      BitmapDescriptor.hueGreen,
                     ),
-                    Expanded(
-                      child: Text(
-                        'Tracking Order',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                        ),
-                      ),
+                  ),
+                  // Delivery location pin sits on the real map point.
+                  Marker(
+                    markerId: const MarkerId('dest'),
+                    position: dest,
+                    infoWindow: const InfoWindow(title: 'Delivery location'),
+                    icon: BitmapDescriptor.defaultMarkerWithHue(
+                      BitmapDescriptor.hueRed,
                     ),
-                    const SizedBox(width: 42),
-                  ],
-                ),
+                  ),
+                },
               ),
-            ),
 
-            // Map pin overlay (Figma Vector 14)
-            Positioned(
-              top: MediaQuery.sizeOf(context).height * 0.22,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Image.asset(
-                  V2Assets.trackPin,
-                  width: 40,
-                  height: 48,
-                  color: _green,
-                  colorBlendMode: BlendMode.srcIn,
-                  errorBuilder: (_, __, ___) =>
-                      const Icon(Icons.location_on, size: 48, color: _green),
-                ),
+              // Bottom sheet
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: _buildSheet(bottomPad),
               ),
-            ),
-
-            // Bottom sheet
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: _buildSheet(bottomPad),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -368,41 +407,103 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                       ],
                     ),
                   )
-                else ...[
+                else
                   _buildStepper(),
-                  const SizedBox(height: 20),
+                // Delivery partner assignment status: always visible.
+                if (!_cancelled) ...[
+                  const SizedBox(height: 16),
                   _buildDriver(),
                 ],
-                const SizedBox(height: 20),
-                Text(
-                  'Products in order',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black,
-                  ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: _expanded
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: _buildMoreDetails(),
+                        )
+                      : const SizedBox(width: double.infinity),
                 ),
-                const SizedBox(height: 10),
-                ..._buildItems(),
-                if (_canCancel) ...[
-                  const SizedBox(height: 6),
-                  TextButton(
-                    onPressed: _cancelOrder,
-                    child: Text(
-                      'Cancel order',
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w600,
-                        color: Colors.red.shade700,
-                      ),
-                    ),
-                  ),
-                ],
+                const SizedBox(height: 8),
+                _buildViewToggle(),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// "View more" / "View less" under the steps.
+  Widget _buildViewToggle() {
+    return Center(
+      child: TextButton.icon(
+        onPressed: () => setState(() => _expanded = !_expanded),
+        style: TextButton.styleFrom(
+          foregroundColor: _green,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: _mint),
+          ),
+        ),
+        iconAlignment: IconAlignment.end,
+        icon: Icon(
+          _expanded
+              ? Icons.keyboard_arrow_up_rounded
+              : Icons.keyboard_arrow_down_rounded,
+          size: 20,
+        ),
+        label: Text(
+          _expanded ? 'View less' : 'View more',
+          style: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Products, tip and cancel: shown after "View more".
+  List<Widget> _buildMoreDetails() {
+    return [
+      const SizedBox(height: 20),
+      Text(
+        'Products in order',
+        style: GoogleFonts.poppins(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: Colors.black,
+        ),
+      ),
+      const SizedBox(height: 10),
+      ..._buildItems(),
+      if (!_cancelled && _orderId.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        DriverTipBanner(
+          onPay: () => showDriverTipSheet(
+            context,
+            send: (amount) =>
+                ref.read(ordersRepositoryProvider).tip(_orderId, amount),
+          ),
+        ),
+      ],
+      if (_canCancel) ...[
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: _cancelOrder,
+          child: Text(
+            'Cancel order',
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w600,
+              color: Colors.red.shade700,
+            ),
+          ),
+        ),
+      ],
+    ];
   }
 
   List<Widget> _buildItems() {
@@ -440,6 +541,9 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
         ? _detail!.orderNumber
         : (_listItem?.orderNumber ?? '');
     final eta = '${_trackRaw['eta_mins'] ?? _trackRaw['eta'] ?? ''}'.trim();
+    final code =
+        '${_trackRaw['delivery_code'] ?? _trackRaw['delivery_otp'] ?? _trackRaw['otp'] ?? ''}'
+            .trim();
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -463,6 +567,34 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                   color: Colors.grey.shade600,
                 ),
               ),
+              if (code.isNotEmpty && !_cancelled && _step < 3) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD1E0CF),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    'Delivery code: $code',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF0E5A03),
+                    ),
+                  ),
+                ),
+                Text(
+                  'Share this code with the driver at delivery',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -477,9 +609,11 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                 color: Colors.black,
               ),
             ),
-            if (!_cancelled && eta.isNotEmpty && _step < 3)
+            if (!_cancelled && _step < 3)
               Text(
-                'Arriving in $eta min',
+                eta.isEmpty || eta == 'null'
+                    ? 'ETA pending'
+                    : 'Arriving in $eta min',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   color: Colors.grey.shade600,
@@ -492,11 +626,13 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
   }
 
   Widget _buildStepper() {
+    // Material icons: the old Figma exports were wrong (Pickup was a chat
+    // bubble, Delivered was blank).
     final steps = [
       (null, Icons.check_rounded, 'Accepted'),
-      (V2Assets.trackPacked, Icons.inventory_2_outlined, 'Packed'),
-      (V2Assets.trackPickup, Icons.local_shipping_outlined, 'Pickup'),
-      (V2Assets.trackDelivered, Icons.home_outlined, 'Delivered'),
+      (null, Icons.inventory_2_outlined, 'Packed'),
+      (null, Icons.delivery_dining_rounded, 'On the way'),
+      (null, Icons.home_rounded, 'Delivered'),
     ];
 
     return Column(
@@ -521,24 +657,11 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: step == 0
-                  ? const Icon(
-                      Icons.check_rounded,
-                      size: 20,
-                      color: Colors.white,
-                    )
-                  : Image.asset(
-                      s.$1!,
-                      width: 18,
-                      height: 18,
-                      color: done ? Colors.white : Colors.black87,
-                      colorBlendMode: BlendMode.srcIn,
-                      errorBuilder: (_, __, ___) => Icon(
-                        s.$2,
-                        size: 18,
-                        color: done ? Colors.white : Colors.black87,
-                      ),
-                    ),
+              child: Icon(
+                s.$2,
+                size: 21,
+                color: done ? Colors.white : Colors.black54,
+              ),
             );
           }),
         ),
@@ -564,6 +687,8 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
 
   Widget _buildDriver() {
     final driver = _driver;
+    final d = _trackRaw['driver'];
+    final avatar = d is Map ? '${d['avatar_url'] ?? ''}' : '';
     return Row(
       children: [
         ClipOval(
@@ -571,7 +696,14 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
             width: 48,
             height: 48,
             color: _mint,
-            child: const Icon(Icons.person, color: _green),
+            child: driver != null && avatar.startsWith('http')
+                ? Image.network(
+                    avatar,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        const Icon(Icons.person, color: _green),
+                  )
+                : const Icon(Icons.person, color: _green),
           ),
         ),
         const SizedBox(width: 12),
@@ -601,41 +733,53 @@ class _V2OrderTrackingScreenState extends ConsumerState<V2OrderTrackingScreen> {
             ],
           ),
         ),
-        if (driver != null && driver.phone.isNotEmpty) ...[
-          GestureDetector(
-            onTap: () => _contactDriver('tel'),
-            child: _actionCircle(
-              asset: V2Assets.trackCall,
-              fallback: Icons.phone_outlined,
-            ),
+        // Always visible; before a partner is assigned they explain why.
+        GestureDetector(
+          onTap: () => _contactDriver('tel'),
+          child: _actionCircle(
+            icon: Icons.call_rounded,
+            enabled: driver != null && driver.phone.isNotEmpty,
           ),
-          const SizedBox(width: 10),
-          GestureDetector(
-            onTap: () => _contactDriver('sms'),
-            child: _actionCircle(
-              asset: V2Assets.trackChat,
-              fallback: Icons.chat_bubble_outline_rounded,
-            ),
+        ),
+        const SizedBox(width: 10),
+        GestureDetector(
+          // In-app chat: GET/POST /api/orders/{id}/driver-chat.
+          onTap: () {
+            if (driver == null) {
+              showAppToast(
+                context,
+                'You can chat once a delivery partner is assigned',
+              );
+              return;
+            }
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DriverChatScreen(
+                  orderId: _orderId,
+                  driverName: driver.name,
+                ),
+              ),
+            );
+          },
+          child: _actionCircle(
+            icon: Icons.chat_bubble_rounded,
+            enabled: driver != null,
           ),
-        ],
+        ),
       ],
     );
   }
 
-  Widget _actionCircle({required String asset, required IconData fallback}) {
+  Widget _actionCircle({required IconData icon, required bool enabled}) {
     return Container(
       width: 42,
       height: 42,
-      decoration: const BoxDecoration(color: _mint, shape: BoxShape.circle),
-      alignment: Alignment.center,
-      child: Image.asset(
-        asset,
-        width: 18,
-        height: 18,
-        color: _green,
-        colorBlendMode: BlendMode.srcIn,
-        errorBuilder: (_, __, ___) => Icon(fallback, size: 18, color: _green),
+      decoration: BoxDecoration(
+        color: enabled ? _mint : const Color(0xFFEDEDED),
+        shape: BoxShape.circle,
       ),
+      alignment: Alignment.center,
+      child: Icon(icon, size: 19, color: enabled ? _green : Colors.black38),
     );
   }
 

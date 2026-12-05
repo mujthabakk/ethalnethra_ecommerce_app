@@ -6,8 +6,8 @@ part of 'catalog_product.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$CatalogProductImpl _$$CatalogProductImplFromJson(Map<String, dynamic> json) =>
-    _$CatalogProductImpl(
+_CatalogProduct _$CatalogProductFromJson(Map<String, dynamic> json) =>
+    _CatalogProduct(
       id: stringFromJson(json['id']),
       nameMl: json['name_ml'] as String? ?? '',
       name: json['name'] as String,
@@ -40,37 +40,36 @@ _$CatalogProductImpl _$$CatalogProductImplFromJson(Map<String, dynamic> json) =>
       type: json['type'] == null ? '' : stringFromJson(json['type']),
     );
 
-Map<String, dynamic> _$$CatalogProductImplToJson(
-  _$CatalogProductImpl instance,
-) => <String, dynamic>{
-  'id': instance.id,
-  'name_ml': instance.nameMl,
-  'name': instance.name,
-  'price': instance.price,
-  'our_price': instance.ourPrice,
-  'final_price': instance.finalPrice,
-  'display_price': instance.displayPrice,
-  'preorder_available': instance.preorderAvailable,
-  'instant_order_available': instance.instantOrderAvailable,
-  'is_custom_order': instance.isCustomOrder,
-  'is_gram_wise': instance.isGramWise,
-  'preorder_order_start_time': instance.preorderOrderStartTime,
-  'preorder_order_end_time': instance.preorderOrderEndTime,
-  'instant_order_start_time': instance.instantOrderStartTime,
-  'instant_order_end_time': instance.instantOrderEndTime,
-  'preorder_price': instance.preorderPrice,
-  'has_discount': instance.hasDiscount,
-  'discount_percentage': instance.discountPercentage,
-  'image_url': instance.imageUrl,
-  'weight': instance.weight,
-  'category': instance.category,
-  'stock': instance.stock,
-  'type': instance.type,
-};
+Map<String, dynamic> _$CatalogProductToJson(_CatalogProduct instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name_ml': instance.nameMl,
+      'name': instance.name,
+      'price': instance.price,
+      'our_price': instance.ourPrice,
+      'final_price': instance.finalPrice,
+      'display_price': instance.displayPrice,
+      'preorder_available': instance.preorderAvailable,
+      'instant_order_available': instance.instantOrderAvailable,
+      'is_custom_order': instance.isCustomOrder,
+      'is_gram_wise': instance.isGramWise,
+      'preorder_order_start_time': instance.preorderOrderStartTime,
+      'preorder_order_end_time': instance.preorderOrderEndTime,
+      'instant_order_start_time': instance.instantOrderStartTime,
+      'instant_order_end_time': instance.instantOrderEndTime,
+      'preorder_price': instance.preorderPrice,
+      'has_discount': instance.hasDiscount,
+      'discount_percentage': instance.discountPercentage,
+      'image_url': instance.imageUrl,
+      'weight': instance.weight,
+      'category': instance.category,
+      'stock': instance.stock,
+      'type': instance.type,
+    };
 
-_$ProductsListResponseImpl _$$ProductsListResponseImplFromJson(
+_ProductsListResponse _$ProductsListResponseFromJson(
   Map<String, dynamic> json,
-) => _$ProductsListResponseImpl(
+) => _ProductsListResponse(
   products: (json['products'] as List<dynamic>)
       .map((e) => CatalogProduct.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -79,8 +78,8 @@ _$ProductsListResponseImpl _$$ProductsListResponseImplFromJson(
   currentPage: intFromJson(json['current_page']),
 );
 
-Map<String, dynamic> _$$ProductsListResponseImplToJson(
-  _$ProductsListResponseImpl instance,
+Map<String, dynamic> _$ProductsListResponseToJson(
+  _ProductsListResponse instance,
 ) => <String, dynamic>{
   'products': instance.products,
   'total': instance.total,

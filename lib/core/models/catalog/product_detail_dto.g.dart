@@ -6,9 +6,9 @@ part of 'product_detail_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$ProductDetailDtoImpl _$$ProductDetailDtoImplFromJson(
+_ProductDetailDto _$ProductDetailDtoFromJson(
   Map<String, dynamic> json,
-) => _$ProductDetailDtoImpl(
+) => _ProductDetailDto(
   id: stringFromJson(json['id']),
   nameMl: json['name_ml'] as String? ?? '',
   name: stringFromJson(json['name']),
@@ -55,37 +55,36 @@ _$ProductDetailDtoImpl _$$ProductDetailDtoImplFromJson(
       : dynamicListFromJson(json['reviews']),
 );
 
-Map<String, dynamic> _$$ProductDetailDtoImplToJson(
-  _$ProductDetailDtoImpl instance,
-) => <String, dynamic>{
-  'id': instance.id,
-  'name_ml': instance.nameMl,
-  'name': instance.name,
-  'price': instance.price,
-  'our_price': instance.ourPrice,
-  'final_price': instance.finalPrice,
-  'display_price': instance.displayPrice,
-  'preorder_available': instance.preorderAvailable,
-  'instant_order_available': instance.instantOrderAvailable,
-  'is_custom_order': instance.isCustomOrder,
-  'is_gram_wise': instance.isGramWise,
-  'preorder_order_start_time': instance.preorderOrderStartTime,
-  'preorder_order_end_time': instance.preorderOrderEndTime,
-  'instant_order_start_time': instance.instantOrderStartTime,
-  'instant_order_end_time': instance.instantOrderEndTime,
-  'preorder_price': instance.preorderPrice,
-  'has_discount': instance.hasDiscount,
-  'discount_percentage': instance.discountPercentage,
-  'image_url': instance.imageUrl,
-  'weight': instance.weight,
-  'category': instance.category,
-  'stock': instance.stock,
-  'type': instance.type,
-  'description': instance.description,
-  'description_ml': instance.descriptionMl,
-  'images': instance.images,
-  'nutritions': instance.nutritions,
-  'rating': instance.rating,
-  'review_count': instance.reviewCount,
-  'reviews': instance.reviews,
-};
+Map<String, dynamic> _$ProductDetailDtoToJson(_ProductDetailDto instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name_ml': instance.nameMl,
+      'name': instance.name,
+      'price': instance.price,
+      'our_price': instance.ourPrice,
+      'final_price': instance.finalPrice,
+      'display_price': instance.displayPrice,
+      'preorder_available': instance.preorderAvailable,
+      'instant_order_available': instance.instantOrderAvailable,
+      'is_custom_order': instance.isCustomOrder,
+      'is_gram_wise': instance.isGramWise,
+      'preorder_order_start_time': instance.preorderOrderStartTime,
+      'preorder_order_end_time': instance.preorderOrderEndTime,
+      'instant_order_start_time': instance.instantOrderStartTime,
+      'instant_order_end_time': instance.instantOrderEndTime,
+      'preorder_price': instance.preorderPrice,
+      'has_discount': instance.hasDiscount,
+      'discount_percentage': instance.discountPercentage,
+      'image_url': instance.imageUrl,
+      'weight': instance.weight,
+      'category': instance.category,
+      'stock': instance.stock,
+      'type': instance.type,
+      'description': instance.description,
+      'description_ml': instance.descriptionMl,
+      'images': instance.images,
+      'nutritions': instance.nutritions,
+      'rating': instance.rating,
+      'review_count': instance.reviewCount,
+      'reviews': instance.reviews,
+    };

@@ -1,5 +1,5 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
 // ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
@@ -9,413 +9,547 @@ part of 'category_item.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
-);
-
-CategoryItem _$CategoryItemFromJson(Map<String, dynamic> json) {
-  return _CategoryItem.fromJson(json);
-}
 
 /// @nodoc
 mixin _$CategoryItem {
-  @JsonKey(fromJson: stringFromJson)
-  String get id => throw _privateConstructorUsedError;
-  @JsonKey(name: 'name_ml')
-  String get nameMl => throw _privateConstructorUsedError;
-  String get name => throw _privateConstructorUsedError;
-  String? get imageUrl => throw _privateConstructorUsedError;
+
+@JsonKey(fromJson: stringFromJson) String get id;@JsonKey(name: 'name_ml') String get nameMl; String get name; String? get imageUrl;
+/// Create a copy of CategoryItem
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CategoryItemCopyWith<CategoryItem> get copyWith => _$CategoryItemCopyWithImpl<CategoryItem>(this as CategoryItem, _$identity);
 
   /// Serializes this CategoryItem to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  Map<String, dynamic> toJson();
 
-  /// Create a copy of CategoryItem
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  $CategoryItemCopyWith<CategoryItem> get copyWith =>
-      throw _privateConstructorUsedError;
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CategoryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.nameMl, nameMl) || other.nameMl == nameMl)&&(identical(other.name, name) || other.name == name)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,nameMl,name,imageUrl);
+
+@override
+String toString() {
+  return 'CategoryItem(id: $id, nameMl: $nameMl, name: $name, imageUrl: $imageUrl)';
+}
+
+
 }
 
 /// @nodoc
-abstract class $CategoryItemCopyWith<$Res> {
-  factory $CategoryItemCopyWith(
-    CategoryItem value,
-    $Res Function(CategoryItem) then,
-  ) = _$CategoryItemCopyWithImpl<$Res, CategoryItem>;
-  @useResult
-  $Res call({
-    @JsonKey(fromJson: stringFromJson) String id,
-    @JsonKey(name: 'name_ml') String nameMl,
-    String name,
-    String? imageUrl,
-  });
-}
+abstract mixin class $CategoryItemCopyWith<$Res>  {
+  factory $CategoryItemCopyWith(CategoryItem value, $Res Function(CategoryItem) _then) = _$CategoryItemCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(fromJson: stringFromJson) String id,@JsonKey(name: 'name_ml') String nameMl, String name, String? imageUrl
+});
 
+
+
+
+}
 /// @nodoc
-class _$CategoryItemCopyWithImpl<$Res, $Val extends CategoryItem>
+class _$CategoryItemCopyWithImpl<$Res>
     implements $CategoryItemCopyWith<$Res> {
-  _$CategoryItemCopyWithImpl(this._value, this._then);
+  _$CategoryItemCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final CategoryItem _self;
+  final $Res Function(CategoryItem) _then;
 
-  /// Create a copy of CategoryItem
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? id = null,
-    Object? nameMl = null,
-    Object? name = null,
-    Object? imageUrl = freezed,
-  }) {
-    return _then(
-      _value.copyWith(
-            id: null == id
-                ? _value.id
-                : id // ignore: cast_nullable_to_non_nullable
-                      as String,
-            nameMl: null == nameMl
-                ? _value.nameMl
-                : nameMl // ignore: cast_nullable_to_non_nullable
-                      as String,
-            name: null == name
-                ? _value.name
-                : name // ignore: cast_nullable_to_non_nullable
-                      as String,
-            imageUrl: freezed == imageUrl
-                ? _value.imageUrl
-                : imageUrl // ignore: cast_nullable_to_non_nullable
-                      as String?,
-          )
-          as $Val,
-    );
-  }
+/// Create a copy of CategoryItem
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? nameMl = null,Object? name = null,Object? imageUrl = freezed,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,nameMl: null == nameMl ? _self.nameMl : nameMl // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
 }
 
-/// @nodoc
-abstract class _$$CategoryItemImplCopyWith<$Res>
-    implements $CategoryItemCopyWith<$Res> {
-  factory _$$CategoryItemImplCopyWith(
-    _$CategoryItemImpl value,
-    $Res Function(_$CategoryItemImpl) then,
-  ) = __$$CategoryItemImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({
-    @JsonKey(fromJson: stringFromJson) String id,
-    @JsonKey(name: 'name_ml') String nameMl,
-    String name,
-    String? imageUrl,
-  });
 }
 
-/// @nodoc
-class __$$CategoryItemImplCopyWithImpl<$Res>
-    extends _$CategoryItemCopyWithImpl<$Res, _$CategoryItemImpl>
-    implements _$$CategoryItemImplCopyWith<$Res> {
-  __$$CategoryItemImplCopyWithImpl(
-    _$CategoryItemImpl _value,
-    $Res Function(_$CategoryItemImpl) _then,
-  ) : super(_value, _then);
 
-  /// Create a copy of CategoryItem
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? id = null,
-    Object? nameMl = null,
-    Object? name = null,
-    Object? imageUrl = freezed,
-  }) {
-    return _then(
-      _$CategoryItemImpl(
-        id: null == id
-            ? _value.id
-            : id // ignore: cast_nullable_to_non_nullable
-                  as String,
-        nameMl: null == nameMl
-            ? _value.nameMl
-            : nameMl // ignore: cast_nullable_to_non_nullable
-                  as String,
-        name: null == name
-            ? _value.name
-            : name // ignore: cast_nullable_to_non_nullable
-                  as String,
-        imageUrl: freezed == imageUrl
-            ? _value.imageUrl
-            : imageUrl // ignore: cast_nullable_to_non_nullable
-                  as String?,
-      ),
-    );
-  }
+/// Adds pattern-matching-related methods to [CategoryItem].
+extension CategoryItemPatterns on CategoryItem {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CategoryItem value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CategoryItem() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CategoryItem value)  $default,){
+final _that = this;
+switch (_that) {
+case _CategoryItem():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CategoryItem value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CategoryItem() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name,  String? imageUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CategoryItem() when $default != null:
+return $default(_that.id,_that.nameMl,_that.name,_that.imageUrl);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name,  String? imageUrl)  $default,) {final _that = this;
+switch (_that) {
+case _CategoryItem():
+return $default(_that.id,_that.nameMl,_that.name,_that.imageUrl);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name,  String? imageUrl)?  $default,) {final _that = this;
+switch (_that) {
+case _CategoryItem() when $default != null:
+return $default(_that.id,_that.nameMl,_that.name,_that.imageUrl);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
 
 @JsonSerializable(fieldRename: FieldRename.snake)
-class _$CategoryItemImpl implements _CategoryItem {
-  const _$CategoryItemImpl({
-    @JsonKey(fromJson: stringFromJson) required this.id,
-    @JsonKey(name: 'name_ml') this.nameMl = '',
-    required this.name,
-    this.imageUrl,
-  });
+class _CategoryItem implements CategoryItem {
+  const _CategoryItem({@JsonKey(fromJson: stringFromJson) required this.id, @JsonKey(name: 'name_ml') this.nameMl = '', required this.name, this.imageUrl});
+  factory _CategoryItem.fromJson(Map<String, dynamic> json) => _$CategoryItemFromJson(json);
 
-  factory _$CategoryItemImpl.fromJson(Map<String, dynamic> json) =>
-      _$$CategoryItemImplFromJson(json);
+@override@JsonKey(fromJson: stringFromJson) final  String id;
+@override@JsonKey(name: 'name_ml') final  String nameMl;
+@override final  String name;
+@override final  String? imageUrl;
 
-  @override
-  @JsonKey(fromJson: stringFromJson)
-  final String id;
-  @override
-  @JsonKey(name: 'name_ml')
-  final String nameMl;
-  @override
-  final String name;
-  @override
-  final String? imageUrl;
+/// Create a copy of CategoryItem
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CategoryItemCopyWith<_CategoryItem> get copyWith => __$CategoryItemCopyWithImpl<_CategoryItem>(this, _$identity);
 
-  @override
-  String toString() {
-    return 'CategoryItem(id: $id, nameMl: $nameMl, name: $name, imageUrl: $imageUrl)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$CategoryItemImpl &&
-            (identical(other.id, id) || other.id == id) &&
-            (identical(other.nameMl, nameMl) || other.nameMl == nameMl) &&
-            (identical(other.name, name) || other.name == name) &&
-            (identical(other.imageUrl, imageUrl) ||
-                other.imageUrl == imageUrl));
-  }
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  int get hashCode => Object.hash(runtimeType, id, nameMl, name, imageUrl);
-
-  /// Create a copy of CategoryItem
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$CategoryItemImplCopyWith<_$CategoryItemImpl> get copyWith =>
-      __$$CategoryItemImplCopyWithImpl<_$CategoryItemImpl>(this, _$identity);
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$CategoryItemImplToJson(this);
-  }
+@override
+Map<String, dynamic> toJson() {
+  return _$CategoryItemToJson(this, );
 }
 
-abstract class _CategoryItem implements CategoryItem {
-  const factory _CategoryItem({
-    @JsonKey(fromJson: stringFromJson) required final String id,
-    @JsonKey(name: 'name_ml') final String nameMl,
-    required final String name,
-    final String? imageUrl,
-  }) = _$CategoryItemImpl;
-
-  factory _CategoryItem.fromJson(Map<String, dynamic> json) =
-      _$CategoryItemImpl.fromJson;
-
-  @override
-  @JsonKey(fromJson: stringFromJson)
-  String get id;
-  @override
-  @JsonKey(name: 'name_ml')
-  String get nameMl;
-  @override
-  String get name;
-  @override
-  String? get imageUrl;
-
-  /// Create a copy of CategoryItem
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$CategoryItemImplCopyWith<_$CategoryItemImpl> get copyWith =>
-      throw _privateConstructorUsedError;
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CategoryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.nameMl, nameMl) || other.nameMl == nameMl)&&(identical(other.name, name) || other.name == name)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
 }
 
-CategoryListResponse _$CategoryListResponseFromJson(Map<String, dynamic> json) {
-  return _CategoryListResponse.fromJson(json);
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,nameMl,name,imageUrl);
+
+@override
+String toString() {
+  return 'CategoryItem(id: $id, nameMl: $nameMl, name: $name, imageUrl: $imageUrl)';
 }
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CategoryItemCopyWith<$Res> implements $CategoryItemCopyWith<$Res> {
+  factory _$CategoryItemCopyWith(_CategoryItem value, $Res Function(_CategoryItem) _then) = __$CategoryItemCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(fromJson: stringFromJson) String id,@JsonKey(name: 'name_ml') String nameMl, String name, String? imageUrl
+});
+
+
+
+
+}
+/// @nodoc
+class __$CategoryItemCopyWithImpl<$Res>
+    implements _$CategoryItemCopyWith<$Res> {
+  __$CategoryItemCopyWithImpl(this._self, this._then);
+
+  final _CategoryItem _self;
+  final $Res Function(_CategoryItem) _then;
+
+/// Create a copy of CategoryItem
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? nameMl = null,Object? name = null,Object? imageUrl = freezed,}) {
+  return _then(_CategoryItem(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,nameMl: null == nameMl ? _self.nameMl : nameMl // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
 
 /// @nodoc
 mixin _$CategoryListResponse {
-  List<CategoryItem> get categories => throw _privateConstructorUsedError;
+
+ List<CategoryItem> get categories;
+/// Create a copy of CategoryListResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CategoryListResponseCopyWith<CategoryListResponse> get copyWith => _$CategoryListResponseCopyWithImpl<CategoryListResponse>(this as CategoryListResponse, _$identity);
 
   /// Serializes this CategoryListResponse to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  Map<String, dynamic> toJson();
 
-  /// Create a copy of CategoryListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  $CategoryListResponseCopyWith<CategoryListResponse> get copyWith =>
-      throw _privateConstructorUsedError;
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CategoryListResponse&&const DeepCollectionEquality().equals(other.categories, categories));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(categories));
+
+@override
+String toString() {
+  return 'CategoryListResponse(categories: $categories)';
+}
+
+
 }
 
 /// @nodoc
-abstract class $CategoryListResponseCopyWith<$Res> {
-  factory $CategoryListResponseCopyWith(
-    CategoryListResponse value,
-    $Res Function(CategoryListResponse) then,
-  ) = _$CategoryListResponseCopyWithImpl<$Res, CategoryListResponse>;
-  @useResult
-  $Res call({List<CategoryItem> categories});
-}
+abstract mixin class $CategoryListResponseCopyWith<$Res>  {
+  factory $CategoryListResponseCopyWith(CategoryListResponse value, $Res Function(CategoryListResponse) _then) = _$CategoryListResponseCopyWithImpl;
+@useResult
+$Res call({
+ List<CategoryItem> categories
+});
 
+
+
+
+}
 /// @nodoc
-class _$CategoryListResponseCopyWithImpl<
-  $Res,
-  $Val extends CategoryListResponse
->
+class _$CategoryListResponseCopyWithImpl<$Res>
     implements $CategoryListResponseCopyWith<$Res> {
-  _$CategoryListResponseCopyWithImpl(this._value, this._then);
+  _$CategoryListResponseCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final CategoryListResponse _self;
+  final $Res Function(CategoryListResponse) _then;
 
-  /// Create a copy of CategoryListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? categories = null}) {
-    return _then(
-      _value.copyWith(
-            categories: null == categories
-                ? _value.categories
-                : categories // ignore: cast_nullable_to_non_nullable
-                      as List<CategoryItem>,
-          )
-          as $Val,
-    );
-  }
+/// Create a copy of CategoryListResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? categories = null,}) {
+  return _then(_self.copyWith(
+categories: null == categories ? _self.categories : categories // ignore: cast_nullable_to_non_nullable
+as List<CategoryItem>,
+  ));
 }
 
-/// @nodoc
-abstract class _$$CategoryListResponseImplCopyWith<$Res>
-    implements $CategoryListResponseCopyWith<$Res> {
-  factory _$$CategoryListResponseImplCopyWith(
-    _$CategoryListResponseImpl value,
-    $Res Function(_$CategoryListResponseImpl) then,
-  ) = __$$CategoryListResponseImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({List<CategoryItem> categories});
 }
 
-/// @nodoc
-class __$$CategoryListResponseImplCopyWithImpl<$Res>
-    extends _$CategoryListResponseCopyWithImpl<$Res, _$CategoryListResponseImpl>
-    implements _$$CategoryListResponseImplCopyWith<$Res> {
-  __$$CategoryListResponseImplCopyWithImpl(
-    _$CategoryListResponseImpl _value,
-    $Res Function(_$CategoryListResponseImpl) _then,
-  ) : super(_value, _then);
 
-  /// Create a copy of CategoryListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? categories = null}) {
-    return _then(
-      _$CategoryListResponseImpl(
-        categories: null == categories
-            ? _value._categories
-            : categories // ignore: cast_nullable_to_non_nullable
-                  as List<CategoryItem>,
-      ),
-    );
-  }
+/// Adds pattern-matching-related methods to [CategoryListResponse].
+extension CategoryListResponsePatterns on CategoryListResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CategoryListResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CategoryListResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CategoryListResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _CategoryListResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CategoryListResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CategoryListResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<CategoryItem> categories)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CategoryListResponse() when $default != null:
+return $default(_that.categories);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<CategoryItem> categories)  $default,) {final _that = this;
+switch (_that) {
+case _CategoryListResponse():
+return $default(_that.categories);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<CategoryItem> categories)?  $default,) {final _that = this;
+switch (_that) {
+case _CategoryListResponse() when $default != null:
+return $default(_that.categories);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
 
 @JsonSerializable(fieldRename: FieldRename.snake)
-class _$CategoryListResponseImpl implements _CategoryListResponse {
-  const _$CategoryListResponseImpl({
-    required final List<CategoryItem> categories,
-  }) : _categories = categories;
+class _CategoryListResponse implements CategoryListResponse {
+  const _CategoryListResponse({required final  List<CategoryItem> categories}): _categories = categories;
+  factory _CategoryListResponse.fromJson(Map<String, dynamic> json) => _$CategoryListResponseFromJson(json);
 
-  factory _$CategoryListResponseImpl.fromJson(Map<String, dynamic> json) =>
-      _$$CategoryListResponseImplFromJson(json);
-
-  final List<CategoryItem> _categories;
-  @override
-  List<CategoryItem> get categories {
-    if (_categories is EqualUnmodifiableListView) return _categories;
-    // ignore: implicit_dynamic_type
-    return EqualUnmodifiableListView(_categories);
-  }
-
-  @override
-  String toString() {
-    return 'CategoryListResponse(categories: $categories)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$CategoryListResponseImpl &&
-            const DeepCollectionEquality().equals(
-              other._categories,
-              _categories,
-            ));
-  }
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  int get hashCode => Object.hash(
-    runtimeType,
-    const DeepCollectionEquality().hash(_categories),
-  );
-
-  /// Create a copy of CategoryListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$CategoryListResponseImplCopyWith<_$CategoryListResponseImpl>
-  get copyWith =>
-      __$$CategoryListResponseImplCopyWithImpl<_$CategoryListResponseImpl>(
-        this,
-        _$identity,
-      );
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$CategoryListResponseImplToJson(this);
-  }
+ final  List<CategoryItem> _categories;
+@override List<CategoryItem> get categories {
+  if (_categories is EqualUnmodifiableListView) return _categories;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_categories);
 }
 
-abstract class _CategoryListResponse implements CategoryListResponse {
-  const factory _CategoryListResponse({
-    required final List<CategoryItem> categories,
-  }) = _$CategoryListResponseImpl;
 
-  factory _CategoryListResponse.fromJson(Map<String, dynamic> json) =
-      _$CategoryListResponseImpl.fromJson;
+/// Create a copy of CategoryListResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CategoryListResponseCopyWith<_CategoryListResponse> get copyWith => __$CategoryListResponseCopyWithImpl<_CategoryListResponse>(this, _$identity);
 
-  @override
-  List<CategoryItem> get categories;
-
-  /// Create a copy of CategoryListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$CategoryListResponseImplCopyWith<_$CategoryListResponseImpl>
-  get copyWith => throw _privateConstructorUsedError;
+@override
+Map<String, dynamic> toJson() {
+  return _$CategoryListResponseToJson(this, );
 }
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CategoryListResponse&&const DeepCollectionEquality().equals(other._categories, _categories));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_categories));
+
+@override
+String toString() {
+  return 'CategoryListResponse(categories: $categories)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CategoryListResponseCopyWith<$Res> implements $CategoryListResponseCopyWith<$Res> {
+  factory _$CategoryListResponseCopyWith(_CategoryListResponse value, $Res Function(_CategoryListResponse) _then) = __$CategoryListResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ List<CategoryItem> categories
+});
+
+
+
+
+}
+/// @nodoc
+class __$CategoryListResponseCopyWithImpl<$Res>
+    implements _$CategoryListResponseCopyWith<$Res> {
+  __$CategoryListResponseCopyWithImpl(this._self, this._then);
+
+  final _CategoryListResponse _self;
+  final $Res Function(_CategoryListResponse) _then;
+
+/// Create a copy of CategoryListResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? categories = null,}) {
+  return _then(_CategoryListResponse(
+categories: null == categories ? _self._categories : categories // ignore: cast_nullable_to_non_nullable
+as List<CategoryItem>,
+  ));
+}
+
+
+}
+
+// dart format on

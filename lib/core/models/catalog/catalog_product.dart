@@ -8,7 +8,7 @@ part 'catalog_product.freezed.dart';
 part 'catalog_product.g.dart';
 
 @freezed
-class CatalogProduct with _$CatalogProduct {
+abstract class CatalogProduct with _$CatalogProduct {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CatalogProduct({
     @JsonKey(fromJson: stringFromJson) required String id,
@@ -99,7 +99,7 @@ CatalogProduct catalogProductFromJsonLoose(Map<String, dynamic> json) {
 }
 
 @freezed
-class ProductsListResponse with _$ProductsListResponse {
+abstract class ProductsListResponse with _$ProductsListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory ProductsListResponse({
     required List<CatalogProduct> products,

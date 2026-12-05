@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/user_avatar.dart';
 import '../../../core/models/user/user_address_models.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/location_user_providers.dart';
@@ -11,11 +12,18 @@ import '../../../core/providers/marketplace_providers.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/widgets/app_network_image.dart';
 import '../v2_assets.dart';
+import '../../../core/widgets/filter_sheet.dart';
 import 'service_assets.dart';
 import 'service_data.dart';
+import 'service_enquiry_screen.dart';
 import 'service_widgets.dart';
+import 'account/account_widgets.dart';
 
 /// Figma "Our Services" home — recommended carousel + all services grid.
+
+/// Turn back on to show the "Recommended for you" carousel again.
+const kShowRecommendedServices = false;
+
 class ServiceHomeScreen extends ConsumerStatefulWidget {
   const ServiceHomeScreen({super.key});
 
@@ -56,20 +64,30 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
     if (i == 1) context.go(AppRouter.kistcherHome);
   }
 
+  /// Every service tile (Real Estate, Buy & Sell and Spare Parts included)
+  /// opens the enquiry form for that service directly: no inner module
+  /// pages, no provider list (POST /api/services/enquiry with its id).
   void _openCategory(ServiceCategory category) {
-    switch (category.route) {
-      case 'real_estate':
-        context.push(AppRouter.realEstateHome);
-      case 'buy_sell':
-        context.push(AppRouter.buySellHome);
-      case 'spare_parts':
-        context.push(AppRouter.sparePartsHome);
-      default:
-        context.push(
-          AppRouter.serviceProviders,
-          extra: {'category': category.name, 'serviceId': category.id},
-        );
-    }
+    context.push(
+      AppRouter.serviceEnquiry,
+      extra: ServiceEnquiryArgs(service: category.name),
+    );
+  }
+
+  /// Filter popup: pick a service, go straight to it (enquiry form or its
+  /// module), no provider list in between.
+  Future<void> _openServiceFilter() async {
+    final categories =
+        ref.read(serviceCatalogProvider).valueOrNull?.categories ??
+        const <ServiceCategory>[];
+    final picked = await showChipFilterSheet(
+      context,
+      title: 'Choose a service',
+      options: [for (final c in categories) c.name],
+      accent: ServiceColors.primary,
+    );
+    if (picked == null || picked.isEmpty || !mounted) return;
+    _openCategory(categories[picked.first]);
   }
 
   List<ServiceCategory> _filtered(List<ServiceCategory> categories) {
@@ -80,6 +98,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AccountColors.use(ProfileTheme.services);
     final catalog = ref.watch(serviceCatalogProvider);
     final categories =
         catalog.valueOrNull?.categories ?? const <ServiceCategory>[];
@@ -97,7 +116,10 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
               SliverToBoxAdapter(child: _buildHeader()),
               SliverToBoxAdapter(child: _buildServiceTabs()),
               SliverToBoxAdapter(child: _buildSearch()),
-              if (_query.trim().isEmpty && recommended.isNotEmpty) ...[
+              // "Recommended for you" carousel is hidden for now.
+              if (kShowRecommendedServices &&
+                  _query.trim().isEmpty &&
+                  recommended.isNotEmpty) ...[
                 SliverToBoxAdapter(child: _buildRecommendedTitle()),
                 SliverToBoxAdapter(child: _buildCarousel(recommended)),
               ],
@@ -168,17 +190,20 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
         children: [
           ServiceCircleButton(
             size: 48,
-            onTap: () => context.push(AppRouter.selectLocation),
+            onTap: () =>
+                context.push(AppRouter.selectLocation, extra: 'services'),
             child: const ServiceIcon(
               ServiceAssets.locationPin,
               size: 22,
               fallback: Icons.location_on_outlined,
+              color: ServiceColors.primary,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: GestureDetector(
-              onTap: () => context.push(AppRouter.selectLocation),
+              onTap: () =>
+                  context.push(AppRouter.selectLocation, extra: 'services'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -200,7 +225,11 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 20,
+                        color: ServiceColors.primary,
+                      ),
                     ],
                   ),
                 ],
@@ -236,16 +265,8 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
           const SizedBox(width: 12),
           GestureDetector(
             onTap: () => context.push(AppRouter.serviceProfile),
-            child: ClipOval(
-              child: Image.asset(
-                ServiceAssets.avatar,
-                width: 46,
-                height: 46,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    const CircleAvatar(radius: 23, child: Icon(Icons.person)),
-              ),
-            ),
+            // Real profile photo from the API (initials when none).
+            child: const UserAvatar(size: 46, color: ServiceColors.primary),
           ),
         ],
       ),
@@ -365,8 +386,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
           const SizedBox(width: 12),
           ServiceCircleButton(
             size: 52,
-            onTap: () =>
-                context.push(AppRouter.serviceProviders, extra: 'Services'),
+            onTap: _openServiceFilter,
             child: const ServiceIcon(
               ServiceAssets.filter,
               size: 22,
@@ -390,8 +410,7 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
             ),
           ),
           GestureDetector(
-            onTap: () =>
-                context.push(AppRouter.serviceProviders, extra: 'Services'),
+            onTap: _openServiceFilter,
             child: Text(
               'see all',
               style: servicePoppins(size: 15, color: ServiceColors.primary),
@@ -416,8 +435,11 @@ class _ServiceHomeScreenState extends ConsumerState<ServiceHomeScreen> {
               child: _RecommendedCard(
                 item: items[i],
                 onTap: () => context.push(
-                  AppRouter.serviceProviders,
-                  extra: items[i].category,
+                  AppRouter.serviceEnquiry,
+                  extra: ServiceEnquiryArgs(
+                    service: items[i].category,
+                    title: items[i].title,
+                  ),
                 ),
               ),
             ),

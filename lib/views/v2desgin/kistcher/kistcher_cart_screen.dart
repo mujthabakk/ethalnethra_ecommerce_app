@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/models/orders/orders_models.dart' show BillCharge;
 import '../../../core/providers/kitchen_providers.dart';
+import '../../../core/repositories/kitchen_repository.dart' show KitchenOffer;
 import '../../../core/routes/app_router.dart';
 import '../../../core/widgets/app_network_image.dart';
 import 'kistcher_assets.dart';
@@ -34,13 +37,20 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
   static const _innerPad = 33.0;
   int _delivery = 0;
   int _discount = 0;
+  List<BillCharge> _extras = const [];
 
   final _promo = TextEditingController();
   List<_CartItem> _items = const [];
 
+  /// Promo codes of the cart's restaurant (GET .../restaurants/{id}/offers).
+  List<KitchenOffer> _offers = const [];
+  String _offersFor = '';
+
   @override
   void initState() {
     super.initState();
+    // Code picked from a restaurant offer card.
+    _promo.text = GetStorage().read<String>('kitchen_promo_code') ?? '';
     _load();
   }
 
@@ -52,11 +62,27 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
 
   Future<void> _load() async {
     try {
-      final cart = await ref.read(kitchenRepositoryProvider).fetchCart();
+      final repo = ref.read(kitchenRepositoryProvider);
+      final cart = await repo.fetchCart();
       if (!mounted) return;
+      final rid = cart.restaurantId;
+      if (rid.isNotEmpty && rid != _offersFor) {
+        _offersFor = rid;
+        repo
+            .fetchOffers(rid)
+            .then((v) {
+              if (mounted) {
+                setState(
+                  () => _offers = v.where((o) => o.code.isNotEmpty).toList(),
+                );
+              }
+            })
+            .catchError((_) {});
+      }
       setState(() {
         _delivery = cart.deliveryCharge;
         _discount = cart.discount;
+        _extras = cart.extraCharges;
         _items = cart.items
             .map(
               (line) => _CartItem(
@@ -102,7 +128,9 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
     if (code.isEmpty) return;
     try {
       await ref.read(kitchenRepositoryProvider).applyPromo(code);
+      await GetStorage().remove('kitchen_promo_code');
       await _load();
+      if (mounted) showAppToast(context, 'Promo code $code applied');
     } catch (e) {
       if (!mounted) return;
       showAppToast(context, e);
@@ -112,7 +140,10 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
   int get _subtotal =>
       _items.fold(0, (sum, item) => sum + item.price * item.qty);
 
-  int get _total => _items.isEmpty ? 0 : _subtotal + _delivery - _discount;
+  int get _extrasTotal => _extras.fold(0, (sum, c) => sum + c.amount.round());
+
+  int get _total =>
+      _items.isEmpty ? 0 : _subtotal + _delivery + _extrasTotal - _discount;
 
   @override
   Widget build(BuildContext context) {
@@ -160,6 +191,10 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: _innerPad),
                   child: _buildPromo(),
                 ),
+                if (_items.isNotEmpty && _offers.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _buildOfferCodes(),
+                ],
                 const SizedBox(height: 37),
                 Padding(
                   padding: const EdgeInsets.only(left: _innerPad, right: 40),
@@ -201,6 +236,95 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Available codes for this restaurant: tap one to fill and apply it.
+  Widget _buildOfferCodes() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _innerPad),
+          child: Text(
+            'Available offers',
+            style: GoogleFonts.poppins(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: Colors.black,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 64,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: _innerPad),
+            itemCount: _offers.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final o = _offers[i];
+              final applied =
+                  _promo.text.trim().toUpperCase() == o.code.toUpperCase() &&
+                  _discount > 0;
+              return GestureDetector(
+                onTap: () {
+                  _promo.text = o.code;
+                  _applyPromo();
+                },
+                child: Container(
+                  width: 210,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: applied ? _accent : const Color(0xFFFFFEE9),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.black26),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            o.code,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            applied ? 'Applied' : 'Tap to apply',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        o.detail.isNotEmpty ? o.detail : o.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -315,6 +439,9 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
           dash,
           row('Delivery', _items.isEmpty ? 0 : _delivery),
           dash,
+          // Packaging fee, taxes… (API pricing breakdown).
+          if (_items.isNotEmpty)
+            for (final c in _extras) ...[row(c.label, c.amount.round()), dash],
           row('Discount', _items.isEmpty ? 0 : _discount),
           dash,
           const SizedBox(height: 6),

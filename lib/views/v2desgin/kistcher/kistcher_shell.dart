@@ -9,8 +9,9 @@ import 'kistcher_cart_screen.dart';
 import 'kistcher_glass.dart';
 import 'kistcher_home_screen.dart';
 import 'kistcher_profile_screen.dart';
-import 'kistcher_restaurant_screen.dart';
+import 'kistcher_restaurants_screen.dart';
 import 'kistcher_wishlist_screen.dart';
+import '../service/account/account_widgets.dart';
 
 /// Kitchen shell — Home, Restaurant, Wishlist, Cart and Profile tabs.
 class KistcherShell extends StatefulWidget {
@@ -42,6 +43,7 @@ class _KistcherShellState extends State<KistcherShell> {
 
   @override
   Widget build(BuildContext context) {
+    AccountColors.use(ProfileTheme.kitchen);
     final bottomPad = MediaQuery.paddingOf(context).bottom;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -57,7 +59,8 @@ class _KistcherShellState extends State<KistcherShell> {
                 index: _navIndex,
                 children: [
                   const KistcherHomeScreen(),
-                  KistcherRestaurantScreen(
+                  // Kitchen tab: list of restaurants (tap → its menu).
+                  KistcherRestaurantsScreen(
                     onBack: _goHome,
                     bottomInset: _navClearance,
                   ),

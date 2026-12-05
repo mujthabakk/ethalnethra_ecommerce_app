@@ -17,6 +17,12 @@ class ApiException implements Exception {
     }
     final data = e.response?.data;
     if (data is Map<String, dynamic>) {
+      // 422: prefer the field error (e.g. errors.coupon_code) over the
+      // generic "The given data was invalid.".
+      if (status == 422) {
+        final fieldMsg = _firstFieldError(data);
+        if (fieldMsg != null) return ApiException(fieldMsg, statusCode: status);
+      }
       final msg = data['message'];
       if (msg is String && msg.isNotEmpty) {
         final lower = msg.toLowerCase();
@@ -46,6 +52,7 @@ class ApiException implements Exception {
         final first = value.first;
         if (first is String && first.isNotEmpty) return first;
       }
+      if (value is String && value.isNotEmpty) return value;
     }
     return null;
   }

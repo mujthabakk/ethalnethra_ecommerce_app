@@ -9,7 +9,7 @@ part 'category_item.freezed.dart';
 part 'category_item.g.dart';
 
 @freezed
-class CategoryItem with _$CategoryItem {
+abstract class CategoryItem with _$CategoryItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CategoryItem({
     @JsonKey(fromJson: stringFromJson) required String id,
@@ -23,7 +23,7 @@ class CategoryItem with _$CategoryItem {
 }
 
 @freezed
-class CategoryListResponse with _$CategoryListResponse {
+abstract class CategoryListResponse with _$CategoryListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CategoryListResponse({required List<CategoryItem> categories}) =
       _CategoryListResponse;

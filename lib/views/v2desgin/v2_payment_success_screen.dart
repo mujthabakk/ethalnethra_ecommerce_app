@@ -8,9 +8,16 @@ import 'v2_assets.dart';
 
 /// Figma Payment Success — check graphic + Track / Home actions.
 class V2PaymentSuccessScreen extends StatelessWidget {
-  const V2PaymentSuccessScreen({super.key, this.orderId = 'IT-ORD-23984XQ7'});
+  const V2PaymentSuccessScreen({
+    super.key,
+    this.orderId = '',
+    this.cashOnDelivery = false,
+  });
 
   final String orderId;
+
+  /// Cash on Delivery: nothing was paid yet, so say "Order Placed".
+  final bool cashOnDelivery;
 
   static const _green = Color(0xFF0E5A03);
 
@@ -50,7 +57,7 @@ class V2PaymentSuccessScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 28),
                 Text(
-                  'Payment Successfull',
+                  cashOnDelivery ? 'Order Placed' : 'Payment Successful',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontSize: 24,
@@ -69,15 +76,16 @@ class V2PaymentSuccessScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text(
-                  'Order ID: $orderId',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black,
+                if (orderId.isNotEmpty)
+                  Text(
+                    'Order ID: $orderId',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
                   ),
-                ),
                 const Spacer(flex: 3),
                 SizedBox(
                   width: double.infinity,

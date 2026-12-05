@@ -8,7 +8,7 @@ part 'pincode_item.freezed.dart';
 part 'pincode_item.g.dart';
 
 @freezed
-class PincodeItem with _$PincodeItem {
+abstract class PincodeItem with _$PincodeItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory PincodeItem({
     @JsonKey(fromJson: stringFromJson) required String id,
@@ -50,7 +50,7 @@ Map<String, dynamic> _normalizePincodeJson(Map<String, dynamic> json) {
 }
 
 @freezed
-class PincodesListResponse with _$PincodesListResponse {
+abstract class PincodesListResponse with _$PincodesListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory PincodesListResponse({required List<PincodeItem> pincodes}) =
       _PincodesListResponse;

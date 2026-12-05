@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/widgets/cart_count_badge.dart';
 import '../../core/models/catalog/catalog_product.dart';
 import '../../core/providers/catalog_providers.dart';
 import '../../core/providers/favorites_providers.dart';
@@ -11,6 +12,7 @@ import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
 
 import '../../core/utils/auth_guard.dart';
+import '../../core/utils/cart_actions.dart';
 
 /// Figma category product listing (sidebar + 2-col product cards).
 class V2CategoryProductsScreen extends ConsumerStatefulWidget {
@@ -18,10 +20,14 @@ class V2CategoryProductsScreen extends ConsumerStatefulWidget {
     super.key,
     this.initialCategory = '',
     this.search = '',
+    this.openFilters = false,
   });
 
   final String initialCategory;
   final String search;
+
+  /// Opened from the Mart home filter button: show the Filters sheet.
+  final bool openFilters;
 
   @override
   ConsumerState<V2CategoryProductsScreen> createState() =>
@@ -37,12 +43,183 @@ class _V2CategoryProductsScreenState
   String? _sort;
   final _searchController = TextEditingController();
 
+  // Filter popup state (applied to the API results).
+  int? _maxPrice;
+  bool _offersOnly = false;
+  String _type = ''; // '', 'instant', 'preorder'
+
+  static const _sortLabels = {
+    'popular': 'Popular',
+    'price_asc': 'Price: low to high',
+    'price_desc': 'Price: high to low',
+  };
+
+  Future<void> _openFilters() async {
+    var sort = _sort ?? 'popular';
+    var maxPrice = _maxPrice;
+    var offers = _offersOnly;
+    var type = _type;
+    final apply = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, set) {
+          Widget title(String t) => Padding(
+            padding: const EdgeInsets.only(top: 14, bottom: 8),
+            child: Text(
+              t,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+          Widget choice(String label, bool on, VoidCallback tap) => ChoiceChip(
+            label: Text(label),
+            selected: on,
+            selectedColor: const Color(0xFFD1E0CF),
+            onSelected: (_) => set(tap),
+          );
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Filters',
+                          style: GoogleFonts.poppins(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => set(() {
+                          sort = 'popular';
+                          maxPrice = null;
+                          offers = false;
+                          type = '';
+                        }),
+                        child: const Text('Clear all'),
+                      ),
+                    ],
+                  ),
+                  title('Sort by'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final e in _sortLabels.entries)
+                        choice(e.value, sort == e.key, () => sort = e.key),
+                    ],
+                  ),
+                  title('Price'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      choice('Any', maxPrice == null, () => maxPrice = null),
+                      for (final v in const [50, 100, 200, 500])
+                        choice('Under ₹$v', maxPrice == v, () => maxPrice = v),
+                    ],
+                  ),
+                  title('Offers'),
+                  choice(
+                    'Only products on offer',
+                    offers,
+                    () => offers = !offers,
+                  ),
+                  title('Order type'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      choice('All', type.isEmpty, () => type = ''),
+                      choice(
+                        'Instant',
+                        type == 'instant',
+                        () => type = 'instant',
+                      ),
+                      choice(
+                        'Pre-order',
+                        type == 'preorder',
+                        () => type = 'preorder',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0E5A03),
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => Navigator.of(sheet).pop(true),
+                      child: const Text('Apply'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (apply != true || !mounted) return;
+    setState(() {
+      _sort = sort == 'popular' ? null : sort;
+      _maxPrice = maxPrice;
+      _offersOnly = offers;
+      _type = type;
+    });
+  }
+
+  List<CatalogProduct> _applyFilters(List<CatalogProduct> list) {
+    var out = list.where((p) {
+      if (_maxPrice != null && p.displayPrice > _maxPrice!) return false;
+      if (_offersOnly && !p.hasDiscount) return false;
+      if (_type == 'instant' && !p.instantOrderAvailable) return false;
+      if (_type == 'preorder' && !p.preorderAvailable) return false;
+      return true;
+    }).toList();
+    if (_sort == 'price_asc') {
+      out.sort((a, b) => a.displayPrice.compareTo(b.displayPrice));
+    } else if (_sort == 'price_desc') {
+      out.sort((a, b) => b.displayPrice.compareTo(a.displayPrice));
+    }
+    return out;
+  }
+
+  bool _chipActive(String f) => switch (f) {
+    'Sort by' => _sort != null,
+    'Price' => _maxPrice != null,
+    'Offers' => _offersOnly,
+    'Type' => _type.isNotEmpty,
+    _ => false,
+  };
+
   @override
   void initState() {
     super.initState();
     _selected = widget.initialCategory;
     _search = widget.search;
     _searchController.text = widget.search;
+    if (widget.openFilters) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openFilters();
+      });
+    }
   }
 
   @override
@@ -169,6 +346,25 @@ class _V2CategoryProductsScreenState
               ),
             ),
           ),
+          const SizedBox(width: 10),
+          GestureDetector(
+            onTap: () => context.push(AppRouter.v2Cart),
+            child: CartCountBadge(
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF2F2F2),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.shopping_cart_outlined,
+                  size: 19,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -188,17 +384,15 @@ class _V2CategoryProductsScreenState
               color: Colors.grey.shade800,
             ),
             pad: 10,
+            onTap: _openFilters,
           ),
           const SizedBox(width: 8),
           ..._filters.map((f) {
             return Padding(
               padding: const EdgeInsets.only(right: 8),
               child: _chip(
-                onTap: f == 'Sort by'
-                    ? () => setState(() {
-                        _sort = _sort == 'popular' ? 'price_asc' : 'popular';
-                      })
-                    : null,
+                onTap: _openFilters,
+                active: _chipActive(f),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -228,9 +422,20 @@ class _V2CategoryProductsScreenState
     );
   }
 
-  Widget _chip({required Widget child, double pad = 12, VoidCallback? onTap}) {
+  Widget _chip({
+    required Widget child,
+    double pad = 12,
+    VoidCallback? onTap,
+    bool active = false,
+  }) {
     final box = Container(
       height: 36,
+      foregroundDecoration: active
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFF0E5A03), width: 1.4),
+            )
+          : null,
       padding: EdgeInsets.symmetric(horizontal: pad),
       alignment: Alignment.center,
       decoration: BoxDecoration(
@@ -267,7 +472,7 @@ class _V2CategoryProductsScreenState
                   label,
                   textAlign: TextAlign.center,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  softWrap: false,
                   style: GoogleFonts.poppins(
                     fontSize: 11.5,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
@@ -298,7 +503,9 @@ class _V2CategoryProductsScreenState
         ),
       );
     }
-    final source = products.valueOrNull ?? const <CatalogProduct>[];
+    final source = _applyFilters(
+      products.valueOrNull ?? const <CatalogProduct>[],
+    );
     final items = source
         .map(
           (p) => _Product(
@@ -306,12 +513,14 @@ class _V2CategoryProductsScreenState
             image: p.imageUrl,
             name: p.name,
             weight: p.weight,
-            price: p.displayPrice.round(),
+            price: (p.displayPrice > 0 ? p.displayPrice : p.finalPrice).round(),
             oldPrice: p.price.round(),
             unit: p.category,
             bg: const Color(0xFFF4F7EF),
             badgeInImage: !p.hasDiscount,
             badge: p.hasDiscount ? '${p.discountPercentage.round()} % OFF' : '',
+            canInstant: p.instantOrderAvailable,
+            canPreorder: p.preorderAvailable,
           ),
         )
         .toList();
@@ -342,6 +551,14 @@ class _V2CategoryProductsScreenState
               context.push(AppRouter.v2ProductDetails, extra: {'id': p.id}),
           child: _ProductCard(
             product: p,
+            liked: favoriteIdsContain(
+              ref.watch(favoritesNotifierProvider).valueOrNull ?? const [],
+              p.id,
+            ),
+            onInstant: () =>
+                addProductToCart(context, ref, p.id, preorder: false),
+            onPreorder: () =>
+                addProductToCart(context, ref, p.id, preorder: true),
             onLike: () async {
               if (!await ensureLoggedIn(context, ref)) return;
               try {
@@ -372,8 +589,13 @@ class _Product {
     required this.bg,
     required this.badgeInImage,
     this.badge = '',
+    this.canInstant = true,
+    this.canPreorder = false,
   });
 
+  /// From `instant_order_available` / `preorder_available`.
+  final bool canInstant;
+  final bool canPreorder;
   final String id;
   final String image;
   final String name;
@@ -387,10 +609,20 @@ class _Product {
 }
 
 class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product, required this.onLike});
+  const _ProductCard({
+    required this.product,
+    required this.onLike,
+    required this.onInstant,
+    required this.onPreorder,
+    this.liked = false,
+  });
 
+  /// Saved in GET /api/favorites.
+  final bool liked;
   final _Product product;
   final VoidCallback onLike;
+  final VoidCallback onInstant;
+  final VoidCallback onPreorder;
 
   static const _green = Color(0xFF0E5A03);
   static const _yellow = Color(0xFFFFD600);
@@ -441,7 +673,7 @@ class _ProductCard extends StatelessWidget {
                     child: GestureDetector(
                       onTap: onLike,
                       child: Icon(
-                        Icons.favorite_border,
+                        liked ? Icons.favorite : Icons.favorite_border,
                         size: 18,
                         color: const Color(0xFFE53935),
                       ),
@@ -501,15 +733,18 @@ class _ProductCard extends StatelessWidget {
                                     color: Colors.black,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '₹ ${product.oldPrice}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    color: Colors.grey.shade500,
-                                    decoration: TextDecoration.lineThrough,
+                                // MRP only when it is really higher.
+                                if (product.oldPrice > product.price) ...[
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '₹ ${product.oldPrice}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade500,
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                             Text(
@@ -535,57 +770,61 @@ class _ProductCard extends StatelessWidget {
                     ],
                   ),
                   const Spacer(),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 29,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _green,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                  // Only the order types this product allows.
+                  if (product.canInstant)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 29,
+                      child: ElevatedButton(
+                        onPressed: onInstant,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _green,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        'Instant Order',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          height: 1,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 29,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _yellow,
-                        foregroundColor: Colors.black,
-                        elevation: 0,
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Text(
-                        'Pre - order',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          height: 1,
-                          color: Colors.black,
+                        child: Text(
+                          'Instant Order',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            height: 1,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  if (product.canInstant && product.canPreorder)
+                    const SizedBox(height: 6),
+                  if (product.canPreorder)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 29,
+                      child: ElevatedButton(
+                        onPressed: onPreorder,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _yellow,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: Text(
+                          'Pre - order',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            height: 1,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

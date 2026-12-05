@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -256,11 +257,14 @@ class V2SocialRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _bubble(onTap: onGoogle, child: const _GoogleMark()),
-            const SizedBox(width: 16),
-            _bubble(
-              onTap: onApple,
-              child: const Icon(Icons.apple, size: 26, color: Colors.black),
-            ),
+            // Apple sign-in is iOS only (not offered on Android).
+            if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+              const SizedBox(width: 16),
+              _bubble(
+                onTap: onApple,
+                child: const Icon(Icons.apple, size: 26, color: Colors.black),
+              ),
+            ],
           ],
         ),
       ],

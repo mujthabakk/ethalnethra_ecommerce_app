@@ -49,12 +49,32 @@ class AppTheme {
           foregroundColor: AppColors.white,
           elevation: 0,
           minimumSize: const Size(double.infinity, 67),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          // Height comes from minimumSize (67); keep vertical padding small so
+          // buttons placed in shorter boxes (40-56px) don't clip their label.
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(19),
           ),
           textStyle: AppTextStyles.buttonLarge,
         ),
+      ),
+
+      // Chips: dark readable label + green tick when selected (the default
+      // M3 selected label used onSecondary = white on a pale fill).
+      chipTheme: ChipThemeData(
+        labelStyle: GoogleFonts.poppins(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: AppColors.darkBackground,
+        ),
+        secondaryLabelStyle: GoogleFonts.poppins(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: AppColors.darkBackground,
+        ),
+        checkmarkColor: AppColors.darkBackground,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       ),
 
       // Input Decoration Theme

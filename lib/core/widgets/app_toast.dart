@@ -64,6 +64,15 @@ String _clean(Object? message) {
 String friendlyDioMessage(DioException e) {
   final data = e.response?.data;
   if (data is Map) {
+    // 422: the field error (e.g. errors.coupon_code) is more useful than
+    // Laravel's generic "The given data was invalid.".
+    final errors0 = data['errors'];
+    if (e.response?.statusCode == 422 && errors0 is Map) {
+      for (final v in errors0.values) {
+        if (v is List && v.isNotEmpty) return v.first.toString();
+        if (v is String && v.isNotEmpty) return v;
+      }
+    }
     final msg = data['message'] ?? data['error'];
     if (msg is String && msg.trim().isNotEmpty) return msg.trim();
     final errors = data['errors'];

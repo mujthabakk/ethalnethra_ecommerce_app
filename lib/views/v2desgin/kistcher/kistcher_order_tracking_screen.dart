@@ -9,10 +9,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/providers/location_user_providers.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/utils/road_route.dart';
 import '../../../core/widgets/app_network_image.dart';
 import '../../../core/widgets/app_toast.dart';
-import '../v2_assets.dart';
-import 'kistcher_assets.dart';
+import '../../../core/widgets/tip_sheet.dart';
+import '../driver_chat_screen.dart';
 import '../../../core/models/orders/track_coords.dart';
 
 /// Figma Kitchen "Tracking Order" — light Google map with black route,
@@ -74,7 +75,15 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
     final activeStep = _stepFor(rawStatus);
     final coords = track != null && track.coords.hasRoute ? track.coords : null;
     final live = coords != null && coords.hasRoute;
-    final route = live ? [coords.rider!, coords.dest!] : _route;
+    // Road route from Google (Routes API); straight line until it loads.
+    final road = live
+        ? ref
+              .watch(roadRouteProvider(RouteKey(coords.rider!, coords.dest!)))
+              .valueOrNull
+        : null;
+    final route = live
+        ? routePoints(road, coords.rider!, coords.dest!)
+        : _route;
     final camera = live ? coords.center! : const LatLng(10.5288, 76.2140);
     final media = MediaQuery.of(context);
     // Sheet starts where the Figma map ends (302 of a 932 frame).
@@ -93,11 +102,34 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
               right: 0,
               height: sheetTop + 40,
               child: GoogleMap(
-                key: ValueKey(camera),
+                // Rebuilt when the road route arrives so it is framed again.
+                key: ValueKey('$camera-${route.length}'),
                 initialCameraPosition: CameraPosition(
                   target: camera,
                   zoom: 15.6,
                 ),
+                onMapCreated: (c) {
+                  if (!live || route.length < 2) return;
+                  var so = route.first.latitude, no = so;
+                  var we = route.first.longitude, ea = we;
+                  for (final p in route) {
+                    if (p.latitude < so) so = p.latitude;
+                    if (p.latitude > no) no = p.latitude;
+                    if (p.longitude < we) we = p.longitude;
+                    if (p.longitude > ea) ea = p.longitude;
+                  }
+                  Future.delayed(const Duration(milliseconds: 300), () {
+                    c.animateCamera(
+                      CameraUpdate.newLatLngBounds(
+                        LatLngBounds(
+                          southwest: LatLng(so, we),
+                          northeast: LatLng(no, ea),
+                        ),
+                        50,
+                      ),
+                    );
+                  });
+                },
                 style: _mapStyle,
                 padding: EdgeInsets.only(top: media.padding.top + 60),
                 zoomControlsEnabled: false,
@@ -109,7 +141,7 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                     polylineId: const PolylineId('route'),
                     color: Colors.black,
                     width: 5,
-                    jointType: JointType.mitered,
+                    jointType: JointType.round,
                     points: route,
                   ),
                 },
@@ -222,11 +254,18 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                       )
                     else if (orderId.isNotEmpty) ...[
                       _buildStepper(activeStep),
+                      if ((track?.deliveryCode ?? '').isNotEmpty &&
+                          activeStep < 3) ...[
+                        const SizedBox(height: 26),
+                        _buildDeliveryCode(track!.deliveryCode),
+                      ],
                       const SizedBox(height: 40),
                       _buildPartner(
                         context,
                         track?.driverName ?? '',
                         track?.driverPhone ?? '',
+                        assignedFlag: track?.driverAssigned ?? false,
+                        avatar: track?.driverAvatar ?? '',
                       ),
                     ],
                     const SizedBox(height: 34),
@@ -261,6 +300,32 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                         )),
                         const SizedBox(height: 12),
                       ],
+                    if (orderId.isNotEmpty && !cancelled && track != null) ...[
+                      const SizedBox(height: 24),
+                      DriverTipBanner(
+                        color: _cream,
+                        accent: Colors.black,
+                        onPay: () => showDriverTipSheet(
+                          context,
+                          accent: Colors.black,
+                          send: (amount) => ref
+                              .read(kitchenRepositoryProvider)
+                              .tip(orderId, amount),
+                        ),
+                      ),
+                      // Cancel only before the food is picked up.
+                      if (activeStep <= 1)
+                        TextButton(
+                          onPressed: () => _cancel(context, ref),
+                          child: Text(
+                            'Cancel order',
+                            style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.red.shade700,
+                            ),
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),
@@ -269,6 +334,33 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _cancel(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Cancel this order?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Keep order'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Cancel order'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(kitchenRepositoryProvider).cancelOrder(orderId);
+      ref.invalidate(kitchenTrackProvider(orderId));
+      if (context.mounted) showAppToast(context, 'Order cancelled');
+    } catch (e) {
+      if (context.mounted) showAppToast(context, e);
+    }
   }
 
   int _stepFor(String status) {
@@ -332,10 +424,10 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
 
   Widget _buildStepper(int activeStep) {
     const steps = [
-      (KistcherAssets.trackAccepted, 18.0, 14.0, 'Accepted'),
-      (KistcherAssets.trackPacked, 17.0, 17.0, 'Packed'),
-      (KistcherAssets.trackPickup, 23.0, 17.0, 'Pickup'),
-      (KistcherAssets.trackDelivered, 21.0, 21.0, 'Delivered'),
+      (Icons.check_rounded, 0.0, 0.0, 'Accepted'),
+      (Icons.soup_kitchen_outlined, 0.0, 0.0, 'Preparing'),
+      (Icons.delivery_dining_rounded, 0.0, 0.0, 'On the way'),
+      (Icons.home_rounded, 0.0, 0.0, 'Delivered'),
     ];
     const circle = 38.0;
 
@@ -369,10 +461,10 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Image.asset(
+                    child: Icon(
                       steps[i].$1,
-                      width: steps[i].$2,
-                      height: steps[i].$3,
+                      size: 20,
+                      color: i <= activeStep ? Colors.black : Colors.black45,
                     ),
                   ),
                 ),
@@ -398,12 +490,67 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
     );
   }
 
+  /// Handover OTP card (`delivery_code` from the track API).
+  Widget _buildDeliveryCode(String code) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: _cream,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _accent),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.lock_outline_rounded, color: _ink),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Delivery code',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _ink,
+                  ),
+                ),
+                Text(
+                  'Share with the delivery partner at handover',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: Colors.black54,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            code,
+            style: GoogleFonts.poppins(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 4,
+              color: _ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPartner(
     BuildContext context,
     String driverName,
-    String driverPhone,
-  ) {
+    String driverPhone, {
+    bool assignedFlag = false,
+    String avatar = '',
+  }) {
     Future<void> open(String scheme) async {
+      if (driverPhone.isEmpty) {
+        showAppToast(context, 'The delivery partner has not been assigned yet');
+        return;
+      }
       final ok = await launchUrl(Uri(scheme: scheme, path: driverPhone));
       if (!ok && context.mounted) {
         showAppToast(
@@ -413,36 +560,48 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
       }
     }
 
-    Widget action(String asset, double w, double h, VoidCallback onTap) =>
+    final assigned =
+        assignedFlag || driverName.isNotEmpty || driverPhone.isNotEmpty;
+    Widget action(IconData icon, bool enabled, VoidCallback onTap) =>
         GestureDetector(
           onTap: onTap,
           child: Container(
             width: 43,
             height: 43,
-            decoration: const BoxDecoration(
-              color: _cream,
+            decoration: BoxDecoration(
+              color: enabled ? _cream : const Color(0xFFEDEDED),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Image.asset(asset, width: w, height: h),
+            child: Icon(
+              icon,
+              size: 20,
+              color: enabled ? Colors.black : Colors.black38,
+            ),
           ),
         );
-    final assigned = driverName.isNotEmpty || driverPhone.isNotEmpty;
 
     return Row(
       children: [
+        // Driver photo from the API (`driver.avatar_url`), else an icon.
         ClipOval(
-          child: Image.asset(
-            V2Assets.trackDriver,
-            width: 46,
-            height: 46,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const CircleAvatar(
-              radius: 23,
-              backgroundColor: _cream,
-              child: Icon(Icons.person, color: Colors.black),
-            ),
-          ),
+          child: avatar.startsWith('http')
+              ? Image.network(
+                  avatar,
+                  width: 46,
+                  height: 46,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const CircleAvatar(
+                    radius: 23,
+                    backgroundColor: _cream,
+                    child: Icon(Icons.person, color: Colors.black),
+                  ),
+                )
+              : const CircleAvatar(
+                  radius: 23,
+                  backgroundColor: _cream,
+                  child: Icon(Icons.person, color: Colors.black),
+                ),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -473,11 +632,32 @@ class KistcherOrderTrackingScreen extends ConsumerWidget {
             ],
           ),
         ),
-        if (driverPhone.isNotEmpty) ...[
-          action(KistcherAssets.trackCall, 16, 21, () => open('tel')),
-          const SizedBox(width: 12),
-          action(KistcherAssets.trackChat, 21, 21, () => open('sms')),
-        ],
+        // Always visible; before assignment a tap explains why.
+        action(Icons.call_rounded, driverPhone.isNotEmpty, () => open('tel')),
+        const SizedBox(width: 12),
+        action(
+          Icons.chat_bubble_rounded,
+          assigned,
+          // In-app chat: GET/POST /api/kitchen/orders/{id}/driver-chat.
+          () {
+            if (!assigned) {
+              showAppToast(
+                context,
+                'You can chat once a delivery partner is assigned',
+              );
+              return;
+            }
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DriverChatScreen(
+                  orderId: orderId,
+                  kitchen: true,
+                  driverName: driverName,
+                ),
+              ),
+            );
+          },
+        ),
       ],
     );
   }

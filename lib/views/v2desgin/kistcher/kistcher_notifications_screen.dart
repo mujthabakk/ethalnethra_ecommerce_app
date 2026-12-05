@@ -27,11 +27,33 @@ class KistcherNotificationsScreen extends ConsumerWidget {
     stops: [0.0, 0.2, 0.46, 0.73, 0.93],
   );
 
+  /// Kitchen notification artwork per type (was always the deals icon).
+  static String _assetFor(String title, String type) {
+    final t = '$type ${title.toLowerCase()}';
+    if (t.contains('on_way') || t.contains('way') || t.contains('dispatch')) {
+      return KistcherAssets.notifOnTheWay;
+    }
+    if (t.contains('confirm')) return KistcherAssets.notifConfirmed;
+    if (t.contains('message') || t.contains('chat')) {
+      return KistcherAssets.notifMessage;
+    }
+    if (t.contains('reschedul') || t.contains('delay') || t.contains('late')) {
+      return KistcherAssets.notifLate;
+    }
+    if (t.contains('complet') || t.contains('deliver')) {
+      return KistcherAssets.notifDelivered;
+    }
+    if (t.contains('rate') || t.contains('favo') || t.contains('wish')) {
+      return KistcherAssets.notifFavorites;
+    }
+    return KistcherAssets.notifDeals;
+  }
+
   List<_Notice> _map(List<InboxNotification> items) {
     return items
         .map(
           (item) => _Notice(
-            KistcherAssets.notifDeals,
+            _assetFor(item.title, item.type),
             item.title,
             item.timestamp,
             item.message,

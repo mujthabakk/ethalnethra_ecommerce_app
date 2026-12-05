@@ -1,14 +1,21 @@
 import 'dart:ui';
 
+import 'package:dio/dio.dart';
+
 import 'package:flutter/material.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/providers/location_user_providers.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/repositories/kitchen_repository.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/utils/auth_guard.dart';
 import '../../../core/widgets/app_network_image.dart';
 import 'kistcher_assets.dart';
 
@@ -67,16 +74,16 @@ class _KistcherRestaurantScreenState
   String _name = '';
   String _subtitle = '';
   List<String> _categories = const [];
-  List<(String, String)> _offers = const [];
+  List<KitchenOffer> _offers = const [];
   List<KitchenMenuSection> _sections = const [];
 
   List<_MenuItem> get _menu {
     if (_sections.isEmpty) return const [];
     final index = _catIndex.clamp(0, _sections.length - 1);
     // Kitchen "Veg" switch on: list only veg dishes.
-    final vegOnly = kitchenVegOnly(ref);
+    final diet = kitchenDiet(ref);
     return _sections[index].items
-        .where((item) => !vegOnly || item.isVeg)
+        .where((item) => kitchenDietAllows(diet, item.isVeg))
         .map(
           (item) => _MenuItem(
             id: item.id,
@@ -111,13 +118,68 @@ class _KistcherRestaurantScreenState
   String _deliveryFee = '';
   String? _error;
 
+  bool _savingFav = false;
+
+  /// Heart: save / unsave this restaurant
+  /// (POST / DELETE /api/kitchen/favorites/restaurants/{id}).
+  Future<void> _toggleFavorite() async {
+    if (_savingFav || _restaurantId.isEmpty) return;
+    if (!await ensureLoggedIn(context, ref)) return;
+    final next = !_liked;
+    setState(() {
+      _liked = next;
+      _savingFav = true;
+    });
+    try {
+      final repo = ref.read(kitchenRepositoryProvider);
+      if (next) {
+        await repo.addFavoriteRestaurant(_restaurantId);
+      } else {
+        await repo.removeFavoriteRestaurant(_restaurantId);
+      }
+      ref.invalidate(kitchenFavoriteRestaurantsProvider);
+      if (mounted) {
+        showAppToast(
+          context,
+          next ? 'Restaurant saved to wishlist' : 'Removed from wishlist',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _liked = !next);
+        showAppToast(context, e);
+      }
+    } finally {
+      if (mounted) setState(() => _savingFav = false);
+    }
+  }
+
+  Future<void> _share() async {
+    var store = '';
+    try {
+      final about = await ref.read(aboutProvider.future);
+      store = '${about['android_store_url'] ?? ''}'.trim();
+    } catch (_) {}
+    final text = StringBuffer('Order from $_name on Ethalnethra Kitchen');
+    if (_cuisines.isNotEmpty) text.write(' (${_cuisines.join(', ')})');
+    if (store.isNotEmpty) text.write('\n$store');
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text.toString(), subject: _name),
+      );
+    } catch (_) {
+      if (mounted) showAppToast(context, 'Could not open share options');
+    }
+  }
+
   Future<String> _resolveId() async {
     if (widget.restaurantId.isNotEmpty) return widget.restaurantId;
     final home = await ref.read(kitchenHomeProvider.future);
-    final vegOnly = kitchenVegOnly(ref);
+    final diet = kitchenDiet(ref);
     final list = home.restaurants;
     final pick =
-        list.where((r) => !vegOnly || r.isVeg).firstOrNull ?? list.firstOrNull;
+        list.where((r) => kitchenDietAllows(diet, r.isVeg)).firstOrNull ??
+        list.firstOrNull;
     return pick?.id ?? '';
   }
 
@@ -178,8 +240,9 @@ class _KistcherRestaurantScreenState
         _rating = r.rating;
         _etaMins = r.etaMins;
         _deliveryFee = r.deliveryFee;
+        _liked = r.isFavorite;
       }
-      _offers = offers.map((item) => (item.title, item.detail)).toList();
+      _offers = offers;
       _sections = menu;
       _categories = menu
           .map((item) => item.name)
@@ -187,8 +250,13 @@ class _KistcherRestaurantScreenState
           .toList();
       _catIndex = 0;
       _loading = false;
+      final gone =
+          menuError is DioException &&
+          (menuError as DioException).response?.statusCode == 404;
       _error = menuError != null && menu.isEmpty
-          ? 'Could not load the menu.'
+          ? (gone
+                ? 'This restaurant is no longer available.'
+                : 'Could not load the menu.')
           : null;
     });
   }
@@ -287,16 +355,16 @@ class _KistcherRestaurantScreenState
                     ),
                     const Spacer(),
                     _FrostedCircleBtn(
-                      onTap: () => setState(() => _liked = !_liked),
+                      onTap: _toggleFavorite,
                       child: Icon(
-                        Icons.favorite,
+                        _liked ? Icons.favorite : Icons.favorite_border,
                         size: 18,
                         color: _liked ? const Color(0xFFE53935) : Colors.white,
                       ),
                     ),
                     const SizedBox(width: 12),
                     _FrostedCircleBtn(
-                      onTap: () {},
+                      onTap: _share,
                       child: const Icon(
                         Icons.share_outlined,
                         size: 18,
@@ -520,6 +588,22 @@ class _KistcherRestaurantScreenState
     );
   }
 
+  /// Tap an offer: copy its code and pre-fill it in the kitchen cart.
+  Future<void> _useOffer(KitchenOffer offer) async {
+    final code = offer.code.trim();
+    if (code.isEmpty) {
+      showAppToast(context, offer.detail.isEmpty ? offer.title : offer.detail);
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: code));
+    await GetStorage().write('kitchen_promo_code', code);
+    if (!mounted) return;
+    showAppToast(
+      context,
+      'Code $code copied. It will be applied in your cart.',
+    );
+  }
+
   Widget _buildPromoRow() {
     return SizedBox(
       height: 76,
@@ -528,8 +612,11 @@ class _KistcherRestaurantScreenState
         padding: const EdgeInsets.symmetric(horizontal: _hPad),
         itemCount: _offers.length,
         separatorBuilder: (_, __) => const SizedBox(width: 18),
-        itemBuilder: (_, i) =>
-            _PromoCard(title: _offers[i].$1, body: _offers[i].$2),
+        itemBuilder: (_, i) => _PromoCard(
+          title: _offers[i].title,
+          body: _offers[i].detail,
+          onTap: () => _useOffer(_offers[i]),
+        ),
       ),
     );
   }
@@ -598,22 +685,23 @@ class _KistcherRestaurantScreenState
     }
     final menu = _menu;
     if (menu.isEmpty && _sections.isNotEmpty) {
-      final vegOnly = kitchenVegOnly(ref);
+      final diet = kitchenDiet(ref);
+      final filtered = diet != KitchenDiet.all;
       return Padding(
         padding: const EdgeInsets.fromLTRB(_hPad, 12, _hPad, 12),
         child: Column(
           children: [
             Text(
-              vegOnly
-                  ? 'No veg dishes here. Turn off Veg to see the full menu.'
+              filtered
+                  ? 'No ${diet == KitchenDiet.veg ? 'veg' : 'non-veg'} dishes here.'
                   : 'No dishes in this category yet.',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(fontSize: 13, color: Colors.black54),
             ),
-            if (vegOnly)
+            if (filtered)
               TextButton(
-                onPressed: () =>
-                    ref.read(kitchenVegOnlyProvider.notifier).state = false,
+                onPressed: () => ref.read(kitchenDietProvider.notifier).state =
+                    KitchenDiet.all,
                 child: const Text('Show all dishes'),
               ),
           ],
@@ -672,12 +760,25 @@ class _FrostedCircleBtn extends StatelessWidget {
 /// Ticket-shaped offer card; the notched outline + watermark come from the
 /// Figma export `Frame 7757`.
 class _PromoCard extends StatelessWidget {
-  const _PromoCard({required this.title, required this.body});
+  const _PromoCard({
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
   final String title;
   final String body;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: _card(),
+    );
+  }
+
+  Widget _card() {
     return SizedBox(
       width: 206,
       height: 76,

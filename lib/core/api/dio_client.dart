@@ -5,6 +5,10 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../storage/auth_storage.dart';
 import 'api_config.dart';
 
+/// Called once the saved token is rejected (401) and the session was
+/// cleared. Set in main.dart to show the "Session expired" popup.
+VoidCallback? onSessionExpired;
+
 /// Builds a shared [Dio] instance: base URL, JSON, auth header, terminal logging.
 Dio createDio(AuthStorage authStorage) {
   final dio = Dio(
@@ -36,6 +40,7 @@ Dio createDio(AuthStorage authStorage) {
             sentToken &&
             !error.requestOptions.path.startsWith('/api/auth/')) {
           await authStorage.clear();
+          onSessionExpired?.call();
         }
         handler.next(error);
       },

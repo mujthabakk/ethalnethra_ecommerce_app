@@ -40,16 +40,31 @@ final kitchenHomeProvider = FutureProvider.autoDispose<KitchenHomeData>((
   );
 });
 
-/// Kitchen "Veg" switch, shared by home and restaurant pages.
-/// `null` until the user taps it: then the API's `veg_only_default` applies.
-final kitchenVegOnlyProvider = StateProvider<bool?>((ref) => null);
+/// Kitchen food filter (shared by home and restaurant pages): everything, veg only, or non-veg only.
+enum KitchenDiet { all, veg, nonVeg }
 
-/// Current veg-only state (user choice, else the API default).
-bool kitchenVegOnly(WidgetRef ref) {
-  final chosen = ref.watch(kitchenVegOnlyProvider);
+/// User's choice; null = the API default (`veg_only_default`, else All).
+final kitchenDietProvider = StateProvider<KitchenDiet?>((ref) => null);
+
+/// Current filter (user choice, else the API default).
+KitchenDiet kitchenDiet(WidgetRef ref) {
+  final chosen = ref.watch(kitchenDietProvider);
   if (chosen != null) return chosen;
-  return ref.watch(kitchenHomeProvider).valueOrNull?.vegOnlyDefault ?? false;
+  final vegDefault =
+      ref.watch(kitchenHomeProvider).valueOrNull?.vegOnlyDefault ?? false;
+  return vegDefault ? KitchenDiet.veg : KitchenDiet.all;
 }
+
+/// Whether a dish / restaurant passes the filter. [isVeg] null means the
+/// API did not say (e.g. some hot deals): kept under every filter.
+bool kitchenDietAllows(KitchenDiet diet, bool? isVeg) => switch (diet) {
+  KitchenDiet.all => true,
+  KitchenDiet.veg => isVeg != false,
+  KitchenDiet.nonVeg => isVeg != true,
+};
+
+/// True when only veg is shown.
+bool kitchenVegOnly(WidgetRef ref) => kitchenDiet(ref) == KitchenDiet.veg;
 
 final kitchenSearchProvider = FutureProvider.autoDispose
     .family<List<KitchenRestaurant>, String>((ref, query) async {
@@ -66,6 +81,17 @@ final kitchenCartProvider = FutureProvider.autoDispose<KitchenCart>((
 ) async {
   return ref.watch(kitchenRepositoryProvider).fetchCart();
 });
+
+/// Saved restaurants (GET /api/kitchen/favorites/restaurants).
+final kitchenFavoriteRestaurantsProvider =
+    FutureProvider.autoDispose<List<KitchenRestaurant>>(
+      (ref) => ref.watch(kitchenRepositoryProvider).fetchFavoriteRestaurants(),
+    );
+
+final kitchenOrdersProvider =
+    FutureProvider.autoDispose<List<KitchenOrderSummary>>(
+      (ref) => ref.watch(kitchenRepositoryProvider).fetchOrders(),
+    );
 
 final kitchenTrackProvider = FutureProvider.autoDispose
     .family<KitchenTrack, String>((ref, orderId) async {

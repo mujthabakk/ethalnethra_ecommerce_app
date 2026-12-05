@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,6 @@ import '../../core/providers/location_user_providers.dart';
 import '../../core/providers/marketplace_providers.dart';
 import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
-import 'v2_assets.dart';
 
 import '../../core/utils/auth_guard.dart';
 import '../../core/widgets/app_toast.dart';
@@ -101,6 +101,12 @@ class _V2ProductDetailsScreenState
             ),
           )
         : ref.watch(productDetailProvider(id));
+    // Unsellable / removed products return 404 from the detail API.
+    final detailError = detailAsync.error;
+    if (detailError is DioException &&
+        detailError.response?.statusCode == 404) {
+      return _buildUnavailable();
+    }
     final detail = detailAsync.valueOrNull;
     final card = _card(id);
     final title = (detail != null && detail.name.isNotEmpty)
@@ -300,15 +306,10 @@ class _V2ProductDetailsScreenState
           const SizedBox(width: 10),
           _circleIcon(
             onTap: () => _share(title, price),
-            child: Image.asset(
-              V2Assets.prodDetailShare,
-              width: 16,
-              height: 18,
-              errorBuilder: (_, __, ___) => const Icon(
-                Icons.ios_share_rounded,
-                size: 18,
-                color: Colors.black87,
-              ),
+            child: const Icon(
+              Icons.share_outlined,
+              size: 19,
+              color: Colors.black87,
             ),
           ),
         ],
@@ -797,6 +798,78 @@ class _V2ProductDetailsScreenState
     );
   }
 
+  Widget _buildUnavailable() {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(AppRouter.v2Home),
+        ),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.remove_shopping_cart_outlined,
+                size: 56,
+                color: Colors.grey.shade400,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'This product is no longer available',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'It may be out of stock or removed from the store.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 13.5,
+                  color: Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: 200,
+                height: 46,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0E5A03),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(200, 46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(23),
+                    ),
+                  ),
+                  onPressed: () => context.go(AppRouter.v2Home),
+                  child: Text(
+                    'Continue shopping',
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// `nutritions` from the detail API (e.g. {"Calories": "18 kcal"}).
   Widget _buildNutritions(List<dynamic> nutritions) {
     final entries = <(String, String)>[
@@ -947,6 +1020,7 @@ class _V2ProductDetailsScreenState
                 child: _SimilarCard(
                   image: s.imageUrl,
                   name: s.name,
+                  discount: s.hasDiscount ? s.discountPercentage.round() : 0,
                   bg: const Color(0xFFF4F7EF),
                   onTap: () {
                     context.push(
@@ -1137,8 +1211,11 @@ class _SimilarCard extends StatelessWidget {
     required this.name,
     required this.bg,
     required this.onTap,
+    this.discount = 0,
   });
 
+  /// `discount_percentage` of the product (0 = no badge).
+  final int discount;
   final String image;
   final String name;
   final Color bg;
@@ -1165,28 +1242,29 @@ class _SimilarCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   AppImage(path: image, fit: BoxFit.cover),
-                  Positioned(
-                    left: 8,
-                    top: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE57373),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '10 % OFF',
-                        style: GoogleFonts.poppins(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                  if (discount > 0)
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE57373),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '$discount % OFF',
+                          style: GoogleFonts.poppins(
+                            fontSize: 8,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   const Positioned(
                     right: 8,
                     top: 8,

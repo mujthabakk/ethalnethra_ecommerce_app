@@ -9,7 +9,7 @@ part 'favorites_dtos.freezed.dart';
 part 'favorites_dtos.g.dart';
 
 @freezed
-class FavoriteProductDto with _$FavoriteProductDto {
+abstract class FavoriteProductDto with _$FavoriteProductDto {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory FavoriteProductDto({
     @JsonKey(fromJson: stringFromJson) required String id,
@@ -24,7 +24,7 @@ class FavoriteProductDto with _$FavoriteProductDto {
 }
 
 @freezed
-class FavoritesListResponse with _$FavoritesListResponse {
+abstract class FavoritesListResponse with _$FavoritesListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory FavoritesListResponse({
     required List<FavoriteProductDto> products,

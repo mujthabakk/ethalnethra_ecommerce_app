@@ -6,7 +6,7 @@ part 'auth_user.freezed.dart';
 part 'auth_user.g.dart';
 
 @freezed
-class AuthUser with _$AuthUser {
+abstract class AuthUser with _$AuthUser {
   // ignore: invalid_annotation_target
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory AuthUser({

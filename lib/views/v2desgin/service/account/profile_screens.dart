@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,6 +10,7 @@ import '../../../../core/providers/auth_providers.dart';
 import '../../../../core/utils/session_refresh.dart';
 import '../../../../core/providers/location_user_providers.dart';
 import '../../../../core/routes/app_router.dart';
+import '../../../../core/utils/invite.dart';
 import '../../kistcher/kistcher_assets.dart';
 import '../service_widgets.dart';
 import 'account_widgets.dart';
@@ -31,7 +33,11 @@ class _Avatar extends StatelessWidget {
     required this.size,
     this.badge,
     this.url = '',
+    this.colors,
   });
+
+  /// Avatar gradient (light → dark); section accent when null.
+  final List<Color>? colors;
 
   /// avatar_url from GET /api/user/details; initials when empty.
   final String url;
@@ -51,12 +57,12 @@ class _Avatar extends StatelessWidget {
             width: size,
             height: size,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF6FA8DC), AccountColors.blue],
+                colors: colors ?? [AccountColors.light, AccountColors.blue],
               ),
             ),
             child: Text(
@@ -87,8 +93,43 @@ class _Avatar extends StatelessWidget {
 
 // ───────────────────────────── Profile ─────────────────────────────
 
-class ServiceProfileScreen extends ConsumerWidget {
-  const ServiceProfileScreen({super.key});
+/// One menu row: icon, title, subtitle, action.
+class ProfileMenuEntry {
+  const ProfileMenuEntry(this.icon, this.title, this.subtitle, this.onTap);
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+}
+
+/// Shared profile page: avatar + Edit Profile, Refer & Earn, "For you"
+/// and "Support & Info" cards. Used by Services, Mart and Kitchen.
+class ProfileLayout extends ConsumerWidget {
+  const ProfileLayout({
+    super.key,
+    required this.theme,
+    required this.forYou,
+    required this.support,
+    required this.fallbackBack,
+    this.onBack,
+    this.bottomInset = 0,
+  });
+
+  final ProfileTheme theme;
+  final List<ProfileMenuEntry> forYou;
+
+  /// Support rows; Log Out is appended automatically when logged in.
+  final List<ProfileMenuEntry> support;
+
+  /// Route to open when there is nothing to pop.
+  final String fallbackBack;
+
+  /// Overrides the back button (Kitchen shell tab).
+  final VoidCallback? onBack;
+
+  /// Extra scroll padding for an overlaid nav bar.
+  final double bottomInset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -96,188 +137,184 @@ class ServiceProfileScreen extends ConsumerWidget {
     final user = loggedIn ? ref.watch(userDetailsProvider).valueOrNull : null;
     final name = user?.displayName ?? '';
     final email = (user?.email ?? '').trim();
+    final t = theme;
+    // Sub-screens (Edit Profile, Rewards, Addresses…) follow this palette.
+    AccountColors.use(t);
 
-    return AccountScaffold(
-      title: 'Profile',
-      body: RefreshIndicator(
-        color: AccountColors.blue,
-        onRefresh: () async => ref.invalidate(userDetailsProvider),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            22,
-            8,
-            22,
-            28 + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            Row(
-              children: [
-                GestureDetector(
-                  onTap: () => context.push(
-                    loggedIn ? AppRouter.serviceEditProfile : AppRouter.v2Login,
+    void openEdit() => context.push(
+      loggedIn ? AppRouter.serviceEditProfile : AppRouter.v2Login,
+    );
+
+    final body = RefreshIndicator(
+      color: t.accent,
+      onRefresh: () async => ref.invalidate(userDetailsProvider),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          22,
+          8,
+          22,
+          28 + MediaQuery.paddingOf(context).bottom + bottomInset,
+        ),
+        children: [
+          Row(
+            children: [
+              GestureDetector(
+                onTap: openEdit,
+                child: _Avatar(
+                  name: name.isEmpty ? 'Guest' : name,
+                  url: loggedIn
+                      ? ref.watch(avatarUrlProvider).valueOrNull ?? ''
+                      : '',
+                  size: 100,
+                  colors: [t.avatarLight, t.accent],
+                  badge: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.photo_camera_outlined, size: 15),
                   ),
-                  child: _Avatar(
-                    name: name.isEmpty ? 'Guest' : name,
-                    url: loggedIn
-                        ? ref.watch(avatarUrlProvider).valueOrNull ?? ''
-                        : '',
-                    size: 100,
-                    badge: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      loggedIn ? (name.isEmpty ? 'Your name' : name) : 'Guest',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: servicePoppins(size: 17, weight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      loggedIn
+                          ? (email.isEmpty ? (user?.phone ?? '') : email)
+                          : 'Log in to manage your account',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: servicePoppins(size: 13),
+                    ),
+                    const SizedBox(height: 10),
+                    GestureDetector(
+                      onTap: openEdit,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: t.editChip,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              loggedIn ? 'Edit Profile' : 'Log in',
+                              style: servicePoppins(
+                                size: 11.5,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              loggedIn ? Icons.edit : Icons.login,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                          ],
+                        ),
                       ),
-                      child: const Icon(Icons.photo_camera_outlined, size: 15),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 30),
+          _ReferCard(theme: t, onInvite: () => shareInvite(context, ref)),
+          const SizedBox(height: 22),
+          _sectionTitle('For you'),
+          _MenuCard(theme: t, items: forYou),
+          const SizedBox(height: 22),
+          _sectionTitle('Support & Info'),
+          _MenuCard(
+            theme: t,
+            items: [
+              ...support,
+              if (loggedIn)
+                ProfileMenuEntry(
+                  Icons.logout,
+                  'Log Out',
+                  'Sign out of this device',
+                  () => _logout(context, ref),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: t.background),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+                  child: SizedBox(
+                    width: double
+                        .infinity, // full width so back sits at the left edge
+                    height: 42,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Text(
+                          'Profile',
+                          style: servicePoppins(
+                            size: 16,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          child: GestureDetector(
+                            onTap:
+                                onBack ??
+                                () => context.canPop()
+                                    ? context.pop()
+                                    : context.go(fallbackBack),
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: const BoxDecoration(
+                                color: AccountColors.backCircle,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.arrow_back, size: 20),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        loggedIn
-                            ? (name.isEmpty ? 'Your name' : name)
-                            : 'Guest',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: servicePoppins(
-                          size: 17,
-                          weight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        loggedIn
-                            ? (email.isEmpty ? (user?.phone ?? '') : email)
-                            : 'Log in to manage your account',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: servicePoppins(size: 13),
-                      ),
-                      const SizedBox(height: 10),
-                      GestureDetector(
-                        onTap: () => context.push(
-                          loggedIn
-                              ? AppRouter.serviceEditProfile
-                              : AppRouter.v2Login,
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AccountColors.editChip,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                loggedIn ? 'Edit Profile' : 'Log in',
-                                style: servicePoppins(
-                                  size: 11.5,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                loggedIn ? Icons.edit : Icons.login,
-                                size: 13,
-                                color: Colors.white,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                Expanded(child: body),
               ],
             ),
-            const SizedBox(height: 30),
-            _ReferCard(code: user?.id ?? ''),
-            const SizedBox(height: 22),
-            _sectionTitle('For you'),
-            _MenuCard(
-              items: [
-                _MenuEntry(
-                  Icons.card_giftcard,
-                  'My Rewards',
-                  'see your earned rewards',
-                  () => context.push(AppRouter.serviceRewards),
-                ),
-                _MenuEntry(
-                  Icons.event_available_outlined,
-                  'My Bookings',
-                  'Manage your service bookings',
-                  () => context.push(AppRouter.serviceBookings),
-                ),
-                _MenuEntry(
-                  Icons.favorite_border,
-                  'My Wishlist',
-                  'Saved properties and listings',
-                  () => context.push(AppRouter.serviceWishlist),
-                ),
-                _MenuEntry(
-                  Icons.mark_email_read_outlined,
-                  'My Enquiries',
-                  'Track the enquiries you sent',
-                  () => context.push(AppRouter.serviceEnquiries),
-                ),
-                _MenuEntry(
-                  Icons.location_on_outlined,
-                  'Saved Addresses',
-                  'Manage your delivery locations',
-                  () => context.push(AppRouter.serviceAddresses),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            _sectionTitle('Support & Info'),
-            _MenuCard(
-              items: [
-                _MenuEntry(
-                  Icons.help_outline,
-                  'Help & Support',
-                  'Get help and find answers',
-                  () => context.push(AppRouter.serviceHelp),
-                ),
-                _MenuEntry(
-                  Icons.info_outline,
-                  'About the app',
-                  'Learn more about Ethalnethra',
-                  () => context.push(AppRouter.serviceAbout),
-                ),
-                _MenuEntry(
-                  Icons.verified_user_outlined,
-                  'Privacy Policy',
-                  'How we use and protect your data',
-                  () => context.push(AppRouter.servicePrivacy),
-                ),
-                _MenuEntry(
-                  Icons.notifications_none,
-                  'Notifications',
-                  'Booking updates and messages',
-                  () => context.push(AppRouter.serviceNotifications),
-                ),
-                if (loggedIn)
-                  _MenuEntry(
-                    Icons.logout,
-                    'Log Out',
-                    'Sign out of this device',
-                    () => _logout(context, ref),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -289,7 +326,7 @@ class ServiceProfileScreen extends ConsumerWidget {
       builder: (d) => AlertDialog(
         title: Text('Log out?', style: servicePoppins(size: 17)),
         content: Text(
-          'You will need to log in again to book services.',
+          'You will need to log in again to order or book.',
           style: servicePoppins(size: 13.5),
         ),
         actions: [
@@ -316,17 +353,83 @@ class ServiceProfileScreen extends ConsumerWidget {
   );
 }
 
-class _ReferCard extends StatelessWidget {
-  const _ReferCard({required this.code});
+/// Services profile (blue).
+class ServiceProfileScreen extends StatelessWidget {
+  const ServiceProfileScreen({super.key});
 
-  final String code;
+  @override
+  Widget build(BuildContext context) {
+    return ProfileLayout(
+      theme: ProfileTheme.services,
+      fallbackBack: AppRouter.serviceHome,
+      forYou: [
+        ProfileMenuEntry(
+          Icons.card_giftcard,
+          'My Rewards',
+          'see your earned rewards',
+          () => context.push(AppRouter.serviceRewards),
+        ),
+        ProfileMenuEntry(
+          Icons.mark_email_read_outlined,
+          'My Enquiries',
+          'Track the enquiries you sent',
+          () => context.push(AppRouter.serviceEnquiries),
+        ),
+        ProfileMenuEntry(
+          Icons.location_on_outlined,
+          'Saved Addresses',
+          'Manage your delivery locations',
+          () => context.push(AppRouter.serviceAddresses),
+        ),
+      ],
+      support: supportEntries(context, AppRouter.serviceNotifications),
+    );
+  }
+}
+
+/// Help / About / Privacy / Notifications rows shared by every profile.
+List<ProfileMenuEntry> supportEntries(
+  BuildContext context,
+  String notificationsRoute,
+) => [
+  ProfileMenuEntry(
+    Icons.help_outline,
+    'Help & Support',
+    'Get help and find answers',
+    () => context.push(AppRouter.serviceHelp),
+  ),
+  ProfileMenuEntry(
+    Icons.info_outline,
+    'About the app',
+    'Learn more about Ethalnethra',
+    () => context.push(AppRouter.serviceAbout),
+  ),
+  ProfileMenuEntry(
+    Icons.verified_user_outlined,
+    'Privacy Policy',
+    'How we use and protect your data',
+    () => context.push(AppRouter.servicePrivacy),
+  ),
+  ProfileMenuEntry(
+    Icons.notifications_none,
+    'Notifications',
+    'Order updates and messages',
+    () => context.push(notificationsRoute),
+  ),
+];
+
+class _ReferCard extends StatelessWidget {
+  const _ReferCard({required this.theme, required this.onInvite});
+
+  final ProfileTheme theme;
+  final VoidCallback onInvite;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
       decoration: BoxDecoration(
-        color: AccountColors.chip,
+        color: theme.soft,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -364,11 +467,11 @@ class _ReferCard extends StatelessWidget {
             ),
           ),
           GestureDetector(
-            onTap: () => copyInvite(context, code: code),
+            onTap: onInvite,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFF3A7DC0),
+                color: theme.accent,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Row(
@@ -394,19 +497,11 @@ class _ReferCard extends StatelessWidget {
   }
 }
 
-class _MenuEntry {
-  const _MenuEntry(this.icon, this.title, this.subtitle, this.onTap);
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-}
-
 class _MenuCard extends StatelessWidget {
-  const _MenuCard({required this.items});
+  const _MenuCard({required this.theme, required this.items});
 
-  final List<_MenuEntry> items;
+  final ProfileTheme theme;
+  final List<ProfileMenuEntry> items;
 
   @override
   Widget build(BuildContext context) {
@@ -432,7 +527,15 @@ class _MenuCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
                 child: Row(
                   children: [
-                    AccountIconTile(icon: items[i].icon),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: theme.soft,
+                        borderRadius: BorderRadius.circular(6.4),
+                      ),
+                      child: Icon(items[i].icon, size: 20, color: theme.accent),
+                    ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
@@ -977,10 +1080,15 @@ class ServiceAddressesScreen extends ConsumerWidget {
               Center(
                 child: TextButton.icon(
                   onPressed: () async {
-                    await context.push(AppRouter.deliveryAddress);
+                    // Map picker in this section's theme (Services blue,
+                    // Kitchen gold, Mart green); it saves the address.
+                    await context.push(
+                      AppRouter.selectLocation,
+                      extra: AccountColors.section,
+                    );
                     ref.invalidate(userAddressesProvider);
                   },
-                  icon: const Icon(Icons.add, color: AccountColors.blue),
+                  icon: Icon(Icons.add, color: AccountColors.blue),
                   label: Text(
                     'Add new address',
                     style: servicePoppins(size: 14, color: AccountColors.blue),

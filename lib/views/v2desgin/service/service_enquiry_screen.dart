@@ -211,6 +211,59 @@ class _ServiceEnquiryScreenState extends ConsumerState<ServiceEnquiryScreen> {
     }
     if (!valid) return;
 
+    // Confirm the details before sending.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text('Send enquiry?', style: servicePoppins(size: 17)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final row in [
+              ('Service', _service!),
+              ('Name', _name.text.trim()),
+              ('Phone', _phone.text.trim()),
+              ('Location', _location.text.trim()),
+              (
+                'Contact by',
+                _contact == 'whatsapp' ? 'WhatsApp' : 'Phone call',
+              ),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${row.$1}: ',
+                        style: servicePoppins(
+                          size: 13,
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                      TextSpan(text: row.$2, style: servicePoppins(size: 13)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Edit'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     setState(() => _submitting = true);
     try {
       final title = widget.args.title?.trim() ?? '';

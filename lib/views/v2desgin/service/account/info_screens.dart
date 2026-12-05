@@ -308,7 +308,7 @@ class _ServiceHelpScreenState extends ConsumerState<ServiceHelpScreen> {
       height: 128,
       padding: const EdgeInsets.fromLTRB(20, 16, 10, 16),
       decoration: BoxDecoration(
-        color: const Color(0xFFD3E9FC),
+        color: AccountColors.chip,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
@@ -337,7 +337,7 @@ class _ServiceHelpScreenState extends ConsumerState<ServiceHelpScreen> {
           Icon(
             Icons.headset_mic_rounded,
             size: 84,
-            color: Colors.blueGrey.shade300,
+            color: AccountColors.blue.withValues(alpha: 0.55),
           ),
         ],
       ),
@@ -407,7 +407,7 @@ class _ServiceHelpScreenState extends ConsumerState<ServiceHelpScreen> {
       decoration: BoxDecoration(
         color: AccountColors.chip,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF6FA8DC)),
+        border: Border.all(color: AccountColors.light),
       ),
       child: Row(
         children: [
@@ -462,14 +462,14 @@ class _Topic extends StatelessWidget {
         decoration: BoxDecoration(
           color: AccountColors.chip,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFF6FA8DC)),
+          border: Border.all(color: AccountColors.light),
         ),
         child: Row(
           children: [
             Container(
               width: 30,
               height: 30,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AccountColors.blue,
                 shape: BoxShape.circle,
               ),
@@ -673,14 +673,14 @@ class ServicePrivacyScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: AccountColors.chip,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFF6FA8DC)),
+                  border: Border.all(color: AccountColors.light),
                 ),
                 child: Row(
                   children: [
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AccountColors.blue,
                         shape: BoxShape.circle,
                       ),

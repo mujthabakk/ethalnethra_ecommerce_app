@@ -6,15 +6,15 @@ part of 'category_item.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$CategoryItemImpl _$$CategoryItemImplFromJson(Map<String, dynamic> json) =>
-    _$CategoryItemImpl(
+_CategoryItem _$CategoryItemFromJson(Map<String, dynamic> json) =>
+    _CategoryItem(
       id: stringFromJson(json['id']),
       nameMl: json['name_ml'] as String? ?? '',
       name: json['name'] as String,
       imageUrl: json['image_url'] as String?,
     );
 
-Map<String, dynamic> _$$CategoryItemImplToJson(_$CategoryItemImpl instance) =>
+Map<String, dynamic> _$CategoryItemToJson(_CategoryItem instance) =>
     <String, dynamic>{
       'id': instance.id,
       'name_ml': instance.nameMl,
@@ -22,14 +22,14 @@ Map<String, dynamic> _$$CategoryItemImplToJson(_$CategoryItemImpl instance) =>
       'image_url': instance.imageUrl,
     };
 
-_$CategoryListResponseImpl _$$CategoryListResponseImplFromJson(
+_CategoryListResponse _$CategoryListResponseFromJson(
   Map<String, dynamic> json,
-) => _$CategoryListResponseImpl(
+) => _CategoryListResponse(
   categories: (json['categories'] as List<dynamic>)
       .map((e) => CategoryItem.fromJson(e as Map<String, dynamic>))
       .toList(),
 );
 
-Map<String, dynamic> _$$CategoryListResponseImplToJson(
-  _$CategoryListResponseImpl instance,
+Map<String, dynamic> _$CategoryListResponseToJson(
+  _CategoryListResponse instance,
 ) => <String, dynamic>{'categories': instance.categories};

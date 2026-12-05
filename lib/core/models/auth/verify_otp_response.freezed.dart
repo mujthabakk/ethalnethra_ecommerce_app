@@ -1,5 +1,5 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
 // ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
@@ -9,243 +9,302 @@ part of 'verify_otp_response.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
-);
-
-VerifyOtpResponse _$VerifyOtpResponseFromJson(Map<String, dynamic> json) {
-  return _VerifyOtpResponse.fromJson(json);
-}
 
 /// @nodoc
 mixin _$VerifyOtpResponse {
-  bool get status => throw _privateConstructorUsedError;
-  String get message => throw _privateConstructorUsedError;
-  String? get token => throw _privateConstructorUsedError;
-  AuthUser? get user => throw _privateConstructorUsedError;
+
+ bool get status; String get message; String? get token; AuthUser? get user;
+/// Create a copy of VerifyOtpResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$VerifyOtpResponseCopyWith<VerifyOtpResponse> get copyWith => _$VerifyOtpResponseCopyWithImpl<VerifyOtpResponse>(this as VerifyOtpResponse, _$identity);
 
   /// Serializes this VerifyOtpResponse to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  Map<String, dynamic> toJson();
 
-  /// Create a copy of VerifyOtpResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  $VerifyOtpResponseCopyWith<VerifyOtpResponse> get copyWith =>
-      throw _privateConstructorUsedError;
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VerifyOtpResponse&&(identical(other.status, status) || other.status == status)&&(identical(other.message, message) || other.message == message)&&(identical(other.token, token) || other.token == token)&&(identical(other.user, user) || other.user == user));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,status,message,token,user);
+
+@override
+String toString() {
+  return 'VerifyOtpResponse(status: $status, message: $message, token: $token, user: $user)';
+}
+
+
 }
 
 /// @nodoc
-abstract class $VerifyOtpResponseCopyWith<$Res> {
-  factory $VerifyOtpResponseCopyWith(
-    VerifyOtpResponse value,
-    $Res Function(VerifyOtpResponse) then,
-  ) = _$VerifyOtpResponseCopyWithImpl<$Res, VerifyOtpResponse>;
-  @useResult
-  $Res call({bool status, String message, String? token, AuthUser? user});
+abstract mixin class $VerifyOtpResponseCopyWith<$Res>  {
+  factory $VerifyOtpResponseCopyWith(VerifyOtpResponse value, $Res Function(VerifyOtpResponse) _then) = _$VerifyOtpResponseCopyWithImpl;
+@useResult
+$Res call({
+ bool status, String message, String? token, AuthUser? user
+});
 
-  $AuthUserCopyWith<$Res>? get user;
+
+$AuthUserCopyWith<$Res>? get user;
+
 }
-
 /// @nodoc
-class _$VerifyOtpResponseCopyWithImpl<$Res, $Val extends VerifyOtpResponse>
+class _$VerifyOtpResponseCopyWithImpl<$Res>
     implements $VerifyOtpResponseCopyWith<$Res> {
-  _$VerifyOtpResponseCopyWithImpl(this._value, this._then);
+  _$VerifyOtpResponseCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final VerifyOtpResponse _self;
+  final $Res Function(VerifyOtpResponse) _then;
 
-  /// Create a copy of VerifyOtpResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? status = null,
-    Object? message = null,
-    Object? token = freezed,
-    Object? user = freezed,
-  }) {
-    return _then(
-      _value.copyWith(
-            status: null == status
-                ? _value.status
-                : status // ignore: cast_nullable_to_non_nullable
-                      as bool,
-            message: null == message
-                ? _value.message
-                : message // ignore: cast_nullable_to_non_nullable
-                      as String,
-            token: freezed == token
-                ? _value.token
-                : token // ignore: cast_nullable_to_non_nullable
-                      as String?,
-            user: freezed == user
-                ? _value.user
-                : user // ignore: cast_nullable_to_non_nullable
-                      as AuthUser?,
-          )
-          as $Val,
-    );
+/// Create a copy of VerifyOtpResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? message = null,Object? token = freezed,Object? user = freezed,}) {
+  return _then(_self.copyWith(
+status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as bool,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,token: freezed == token ? _self.token : token // ignore: cast_nullable_to_non_nullable
+as String?,user: freezed == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
+as AuthUser?,
+  ));
+}
+/// Create a copy of VerifyOtpResponse
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AuthUserCopyWith<$Res>? get user {
+    if (_self.user == null) {
+    return null;
   }
 
-  /// Create a copy of VerifyOtpResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @pragma('vm:prefer-inline')
-  $AuthUserCopyWith<$Res>? get user {
-    if (_value.user == null) {
-      return null;
-    }
-
-    return $AuthUserCopyWith<$Res>(_value.user!, (value) {
-      return _then(_value.copyWith(user: value) as $Val);
-    });
-  }
+  return $AuthUserCopyWith<$Res>(_self.user!, (value) {
+    return _then(_self.copyWith(user: value));
+  });
+}
 }
 
-/// @nodoc
-abstract class _$$VerifyOtpResponseImplCopyWith<$Res>
-    implements $VerifyOtpResponseCopyWith<$Res> {
-  factory _$$VerifyOtpResponseImplCopyWith(
-    _$VerifyOtpResponseImpl value,
-    $Res Function(_$VerifyOtpResponseImpl) then,
-  ) = __$$VerifyOtpResponseImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({bool status, String message, String? token, AuthUser? user});
 
-  @override
-  $AuthUserCopyWith<$Res>? get user;
+/// Adds pattern-matching-related methods to [VerifyOtpResponse].
+extension VerifyOtpResponsePatterns on VerifyOtpResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _VerifyOtpResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _VerifyOtpResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _VerifyOtpResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _VerifyOtpResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _VerifyOtpResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _VerifyOtpResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool status,  String message,  String? token,  AuthUser? user)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _VerifyOtpResponse() when $default != null:
+return $default(_that.status,_that.message,_that.token,_that.user);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool status,  String message,  String? token,  AuthUser? user)  $default,) {final _that = this;
+switch (_that) {
+case _VerifyOtpResponse():
+return $default(_that.status,_that.message,_that.token,_that.user);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool status,  String message,  String? token,  AuthUser? user)?  $default,) {final _that = this;
+switch (_that) {
+case _VerifyOtpResponse() when $default != null:
+return $default(_that.status,_that.message,_that.token,_that.user);case _:
+  return null;
+
+}
 }
 
-/// @nodoc
-class __$$VerifyOtpResponseImplCopyWithImpl<$Res>
-    extends _$VerifyOtpResponseCopyWithImpl<$Res, _$VerifyOtpResponseImpl>
-    implements _$$VerifyOtpResponseImplCopyWith<$Res> {
-  __$$VerifyOtpResponseImplCopyWithImpl(
-    _$VerifyOtpResponseImpl _value,
-    $Res Function(_$VerifyOtpResponseImpl) _then,
-  ) : super(_value, _then);
-
-  /// Create a copy of VerifyOtpResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? status = null,
-    Object? message = null,
-    Object? token = freezed,
-    Object? user = freezed,
-  }) {
-    return _then(
-      _$VerifyOtpResponseImpl(
-        status: null == status
-            ? _value.status
-            : status // ignore: cast_nullable_to_non_nullable
-                  as bool,
-        message: null == message
-            ? _value.message
-            : message // ignore: cast_nullable_to_non_nullable
-                  as String,
-        token: freezed == token
-            ? _value.token
-            : token // ignore: cast_nullable_to_non_nullable
-                  as String?,
-        user: freezed == user
-            ? _value.user
-            : user // ignore: cast_nullable_to_non_nullable
-                  as AuthUser?,
-      ),
-    );
-  }
 }
 
 /// @nodoc
 @JsonSerializable()
-class _$VerifyOtpResponseImpl implements _VerifyOtpResponse {
-  const _$VerifyOtpResponseImpl({
-    required this.status,
-    required this.message,
-    this.token,
-    this.user,
+
+class _VerifyOtpResponse implements VerifyOtpResponse {
+  const _VerifyOtpResponse({required this.status, required this.message, this.token, this.user});
+  factory _VerifyOtpResponse.fromJson(Map<String, dynamic> json) => _$VerifyOtpResponseFromJson(json);
+
+@override final  bool status;
+@override final  String message;
+@override final  String? token;
+@override final  AuthUser? user;
+
+/// Create a copy of VerifyOtpResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$VerifyOtpResponseCopyWith<_VerifyOtpResponse> get copyWith => __$VerifyOtpResponseCopyWithImpl<_VerifyOtpResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$VerifyOtpResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _VerifyOtpResponse&&(identical(other.status, status) || other.status == status)&&(identical(other.message, message) || other.message == message)&&(identical(other.token, token) || other.token == token)&&(identical(other.user, user) || other.user == user));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,status,message,token,user);
+
+@override
+String toString() {
+  return 'VerifyOtpResponse(status: $status, message: $message, token: $token, user: $user)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$VerifyOtpResponseCopyWith<$Res> implements $VerifyOtpResponseCopyWith<$Res> {
+  factory _$VerifyOtpResponseCopyWith(_VerifyOtpResponse value, $Res Function(_VerifyOtpResponse) _then) = __$VerifyOtpResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ bool status, String message, String? token, AuthUser? user
+});
+
+
+@override $AuthUserCopyWith<$Res>? get user;
+
+}
+/// @nodoc
+class __$VerifyOtpResponseCopyWithImpl<$Res>
+    implements _$VerifyOtpResponseCopyWith<$Res> {
+  __$VerifyOtpResponseCopyWithImpl(this._self, this._then);
+
+  final _VerifyOtpResponse _self;
+  final $Res Function(_VerifyOtpResponse) _then;
+
+/// Create a copy of VerifyOtpResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? message = null,Object? token = freezed,Object? user = freezed,}) {
+  return _then(_VerifyOtpResponse(
+status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as bool,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,token: freezed == token ? _self.token : token // ignore: cast_nullable_to_non_nullable
+as String?,user: freezed == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
+as AuthUser?,
+  ));
+}
+
+/// Create a copy of VerifyOtpResponse
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AuthUserCopyWith<$Res>? get user {
+    if (_self.user == null) {
+    return null;
+  }
+
+  return $AuthUserCopyWith<$Res>(_self.user!, (value) {
+    return _then(_self.copyWith(user: value));
   });
-
-  factory _$VerifyOtpResponseImpl.fromJson(Map<String, dynamic> json) =>
-      _$$VerifyOtpResponseImplFromJson(json);
-
-  @override
-  final bool status;
-  @override
-  final String message;
-  @override
-  final String? token;
-  @override
-  final AuthUser? user;
-
-  @override
-  String toString() {
-    return 'VerifyOtpResponse(status: $status, message: $message, token: $token, user: $user)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$VerifyOtpResponseImpl &&
-            (identical(other.status, status) || other.status == status) &&
-            (identical(other.message, message) || other.message == message) &&
-            (identical(other.token, token) || other.token == token) &&
-            (identical(other.user, user) || other.user == user));
-  }
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  int get hashCode => Object.hash(runtimeType, status, message, token, user);
-
-  /// Create a copy of VerifyOtpResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$VerifyOtpResponseImplCopyWith<_$VerifyOtpResponseImpl> get copyWith =>
-      __$$VerifyOtpResponseImplCopyWithImpl<_$VerifyOtpResponseImpl>(
-        this,
-        _$identity,
-      );
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$VerifyOtpResponseImplToJson(this);
-  }
+}
 }
 
-abstract class _VerifyOtpResponse implements VerifyOtpResponse {
-  const factory _VerifyOtpResponse({
-    required final bool status,
-    required final String message,
-    final String? token,
-    final AuthUser? user,
-  }) = _$VerifyOtpResponseImpl;
-
-  factory _VerifyOtpResponse.fromJson(Map<String, dynamic> json) =
-      _$VerifyOtpResponseImpl.fromJson;
-
-  @override
-  bool get status;
-  @override
-  String get message;
-  @override
-  String? get token;
-  @override
-  AuthUser? get user;
-
-  /// Create a copy of VerifyOtpResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$VerifyOtpResponseImplCopyWith<_$VerifyOtpResponseImpl> get copyWith =>
-      throw _privateConstructorUsedError;
-}
+// dart format on

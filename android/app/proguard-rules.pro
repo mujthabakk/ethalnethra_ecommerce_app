@@ -22,3 +22,8 @@
 -keep class androidx.work.** { *; }
 -keep class androidx.room.** { *; }
 -dontwarn androidx.room.paging.**
+
+# Google Maps: legacy Apache HTTP classes (see uses-library in the manifest)
+-keep class org.apache.http.** { *; }
+-dontwarn org.apache.http.**
+-dontwarn android.net.http.**

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/utils/google_auth.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/session_refresh.dart';
 import 'v2_auth_colors.dart';
@@ -174,7 +175,17 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
             const SizedBox(height: 20),
             V2GradientCtaButton(label: 'Login', onTap: _submit),
             const SizedBox(height: 16),
-            const V2SocialRow(),
+            V2SocialRow(
+              onGoogle: () async {
+                if (await signInWithGoogle(context, ref) && mounted) {
+                  _onLoggedIn();
+                }
+              },
+              onApple: () => showAppToast(
+                context,
+                'Apple sign-in is coming soon. Please use phone or email.',
+              ),
+            ),
             const SizedBox(height: 16),
             V2AuthFooterLink(
               prefix: "Don't have an account ? ",
@@ -222,7 +233,19 @@ class _V2LoginScreenState extends ConsumerState<V2LoginScreen> {
             ),
             const SizedBox(height: 28),
             V2GradientCtaButton(label: 'Get OTP', onTap: _submit),
-            const SizedBox(height: 22),
+            const SizedBox(height: 16),
+            V2SocialRow(
+              onGoogle: () async {
+                if (await signInWithGoogle(context, ref) && mounted) {
+                  _onLoggedIn();
+                }
+              },
+              onApple: () => showAppToast(
+                context,
+                'Apple sign-in is coming soon. Please use phone or email.',
+              ),
+            ),
+            const SizedBox(height: 16),
             V2AuthFooterLink(
               prefix: "Don't have an account ? ",
               action: 'Sign Up',

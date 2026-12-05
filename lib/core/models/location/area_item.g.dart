@@ -6,23 +6,20 @@ part of 'area_item.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$AreaItemImpl _$$AreaItemImplFromJson(Map<String, dynamic> json) =>
-    _$AreaItemImpl(
-      id: stringFromJson(json['id']),
-      name: json['name'] as String,
+_AreaItem _$AreaItemFromJson(Map<String, dynamic> json) =>
+    _AreaItem(id: stringFromJson(json['id']), name: json['name'] as String);
+
+Map<String, dynamic> _$AreaItemToJson(_AreaItem instance) => <String, dynamic>{
+  'id': instance.id,
+  'name': instance.name,
+};
+
+_AreasListResponse _$AreasListResponseFromJson(Map<String, dynamic> json) =>
+    _AreasListResponse(
+      areas: (json['areas'] as List<dynamic>)
+          .map((e) => AreaItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
-Map<String, dynamic> _$$AreaItemImplToJson(_$AreaItemImpl instance) =>
-    <String, dynamic>{'id': instance.id, 'name': instance.name};
-
-_$AreasListResponseImpl _$$AreasListResponseImplFromJson(
-  Map<String, dynamic> json,
-) => _$AreasListResponseImpl(
-  areas: (json['areas'] as List<dynamic>)
-      .map((e) => AreaItem.fromJson(e as Map<String, dynamic>))
-      .toList(),
-);
-
-Map<String, dynamic> _$$AreasListResponseImplToJson(
-  _$AreasListResponseImpl instance,
-) => <String, dynamic>{'areas': instance.areas};
+Map<String, dynamic> _$AreasListResponseToJson(_AreasListResponse instance) =>
+    <String, dynamic>{'areas': instance.areas};

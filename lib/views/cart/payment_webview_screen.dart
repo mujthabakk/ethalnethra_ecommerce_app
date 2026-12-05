@@ -18,10 +18,15 @@ class PaymentWebViewScreen extends StatefulWidget {
     super.key,
     required this.paymentLink,
     this.payment,
+    this.onPaid,
   });
 
   final String paymentLink;
   final CreatePaymentResponse? payment;
+
+  /// Called with the Razorpay return parameters (razorpay_payment_id,
+  /// razorpay_order_id, razorpay_signature) when payment succeeds.
+  final void Function(Map<String, String> params)? onPaid;
 
   @override
   State<PaymentWebViewScreen> createState() => _PaymentWebViewScreenState();
@@ -174,6 +179,16 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
     if (!_isSuccessUrl(url)) return;
 
     _completed = true;
+    final params = Uri.tryParse(url)?.queryParameters ?? const {};
+    widget.onPaid?.call({
+      for (final k in const [
+        'razorpay_payment_id',
+        'razorpay_order_id',
+        'razorpay_signature',
+        'razorpay_payment_link_id',
+      ])
+        if ((params[k] ?? '').isNotEmpty) k: params[k]!,
+    });
     _verifyFromUrl(url).whenComplete(() {
       if (mounted) Navigator.of(context).pop(_successResult());
     });

@@ -9,7 +9,7 @@ part 'banner_item.freezed.dart';
 part 'banner_item.g.dart';
 
 @freezed
-class BannerItem with _$BannerItem {
+abstract class BannerItem with _$BannerItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory BannerItem({
     @JsonKey(fromJson: stringFromJson) required String id,
@@ -23,7 +23,7 @@ class BannerItem with _$BannerItem {
 }
 
 @freezed
-class BannerListResponse with _$BannerListResponse {
+abstract class BannerListResponse with _$BannerListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory BannerListResponse({required List<BannerItem> banners}) =
       _BannerListResponse;

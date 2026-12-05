@@ -435,7 +435,10 @@ class _ServiceScheduleScreenState extends ConsumerState<ServiceScheduleScreen> {
               ],
             ),
           ),
-          _ChangeButton(onTap: () => context.push(AppRouter.selectLocation)),
+          _ChangeButton(
+            onTap: () =>
+                context.push(AppRouter.selectLocation, extra: 'services'),
+          ),
         ],
       ),
     );

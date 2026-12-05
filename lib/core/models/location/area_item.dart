@@ -9,7 +9,7 @@ part 'area_item.freezed.dart';
 part 'area_item.g.dart';
 
 @freezed
-class AreaItem with _$AreaItem {
+abstract class AreaItem with _$AreaItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory AreaItem({
     @JsonKey(fromJson: stringFromJson) required String id,
@@ -21,7 +21,7 @@ class AreaItem with _$AreaItem {
 }
 
 @freezed
-class AreasListResponse with _$AreasListResponse {
+abstract class AreasListResponse with _$AreasListResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory AreasListResponse({required List<AreaItem> areas}) =
       _AreasListResponse;

@@ -10,6 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/filter_sheet.dart';
 import 'kistcher_assets.dart';
 import 'kistcher_glass.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -73,9 +74,16 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
           : await repo.search(trimmed, filters: _activeChips.toList());
       if (!mounted || seq != _seq) return;
       if (!mounted) return;
+      // Same Veg / Non-Veg / All choice as the Kitchen home.
+      final vegDefault =
+          ref.read(kitchenHomeProvider).valueOrNull?.vegOnlyDefault ?? false;
+      final diet =
+          ref.read(kitchenDietProvider) ??
+          (vegDefault ? KitchenDiet.veg : KitchenDiet.all);
       setState(() {
         _searching = false;
         _results = rows
+            .where((item) => kitchenDietAllows(diet, item.isVeg))
             .map(
               (item) => _SearchResult(
                 id: item.id,
@@ -257,7 +265,29 @@ class _KistcherSearchScreenState extends ConsumerState<KistcherSearchScreen> {
             clipBehavior: Clip.none,
             children: [
               _RoundIconBtn(
-                onTap: () {},
+                onTap: () async {
+                  final chips =
+                      ref.read(kitchenFilterChipsProvider).valueOrNull ??
+                      const <String>[];
+                  final picked = await showChipFilterSheet(
+                    context,
+                    title: 'Filters',
+                    options: chips,
+                    multi: true,
+                    accent: Colors.black,
+                    selected: {
+                      for (var i = 0; i < chips.length; i++)
+                        if (_activeChips.contains(chips[i])) i,
+                    },
+                  );
+                  if (picked == null || !mounted) return;
+                  setState(() {
+                    _activeChips
+                      ..clear()
+                      ..addAll(picked.map((i) => chips[i]));
+                  });
+                  _runSearch(_controller.text);
+                },
                 child: const Icon(
                   Icons.tune_rounded,
                   size: 20,

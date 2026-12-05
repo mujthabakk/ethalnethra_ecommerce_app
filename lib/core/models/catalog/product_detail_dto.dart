@@ -8,7 +8,7 @@ part 'product_detail_dto.freezed.dart';
 part 'product_detail_dto.g.dart';
 
 @freezed
-class ProductDetailDto with _$ProductDetailDto {
+abstract class ProductDetailDto with _$ProductDetailDto {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory ProductDetailDto({
     @JsonKey(fromJson: stringFromJson) required String id,

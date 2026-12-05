@@ -8,7 +8,8 @@ class KistcherPageHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.onBack,
-    this.showMenu = true,
+    // QA: the kebab menu had no action on Cart / Review; off by default.
+    this.showMenu = false,
     this.onMenu,
   });
 

@@ -10,6 +10,7 @@ import '../../cart/payment_webview_screen.dart';
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/providers/location_user_providers.dart';
 import '../../../core/routes/app_router.dart';
+import 'kistcher_orders_screen.dart';
 import 'kistcher_assets.dart';
 import 'kistcher_page_header.dart';
 
@@ -143,10 +144,13 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
       final total = _num('total');
       final method = _method.isEmpty ? _methods.first : _method;
 
+      var razorpay = const <String, String>{};
       if (method != 'cash' && total > 0) {
-        // Card / UPI: pay on the Razorpay page first, then place the order.
-        final paid = await _payOnline(total);
-        if (!mounted || !paid) return;
+        // Card / UPI: pay on the Razorpay page first, then place the order
+        // with the Razorpay ids so the backend can verify the payment.
+        final paid = await _payOnline(address.id, method);
+        if (!mounted || paid == null) return;
+        razorpay = paid;
       }
 
       final repo = ref.read(kitchenRepositoryProvider);
@@ -155,6 +159,7 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
         result = await repo.placeOrder(
           addressId: address.id,
           paymentMethod: method,
+          razorpay: razorpay,
         );
       } catch (e) {
         if (!mounted) return;
@@ -172,6 +177,12 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
       final saved = _num('saved_amount') > 0
           ? _num('saved_amount')
           : _num('discount');
+      final placedId = '${result['order_id'] ?? ''}';
+      if (placedId.isNotEmpty) {
+        // Kitchen has no orders list API: remember it for Profile → My Orders.
+        await rememberKitchenOrder(placedId);
+      }
+      if (!mounted) return;
       await showKistcherOrderConfirmed(
         context,
         savedAmount: saved.round(),
@@ -186,18 +197,23 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
     }
   }
 
-  /// Opens the Razorpay payment page for [amount]. `true` when paid.
-  Future<bool> _payOnline(num amount) async {
-    CreatePaymentResponse payment;
+  /// Kitchen Razorpay payment (POST /api/kitchen/orders/create-payment),
+  /// then the in-app payment page. Returns the Razorpay ids when paid, or
+  /// null when it failed or was cancelled.
+  Future<Map<String, String>?> _payOnline(int addressId, String method) async {
+    Map<String, dynamic> body;
     try {
-      payment = await ref
-          .read(ordersRepositoryProvider)
-          .createPaymentOrder(amount: amount);
+      body = await ref
+          .read(kitchenRepositoryProvider)
+          .createPayment(addressId: addressId, paymentMethod: method);
     } catch (e) {
       if (mounted) showAppToast(context, e);
-      return false;
+      return null;
     }
-    final link = payment.paymentLink.trim();
+    final inner = body['data'] is Map
+        ? Map<String, dynamic>.from(body['data'] as Map)
+        : body;
+    final link = '${inner['payment_link'] ?? ''}'.trim();
     if (link.isEmpty) {
       if (mounted) {
         showAppToast(
@@ -206,13 +222,19 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
           type: ToastType.error,
         );
       }
-      return false;
+      return null;
     }
-    if (!mounted) return false;
+    if (!mounted) return null;
+    var ids = <String, String>{};
+    final orderId = '${inner['razorpay_order_id'] ?? ''}';
+    if (orderId.isNotEmpty) ids['razorpay_order_id'] = orderId;
     final result = await Navigator.of(context).push<PlaceOrderResponse?>(
       MaterialPageRoute(
-        builder: (_) =>
-            PaymentWebViewScreen(paymentLink: link, payment: payment),
+        builder: (_) => PaymentWebViewScreen(
+          paymentLink: link,
+          payment: CreatePaymentResponse.fromJson(inner),
+          onPaid: (params) => ids = {...ids, ...params},
+        ),
       ),
     );
     if (result == null) {
@@ -222,9 +244,9 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
           'Payment not completed. Your order was not placed.',
         );
       }
-      return false;
+      return null;
     }
-    return true;
+    return ids;
   }
 
   @override
@@ -344,7 +366,7 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
           Container(width: 1, height: 43, color: const Color(0xFF838381)),
           GestureDetector(
             onTap: () async {
-              await context.push(AppRouter.selectLocation);
+              await context.push(AppRouter.selectLocation, extra: 'kitchen');
               if (!mounted) return;
               ref.invalidate(userAddressesProvider);
               _checkout = null;
@@ -418,48 +440,51 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
       );
     }
 
+    // Full-size tap targets (the old 28px chips were hard to hit).
     return Container(
-      height: 41,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: const Color(0xFFFFFFFB),
-        borderRadius: BorderRadius.circular(21),
+        borderRadius: BorderRadius.circular(24),
       ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: double.infinity,
         child: Row(
           children: [
             for (final m in _methods) ...[
-              if (m != _methods.first) const SizedBox(width: 14),
-              GestureDetector(
-                onTap: () => setState(() => _method = m),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  height: 28,
-                  padding: const EdgeInsets.symmetric(horizontal: 11),
-                  decoration: BoxDecoration(
-                    color: _method == m ? _accent : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: _method == m ? _accent : _chipBorder,
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        labelFor(m),
-                        style: GoogleFonts.poppins(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.black,
-                          height: 1.2,
-                        ),
+              if (m != _methods.first) const SizedBox(width: 8),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _method = m),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: _method == m ? _accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _method == m ? _accent : _chipBorder,
+                        width: 1,
                       ),
-                      const SizedBox(width: 8),
-                      iconFor(m),
-                    ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          labelFor(m),
+                          style: GoogleFonts.poppins(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.black,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        iconFor(m),
+                      ],
+                    ),
                   ),
                 ),
               ),

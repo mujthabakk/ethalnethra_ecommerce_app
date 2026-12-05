@@ -9,7 +9,7 @@ part 'user_address_models.freezed.dart';
 part 'user_address_models.g.dart';
 
 @freezed
-class CreateAddressResponse with _$CreateAddressResponse {
+abstract class CreateAddressResponse with _$CreateAddressResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory CreateAddressResponse({
     @JsonKey(fromJson: stringFromJson) required String id,
@@ -21,7 +21,7 @@ class CreateAddressResponse with _$CreateAddressResponse {
 
 /// One row from `GET /api/user/addresses` → `{ "addresses": [...] }`.
 @freezed
-class UserAddressDto with _$UserAddressDto {
+abstract class UserAddressDto with _$UserAddressDto {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory UserAddressDto({
     @JsonKey(fromJson: intFromJson) required int id,

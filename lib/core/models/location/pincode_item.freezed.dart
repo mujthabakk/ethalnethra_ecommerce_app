@@ -1,5 +1,5 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
 // ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
@@ -9,360 +9,541 @@ part of 'pincode_item.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
-);
-
-PincodeItem _$PincodeItemFromJson(Map<String, dynamic> json) {
-  return _PincodeItem.fromJson(json);
-}
 
 /// @nodoc
 mixin _$PincodeItem {
-  @JsonKey(fromJson: stringFromJson)
-  String get id => throw _privateConstructorUsedError;
-  @JsonKey(fromJson: stringFromJson)
-  String get pincode => throw _privateConstructorUsedError;
+
+@JsonKey(fromJson: stringFromJson) String get id;@JsonKey(fromJson: stringFromJson) String get pincode;
+/// Create a copy of PincodeItem
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PincodeItemCopyWith<PincodeItem> get copyWith => _$PincodeItemCopyWithImpl<PincodeItem>(this as PincodeItem, _$identity);
 
   /// Serializes this PincodeItem to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  Map<String, dynamic> toJson();
 
-  /// Create a copy of PincodeItem
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  $PincodeItemCopyWith<PincodeItem> get copyWith =>
-      throw _privateConstructorUsedError;
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PincodeItem&&(identical(other.id, id) || other.id == id)&&(identical(other.pincode, pincode) || other.pincode == pincode));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,pincode);
+
+@override
+String toString() {
+  return 'PincodeItem(id: $id, pincode: $pincode)';
+}
+
+
 }
 
 /// @nodoc
-abstract class $PincodeItemCopyWith<$Res> {
-  factory $PincodeItemCopyWith(
-    PincodeItem value,
-    $Res Function(PincodeItem) then,
-  ) = _$PincodeItemCopyWithImpl<$Res, PincodeItem>;
-  @useResult
-  $Res call({
-    @JsonKey(fromJson: stringFromJson) String id,
-    @JsonKey(fromJson: stringFromJson) String pincode,
-  });
-}
+abstract mixin class $PincodeItemCopyWith<$Res>  {
+  factory $PincodeItemCopyWith(PincodeItem value, $Res Function(PincodeItem) _then) = _$PincodeItemCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(fromJson: stringFromJson) String id,@JsonKey(fromJson: stringFromJson) String pincode
+});
 
+
+
+
+}
 /// @nodoc
-class _$PincodeItemCopyWithImpl<$Res, $Val extends PincodeItem>
+class _$PincodeItemCopyWithImpl<$Res>
     implements $PincodeItemCopyWith<$Res> {
-  _$PincodeItemCopyWithImpl(this._value, this._then);
+  _$PincodeItemCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final PincodeItem _self;
+  final $Res Function(PincodeItem) _then;
 
-  /// Create a copy of PincodeItem
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? id = null, Object? pincode = null}) {
-    return _then(
-      _value.copyWith(
-            id: null == id
-                ? _value.id
-                : id // ignore: cast_nullable_to_non_nullable
-                      as String,
-            pincode: null == pincode
-                ? _value.pincode
-                : pincode // ignore: cast_nullable_to_non_nullable
-                      as String,
-          )
-          as $Val,
-    );
-  }
+/// Create a copy of PincodeItem
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? pincode = null,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,pincode: null == pincode ? _self.pincode : pincode // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
 }
 
-/// @nodoc
-abstract class _$$PincodeItemImplCopyWith<$Res>
-    implements $PincodeItemCopyWith<$Res> {
-  factory _$$PincodeItemImplCopyWith(
-    _$PincodeItemImpl value,
-    $Res Function(_$PincodeItemImpl) then,
-  ) = __$$PincodeItemImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({
-    @JsonKey(fromJson: stringFromJson) String id,
-    @JsonKey(fromJson: stringFromJson) String pincode,
-  });
 }
 
-/// @nodoc
-class __$$PincodeItemImplCopyWithImpl<$Res>
-    extends _$PincodeItemCopyWithImpl<$Res, _$PincodeItemImpl>
-    implements _$$PincodeItemImplCopyWith<$Res> {
-  __$$PincodeItemImplCopyWithImpl(
-    _$PincodeItemImpl _value,
-    $Res Function(_$PincodeItemImpl) _then,
-  ) : super(_value, _then);
 
-  /// Create a copy of PincodeItem
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? id = null, Object? pincode = null}) {
-    return _then(
-      _$PincodeItemImpl(
-        id: null == id
-            ? _value.id
-            : id // ignore: cast_nullable_to_non_nullable
-                  as String,
-        pincode: null == pincode
-            ? _value.pincode
-            : pincode // ignore: cast_nullable_to_non_nullable
-                  as String,
-      ),
-    );
-  }
+/// Adds pattern-matching-related methods to [PincodeItem].
+extension PincodeItemPatterns on PincodeItem {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PincodeItem value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PincodeItem() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PincodeItem value)  $default,){
+final _that = this;
+switch (_that) {
+case _PincodeItem():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PincodeItem value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PincodeItem() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(fromJson: stringFromJson)  String pincode)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PincodeItem() when $default != null:
+return $default(_that.id,_that.pincode);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(fromJson: stringFromJson)  String pincode)  $default,) {final _that = this;
+switch (_that) {
+case _PincodeItem():
+return $default(_that.id,_that.pincode);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(fromJson: stringFromJson)  String pincode)?  $default,) {final _that = this;
+switch (_that) {
+case _PincodeItem() when $default != null:
+return $default(_that.id,_that.pincode);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
 
 @JsonSerializable(fieldRename: FieldRename.snake)
-class _$PincodeItemImpl implements _PincodeItem {
-  const _$PincodeItemImpl({
-    @JsonKey(fromJson: stringFromJson) required this.id,
-    @JsonKey(fromJson: stringFromJson) required this.pincode,
-  });
+class _PincodeItem implements PincodeItem {
+  const _PincodeItem({@JsonKey(fromJson: stringFromJson) required this.id, @JsonKey(fromJson: stringFromJson) required this.pincode});
+  factory _PincodeItem.fromJson(Map<String, dynamic> json) => _$PincodeItemFromJson(json);
 
-  factory _$PincodeItemImpl.fromJson(Map<String, dynamic> json) =>
-      _$$PincodeItemImplFromJson(json);
+@override@JsonKey(fromJson: stringFromJson) final  String id;
+@override@JsonKey(fromJson: stringFromJson) final  String pincode;
 
-  @override
-  @JsonKey(fromJson: stringFromJson)
-  final String id;
-  @override
-  @JsonKey(fromJson: stringFromJson)
-  final String pincode;
+/// Create a copy of PincodeItem
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PincodeItemCopyWith<_PincodeItem> get copyWith => __$PincodeItemCopyWithImpl<_PincodeItem>(this, _$identity);
 
-  @override
-  String toString() {
-    return 'PincodeItem(id: $id, pincode: $pincode)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$PincodeItemImpl &&
-            (identical(other.id, id) || other.id == id) &&
-            (identical(other.pincode, pincode) || other.pincode == pincode));
-  }
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  int get hashCode => Object.hash(runtimeType, id, pincode);
-
-  /// Create a copy of PincodeItem
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$PincodeItemImplCopyWith<_$PincodeItemImpl> get copyWith =>
-      __$$PincodeItemImplCopyWithImpl<_$PincodeItemImpl>(this, _$identity);
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$PincodeItemImplToJson(this);
-  }
+@override
+Map<String, dynamic> toJson() {
+  return _$PincodeItemToJson(this, );
 }
 
-abstract class _PincodeItem implements PincodeItem {
-  const factory _PincodeItem({
-    @JsonKey(fromJson: stringFromJson) required final String id,
-    @JsonKey(fromJson: stringFromJson) required final String pincode,
-  }) = _$PincodeItemImpl;
-
-  factory _PincodeItem.fromJson(Map<String, dynamic> json) =
-      _$PincodeItemImpl.fromJson;
-
-  @override
-  @JsonKey(fromJson: stringFromJson)
-  String get id;
-  @override
-  @JsonKey(fromJson: stringFromJson)
-  String get pincode;
-
-  /// Create a copy of PincodeItem
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$PincodeItemImplCopyWith<_$PincodeItemImpl> get copyWith =>
-      throw _privateConstructorUsedError;
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PincodeItem&&(identical(other.id, id) || other.id == id)&&(identical(other.pincode, pincode) || other.pincode == pincode));
 }
 
-PincodesListResponse _$PincodesListResponseFromJson(Map<String, dynamic> json) {
-  return _PincodesListResponse.fromJson(json);
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,pincode);
+
+@override
+String toString() {
+  return 'PincodeItem(id: $id, pincode: $pincode)';
 }
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PincodeItemCopyWith<$Res> implements $PincodeItemCopyWith<$Res> {
+  factory _$PincodeItemCopyWith(_PincodeItem value, $Res Function(_PincodeItem) _then) = __$PincodeItemCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(fromJson: stringFromJson) String id,@JsonKey(fromJson: stringFromJson) String pincode
+});
+
+
+
+
+}
+/// @nodoc
+class __$PincodeItemCopyWithImpl<$Res>
+    implements _$PincodeItemCopyWith<$Res> {
+  __$PincodeItemCopyWithImpl(this._self, this._then);
+
+  final _PincodeItem _self;
+  final $Res Function(_PincodeItem) _then;
+
+/// Create a copy of PincodeItem
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? pincode = null,}) {
+  return _then(_PincodeItem(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,pincode: null == pincode ? _self.pincode : pincode // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
 
 /// @nodoc
 mixin _$PincodesListResponse {
-  List<PincodeItem> get pincodes => throw _privateConstructorUsedError;
+
+ List<PincodeItem> get pincodes;
+/// Create a copy of PincodesListResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PincodesListResponseCopyWith<PincodesListResponse> get copyWith => _$PincodesListResponseCopyWithImpl<PincodesListResponse>(this as PincodesListResponse, _$identity);
 
   /// Serializes this PincodesListResponse to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  Map<String, dynamic> toJson();
 
-  /// Create a copy of PincodesListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  $PincodesListResponseCopyWith<PincodesListResponse> get copyWith =>
-      throw _privateConstructorUsedError;
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PincodesListResponse&&const DeepCollectionEquality().equals(other.pincodes, pincodes));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(pincodes));
+
+@override
+String toString() {
+  return 'PincodesListResponse(pincodes: $pincodes)';
+}
+
+
 }
 
 /// @nodoc
-abstract class $PincodesListResponseCopyWith<$Res> {
-  factory $PincodesListResponseCopyWith(
-    PincodesListResponse value,
-    $Res Function(PincodesListResponse) then,
-  ) = _$PincodesListResponseCopyWithImpl<$Res, PincodesListResponse>;
-  @useResult
-  $Res call({List<PincodeItem> pincodes});
-}
+abstract mixin class $PincodesListResponseCopyWith<$Res>  {
+  factory $PincodesListResponseCopyWith(PincodesListResponse value, $Res Function(PincodesListResponse) _then) = _$PincodesListResponseCopyWithImpl;
+@useResult
+$Res call({
+ List<PincodeItem> pincodes
+});
 
+
+
+
+}
 /// @nodoc
-class _$PincodesListResponseCopyWithImpl<
-  $Res,
-  $Val extends PincodesListResponse
->
+class _$PincodesListResponseCopyWithImpl<$Res>
     implements $PincodesListResponseCopyWith<$Res> {
-  _$PincodesListResponseCopyWithImpl(this._value, this._then);
+  _$PincodesListResponseCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final PincodesListResponse _self;
+  final $Res Function(PincodesListResponse) _then;
 
-  /// Create a copy of PincodesListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? pincodes = null}) {
-    return _then(
-      _value.copyWith(
-            pincodes: null == pincodes
-                ? _value.pincodes
-                : pincodes // ignore: cast_nullable_to_non_nullable
-                      as List<PincodeItem>,
-          )
-          as $Val,
-    );
-  }
+/// Create a copy of PincodesListResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? pincodes = null,}) {
+  return _then(_self.copyWith(
+pincodes: null == pincodes ? _self.pincodes : pincodes // ignore: cast_nullable_to_non_nullable
+as List<PincodeItem>,
+  ));
 }
 
-/// @nodoc
-abstract class _$$PincodesListResponseImplCopyWith<$Res>
-    implements $PincodesListResponseCopyWith<$Res> {
-  factory _$$PincodesListResponseImplCopyWith(
-    _$PincodesListResponseImpl value,
-    $Res Function(_$PincodesListResponseImpl) then,
-  ) = __$$PincodesListResponseImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({List<PincodeItem> pincodes});
 }
 
-/// @nodoc
-class __$$PincodesListResponseImplCopyWithImpl<$Res>
-    extends _$PincodesListResponseCopyWithImpl<$Res, _$PincodesListResponseImpl>
-    implements _$$PincodesListResponseImplCopyWith<$Res> {
-  __$$PincodesListResponseImplCopyWithImpl(
-    _$PincodesListResponseImpl _value,
-    $Res Function(_$PincodesListResponseImpl) _then,
-  ) : super(_value, _then);
 
-  /// Create a copy of PincodesListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? pincodes = null}) {
-    return _then(
-      _$PincodesListResponseImpl(
-        pincodes: null == pincodes
-            ? _value._pincodes
-            : pincodes // ignore: cast_nullable_to_non_nullable
-                  as List<PincodeItem>,
-      ),
-    );
-  }
+/// Adds pattern-matching-related methods to [PincodesListResponse].
+extension PincodesListResponsePatterns on PincodesListResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PincodesListResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PincodesListResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PincodesListResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _PincodesListResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PincodesListResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PincodesListResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<PincodeItem> pincodes)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PincodesListResponse() when $default != null:
+return $default(_that.pincodes);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<PincodeItem> pincodes)  $default,) {final _that = this;
+switch (_that) {
+case _PincodesListResponse():
+return $default(_that.pincodes);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<PincodeItem> pincodes)?  $default,) {final _that = this;
+switch (_that) {
+case _PincodesListResponse() when $default != null:
+return $default(_that.pincodes);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
 
 @JsonSerializable(fieldRename: FieldRename.snake)
-class _$PincodesListResponseImpl implements _PincodesListResponse {
-  const _$PincodesListResponseImpl({required final List<PincodeItem> pincodes})
-    : _pincodes = pincodes;
+class _PincodesListResponse implements PincodesListResponse {
+  const _PincodesListResponse({required final  List<PincodeItem> pincodes}): _pincodes = pincodes;
+  factory _PincodesListResponse.fromJson(Map<String, dynamic> json) => _$PincodesListResponseFromJson(json);
 
-  factory _$PincodesListResponseImpl.fromJson(Map<String, dynamic> json) =>
-      _$$PincodesListResponseImplFromJson(json);
-
-  final List<PincodeItem> _pincodes;
-  @override
-  List<PincodeItem> get pincodes {
-    if (_pincodes is EqualUnmodifiableListView) return _pincodes;
-    // ignore: implicit_dynamic_type
-    return EqualUnmodifiableListView(_pincodes);
-  }
-
-  @override
-  String toString() {
-    return 'PincodesListResponse(pincodes: $pincodes)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$PincodesListResponseImpl &&
-            const DeepCollectionEquality().equals(other._pincodes, _pincodes));
-  }
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  int get hashCode =>
-      Object.hash(runtimeType, const DeepCollectionEquality().hash(_pincodes));
-
-  /// Create a copy of PincodesListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$PincodesListResponseImplCopyWith<_$PincodesListResponseImpl>
-  get copyWith =>
-      __$$PincodesListResponseImplCopyWithImpl<_$PincodesListResponseImpl>(
-        this,
-        _$identity,
-      );
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$PincodesListResponseImplToJson(this);
-  }
+ final  List<PincodeItem> _pincodes;
+@override List<PincodeItem> get pincodes {
+  if (_pincodes is EqualUnmodifiableListView) return _pincodes;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_pincodes);
 }
 
-abstract class _PincodesListResponse implements PincodesListResponse {
-  const factory _PincodesListResponse({
-    required final List<PincodeItem> pincodes,
-  }) = _$PincodesListResponseImpl;
 
-  factory _PincodesListResponse.fromJson(Map<String, dynamic> json) =
-      _$PincodesListResponseImpl.fromJson;
+/// Create a copy of PincodesListResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PincodesListResponseCopyWith<_PincodesListResponse> get copyWith => __$PincodesListResponseCopyWithImpl<_PincodesListResponse>(this, _$identity);
 
-  @override
-  List<PincodeItem> get pincodes;
-
-  /// Create a copy of PincodesListResponse
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$PincodesListResponseImplCopyWith<_$PincodesListResponseImpl>
-  get copyWith => throw _privateConstructorUsedError;
+@override
+Map<String, dynamic> toJson() {
+  return _$PincodesListResponseToJson(this, );
 }
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PincodesListResponse&&const DeepCollectionEquality().equals(other._pincodes, _pincodes));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_pincodes));
+
+@override
+String toString() {
+  return 'PincodesListResponse(pincodes: $pincodes)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PincodesListResponseCopyWith<$Res> implements $PincodesListResponseCopyWith<$Res> {
+  factory _$PincodesListResponseCopyWith(_PincodesListResponse value, $Res Function(_PincodesListResponse) _then) = __$PincodesListResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ List<PincodeItem> pincodes
+});
+
+
+
+
+}
+/// @nodoc
+class __$PincodesListResponseCopyWithImpl<$Res>
+    implements _$PincodesListResponseCopyWith<$Res> {
+  __$PincodesListResponseCopyWithImpl(this._self, this._then);
+
+  final _PincodesListResponse _self;
+  final $Res Function(_PincodesListResponse) _then;
+
+/// Create a copy of PincodesListResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? pincodes = null,}) {
+  return _then(_PincodesListResponse(
+pincodes: null == pincodes ? _self._pincodes : pincodes // ignore: cast_nullable_to_non_nullable
+as List<PincodeItem>,
+  ));
+}
+
+
+}
+
+// dart format on

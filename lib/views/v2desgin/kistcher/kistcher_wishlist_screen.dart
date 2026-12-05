@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/filter_sheet.dart';
 import 'kistcher_assets.dart';
 import 'kistcher_page_header.dart';
 import '../../../core/api/api_endpoints.dart';
@@ -148,6 +149,7 @@ class _KistcherWishlistScreenState
                 ),
               ),
               SliverToBoxAdapter(child: _buildChips()),
+              SliverToBoxAdapter(child: _buildSavedRestaurants()),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   42,
@@ -180,6 +182,136 @@ class _KistcherWishlistScreenState
         ),
       ),
     );
+  }
+
+  /// Saved restaurants (GET /api/kitchen/favorites/restaurants).
+  /// Hidden when there are none (or for guests).
+  Widget _buildSavedRestaurants() {
+    final list =
+        ref.watch(kitchenFavoriteRestaurantsProvider).valueOrNull ?? const [];
+    final visible = list
+        .where((r) => r.name.toLowerCase().contains(_query.toLowerCase()))
+        .toList();
+    if (visible.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 42),
+            child: Text(
+              'Saved restaurants',
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: _ink,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 150,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 42),
+              itemCount: visible.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 14),
+              itemBuilder: (_, i) {
+                final r = visible[i];
+                return GestureDetector(
+                  onTap: () => context.push(
+                    AppRouter.kistcherRestaurant,
+                    extra: {
+                      'id': r.id,
+                      'name': r.name,
+                      'subtitle': r.subtitle,
+                      'image': r.imageUrl,
+                    },
+                  ),
+                  child: SizedBox(
+                    width: 150,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                width: 150,
+                                height: 100,
+                                child: AppImage(
+                                  path: r.imageUrl,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _unsaveRestaurant(r.id),
+                                child: Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.favorite,
+                                    size: 16,
+                                    color: Color(0xFFE53935),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          r.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: _ink,
+                          ),
+                        ),
+                        if (r.rating.isNotEmpty || r.etaMins.isNotEmpty)
+                          Text(
+                            [
+                              if (r.rating.isNotEmpty) '★ ${r.rating}',
+                              if (r.etaMins.isNotEmpty) '${r.etaMins} mins',
+                            ].join(' · '),
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              color: Colors.black54,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _unsaveRestaurant(String id) async {
+    try {
+      await ref.read(kitchenRepositoryProvider).removeFavoriteRestaurant(id);
+      ref.invalidate(kitchenFavoriteRestaurantsProvider);
+      if (mounted) showAppToast(context, 'Removed from wishlist');
+    } catch (e) {
+      if (mounted) showAppToast(context, e);
+    }
   }
 
   Widget _buildHeader() {
@@ -277,15 +409,33 @@ class _KistcherWishlistScreenState
           ),
         ),
         const SizedBox(width: 11),
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
+        GestureDetector(
+          onTap: () async {
+            final picked = await showChipFilterSheet(
+              context,
+              title: 'Filter wishlist',
+              options: _chips,
+              selected: {_chip},
+              accent: Colors.black,
+            );
+            if (picked != null && picked.isNotEmpty && mounted) {
+              setState(() => _chip = picked.first);
+            }
+          },
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Image.asset(
+              KistcherAssets.wishFilter,
+              width: 20,
+              height: 19,
+            ),
           ),
-          alignment: Alignment.center,
-          child: Image.asset(KistcherAssets.wishFilter, width: 20, height: 19),
         ),
       ],
     );
@@ -382,20 +532,31 @@ class _WishCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   child: AppImage(path: image, fit: BoxFit.cover),
                 ),
+                // Saved-item heart (was a three-dot icon); tap to remove.
                 Positioned(
-                  top: 14,
-                  right: 9,
-                  child: Container(
-                    width: 16,
-                    height: 16,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.more_vert,
-                      size: 11,
-                      color: Colors.black,
+                  top: 8,
+                  right: 8,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onRemove,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.favorite,
+                        size: 16,
+                        color: Color(0xFFE53935),
+                      ),
                     ),
                   ),
                 ),
@@ -473,8 +634,13 @@ class _WishCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset(KistcherAssets.wishRemove, width: 16, height: 12),
-                const SizedBox(width: 2),
+                // Figma: "un-favourite" (crossed heart), not a bin.
+                const Icon(
+                  Icons.heart_broken_outlined,
+                  size: 17,
+                  color: Color(0xFFE53935),
+                ),
+                const SizedBox(width: 4),
                 Text(
                   'Remove',
                   style: GoogleFonts.poppins(

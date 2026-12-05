@@ -6,16 +6,16 @@ part of 'user_address_models.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$CreateAddressResponseImpl _$$CreateAddressResponseImplFromJson(
+_CreateAddressResponse _$CreateAddressResponseFromJson(
   Map<String, dynamic> json,
-) => _$CreateAddressResponseImpl(id: stringFromJson(json['id']));
+) => _CreateAddressResponse(id: stringFromJson(json['id']));
 
-Map<String, dynamic> _$$CreateAddressResponseImplToJson(
-  _$CreateAddressResponseImpl instance,
+Map<String, dynamic> _$CreateAddressResponseToJson(
+  _CreateAddressResponse instance,
 ) => <String, dynamic>{'id': instance.id};
 
-_$UserAddressDtoImpl _$$UserAddressDtoImplFromJson(Map<String, dynamic> json) =>
-    _$UserAddressDtoImpl(
+_UserAddressDto _$UserAddressDtoFromJson(Map<String, dynamic> json) =>
+    _UserAddressDto(
       id: intFromJson(json['id']),
       userId: intFromJson(json['user_id']),
       label: stringFromJson(json['label']),
@@ -34,21 +34,20 @@ _$UserAddressDtoImpl _$$UserAddressDtoImplFromJson(Map<String, dynamic> json) =>
       updatedAt: json['updated_at'] as String?,
     );
 
-Map<String, dynamic> _$$UserAddressDtoImplToJson(
-  _$UserAddressDtoImpl instance,
-) => <String, dynamic>{
-  'id': instance.id,
-  'user_id': instance.userId,
-  'label': instance.label,
-  'zone_id': instance.zoneId,
-  'area_id': instance.areaId,
-  'address_line': instance.addressLine,
-  'pincode': instance.pincode,
-  'is_default': instance.isDefault,
-  'zone_name': instance.zoneName,
-  'area_name': instance.areaName,
-  'pincode_value': instance.pincodeValue,
-  'pincode_id': instance.pincodeId,
-  'created_at': instance.createdAt,
-  'updated_at': instance.updatedAt,
-};
+Map<String, dynamic> _$UserAddressDtoToJson(_UserAddressDto instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'user_id': instance.userId,
+      'label': instance.label,
+      'zone_id': instance.zoneId,
+      'area_id': instance.areaId,
+      'address_line': instance.addressLine,
+      'pincode': instance.pincode,
+      'is_default': instance.isDefault,
+      'zone_name': instance.zoneName,
+      'area_name': instance.areaName,
+      'pincode_value': instance.pincodeValue,
+      'pincode_id': instance.pincodeId,
+      'created_at': instance.createdAt,
+      'updated_at': instance.updatedAt,
+    };

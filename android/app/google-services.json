@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "102037219892",
+    "project_id": "ethalnethra-e6e8d",
+    "storage_bucket": "ethalnethra-e6e8d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:102037219892:android:ef21603eeb892231327861",
+        "android_client_info": {
+          "package_name": "com.ashline.ethalnethra"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "102037219892-736475gjva8riu6of6ukp5hrh71jeqci.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ashline.ethalnethra",
+            "certificate_hash": "a59f2dfea5f827f3daee146eaa187775e2b3913e"
+          }
+        },
+        {
+          "client_id": "102037219892-8sb3o5i4u57qb4vv7upi6tllerk8m24h.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDeZfR1JbD48ALnFRTPu29OWK8hQVXgfxQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "102037219892-8sb3o5i4u57qb4vv7upi6tllerk8m24h.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

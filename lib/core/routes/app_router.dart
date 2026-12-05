@@ -55,6 +55,7 @@ import '../../views/v2desgin/service/account/activity_screens.dart';
 import '../../views/v2desgin/service/account/info_screens.dart';
 import '../../views/v2desgin/service/account/profile_screens.dart';
 import '../../views/v2desgin/service/account/wishlist_screen.dart';
+import '../../views/v2desgin/v2_orders_screen.dart';
 import '../../views/v2desgin/service/service_data.dart';
 import '../../views/v2desgin/service/service_detail_loaders.dart';
 import '../../views/v2desgin/service/service_enquiry_screen.dart';
@@ -71,6 +72,7 @@ import '../../views/v2desgin/auth/v2_signup_screen.dart';
 import '../../core/models/orders/orders_models.dart';
 import '../../core/storage/auth_storage.dart';
 import '../../models/product_model.dart';
+import '../../views/v2desgin/kistcher/kistcher_orders_screen.dart';
 
 /// Flip to `false` to restore the previous splash → auth → main-nav flow.
 const bool kUseV2DesignEntry = true;
@@ -99,6 +101,9 @@ class AppRouter {
   AppRouter._();
 
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+  /// Root navigator, for app-wide popups (e.g. session expired).
+  static GlobalKey<NavigatorState> get rootNavigatorKey => _rootNavigatorKey;
 
   // Route names
   static const String splash = '/splash';
@@ -161,6 +166,8 @@ class AppRouter {
   static const String serviceEnquiry = '/our-services/enquiry';
   static const String serviceEnquiries = '/our-services/enquiries';
   static const String serviceWishlist = '/our-services/wishlist';
+  static const String v2Orders = '/v2-orders';
+  static const String kistcherOrders = '/kistcher-orders';
   static const String serviceProfile = '/our-services/profile';
   static const String serviceEditProfile = '/our-services/profile/edit';
   static const String serviceAddresses = '/our-services/profile/addresses';
@@ -256,6 +263,7 @@ class AppRouter {
             return V2CategoryProductsScreen(
               initialCategory: (extra['category'] as String?) ?? '',
               search: (extra['search'] as String?) ?? '',
+              openFilters: extra['filters'] == true,
             );
           }
           final cat = extra is String ? extra : '';
@@ -306,10 +314,14 @@ class AppRouter {
         path: v2PaymentSuccess,
         name: 'v2PaymentSuccess',
         builder: (context, state) {
-          final id = state.extra is String
-              ? state.extra as String
-              : 'IT-ORD-23984XQ7';
-          return V2PaymentSuccessScreen(orderId: id);
+          final extra = state.extra;
+          if (extra is Map) {
+            return V2PaymentSuccessScreen(
+              orderId: extra['orderId']?.toString() ?? '',
+              cashOnDelivery: extra['cod'] == true,
+            );
+          }
+          return V2PaymentSuccessScreen(orderId: extra is String ? extra : '');
         },
       ),
       GoRoute(
@@ -415,6 +427,16 @@ class AppRouter {
         path: serviceEnquiries,
         name: 'serviceEnquiries',
         builder: (context, state) => const ServiceMyEnquiriesScreen(),
+      ),
+      GoRoute(
+        path: v2Orders,
+        name: 'v2Orders',
+        builder: (context, state) => const V2OrdersScreen(),
+      ),
+      GoRoute(
+        path: kistcherOrders,
+        name: 'kistcherOrders',
+        builder: (context, state) => const KistcherOrdersScreen(),
       ),
       GoRoute(
         path: serviceWishlist,
@@ -787,7 +809,20 @@ class AppRouter {
       GoRoute(
         path: selectLocation,
         name: 'selectLocation',
-        builder: (context, state) => const SelectDeliveryLocationScreen(),
+        // extra 'services': Our Services blue theme.
+        // extra 'kitchen': Kitchen yellow/brown theme.
+        builder: (context, state) => switch (state.extra) {
+          'services' => const SelectDeliveryLocationScreen(
+            // Same blue as the Our Services screens (ServiceColors.primary).
+            accent: Color(0xFF2E67AE),
+            subtitle: 'Select where you need the service',
+          ),
+          'kitchen' => const SelectDeliveryLocationScreen(
+            accent: Color(0xFFB8860B),
+            subtitle: "Select where you'd like your food delivered",
+          ),
+          _ => const SelectDeliveryLocationScreen(),
+        },
       ),
     ],
   );

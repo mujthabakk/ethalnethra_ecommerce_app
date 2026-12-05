@@ -280,7 +280,17 @@ CheckoutItem checkoutItemFromJsonLoose(Map<String, dynamic> json) =>
       subtotal: doubleFromJson(json['subtotal']),
     );
 
-CheckoutResponse checkoutResponseFromJsonLoose(Map<String, dynamic> json) {
+CheckoutResponse checkoutResponseFromJsonLoose(Map<String, dynamic> root) {
+  // Bill fields may sit at the top level or under data / bill / summary.
+  final json = <String, dynamic>{...root};
+  for (final k in const ['data', 'bill', 'summary', 'bill_summary']) {
+    final v = root[k];
+    if (v is Map) {
+      for (final e in v.entries) {
+        json.putIfAbsent('${e.key}', () => e.value);
+      }
+    }
+  }
   final walletRaw = json['reward_wallet'] ?? json['rewardWallet'];
   RewardWallet? wallet;
   if (walletRaw is Map<String, dynamic>) {
@@ -306,17 +316,91 @@ CheckoutResponse checkoutResponseFromJsonLoose(Map<String, dynamic> json) {
       parse: checkoutItemFromJsonLoose,
       keep: (i) => i.productId > 0 || i.name.isNotEmpty,
     ),
-    subtotal: doubleFromJson(json['subtotal']),
-    deliveryCharge: doubleFromJson(
-      json['delivery_charge'] ?? json['deliveryCharge'],
+    subtotal: doubleFromJson(
+      json['subtotal'] ?? json['item_total'] ?? json['items_total'],
     ),
-    discount: doubleFromJson(json['discount']),
-    total: doubleFromJson(json['total']),
+    deliveryCharge: doubleFromJson(
+      json['delivery_charge'] ??
+          json['deliveryCharge'] ??
+          json['delivery_fee'] ??
+          json['deliveryFee'] ??
+          json['shipping_charge'] ??
+          json['delivery'],
+    ),
+    discount: billDiscountFromJson(json),
+    total: doubleFromJson(
+      json['total'] ?? json['grand_total'] ?? json['payable_amount'],
+    ),
     rewardWallet: wallet,
     address: address,
     type: stringFromJson(json['type']),
     eta: stringFromJson(json['eta']),
+    extraCharges: billExtraChargesFromJson(json),
   );
+}
+
+/// Total discount from the v3 pricing breakdown. `discount` and
+/// `discount_amount` carry the same value; coupon + reward add up to it.
+double billDiscountFromJson(Map<String, dynamic> json) {
+  final a = doubleFromJson(json['discount']);
+  final b = doubleFromJson(json['discount_amount']);
+  final c =
+      doubleFromJson(json['coupon_discount']) +
+      doubleFromJson(json['reward_discount']);
+  return [a, b, c].reduce((x, y) => x > y ? x : y);
+}
+
+/// Bill lines besides items, delivery and discount, from `charges[]`
+/// ([{key, label, amount}]) or, when that is missing, the flat fee fields.
+List<BillCharge> billExtraChargesFromJson(Map<String, dynamic> json) {
+  const skip = {
+    'subtotal',
+    'item_total',
+    'items_total',
+    'delivery_fee',
+    'delivery_charge',
+    'delivery',
+    'discount',
+    'discount_amount',
+    'coupon_discount',
+    'reward_discount',
+    'total',
+  };
+  final out = <BillCharge>[];
+  final raw = json['charges'];
+  if (raw is List && raw.isNotEmpty) {
+    for (final e in raw) {
+      if (e is! Map) continue;
+      final key = '${e['key'] ?? ''}'.toLowerCase();
+      final amount = doubleFromJson(e['amount']);
+      if (skip.contains(key) || key.contains('discount') || amount <= 0) {
+        continue;
+      }
+      final label = '${e['label'] ?? ''}'.trim();
+      out.add(BillCharge(label.isEmpty ? _labelFor(key) : label, amount));
+    }
+    return out;
+  }
+  const fields = {
+    'packaging_fee': 'Packaging fee',
+    'handling_fee': 'Handling fee',
+    'platform_fee': 'Platform fee',
+    'tax_amount': 'Taxes',
+    'tip_amount': 'Delivery tip',
+    'other_charges': 'Other charges',
+  };
+  for (final f in fields.entries) {
+    final amount = doubleFromJson(json[f.key]);
+    if (amount > 0) out.add(BillCharge(f.value, amount));
+  }
+  return out;
+}
+
+String _labelFor(String key) {
+  if (key.isEmpty) return 'Charges';
+  final words = key.split('_').where((w) => w.isNotEmpty);
+  final text = words.join(' ');
+  return text[0].toUpperCase() + text.substring(1);
 }
 
 PaymentRewardInfo paymentRewardInfoFromJsonLoose(Map<String, dynamic> json) =>
@@ -497,7 +581,7 @@ OrderDetailItem orderDetailItemFromJsonLoose(Map<String, dynamic> json) =>
       subtotal: doubleFromJson(
         json['subtotal'] ?? json['line_total'] ?? json['lineTotal'],
       ),
-      imageUrl: stringFromJson(json['image_url'] ?? json['imageUrl']),
+      imageUrl: lineImageFromJson(json),
       isPreorder: boolFromJson(json['is_preorder'] ?? json['isPreorder']),
     );
 

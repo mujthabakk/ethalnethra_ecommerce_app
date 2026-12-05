@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/widgets/cart_count_badge.dart';
 import '../../core/providers/favorites_providers.dart';
 import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
+import '../../core/widgets/filter_sheet.dart';
 import 'v2_assets.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/providers/marketplace_providers.dart';
@@ -160,12 +162,14 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
               ),
             ),
           ),
-          _circleBtn(
-            onTap: () => context.push(AppRouter.v2Cart),
-            child: const Icon(
-              Icons.shopping_cart_outlined,
-              size: 20,
-              color: Colors.black87,
+          CartCountBadge(
+            child: _circleBtn(
+              onTap: () => context.push(AppRouter.v2Cart),
+              child: const Icon(
+                Icons.shopping_cart_outlined,
+                size: 20,
+                color: Colors.black87,
+              ),
             ),
           ),
         ],
@@ -219,23 +223,36 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
             ),
           ),
           const SizedBox(width: 10),
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: _chipBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _grey),
-            ),
-            alignment: Alignment.center,
-            child: Image.asset(
-              V2Assets.wishFilter,
-              width: 20,
-              height: 18,
-              errorBuilder: (_, __, ___) => Icon(
-                Icons.tune_rounded,
-                color: Colors.grey.shade800,
-                size: 22,
+          GestureDetector(
+            onTap: () async {
+              final picked = await showChipFilterSheet(
+                context,
+                title: 'Filter wishlist',
+                options: _chips,
+                selected: {_chip},
+              );
+              if (picked != null && picked.isNotEmpty && mounted) {
+                setState(() => _chip = picked.first);
+              }
+            },
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: _chipBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _grey),
+              ),
+              alignment: Alignment.center,
+              child: Image.asset(
+                V2Assets.wishFilter,
+                width: 20,
+                height: 18,
+                errorBuilder: (_, __, ___) => Icon(
+                  Icons.tune_rounded,
+                  color: Colors.grey.shade800,
+                  size: 22,
+                ),
               ),
             ),
           ),

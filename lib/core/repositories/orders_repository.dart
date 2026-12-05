@@ -8,20 +8,60 @@ class OrdersRepository {
 
   final Dio _dio;
 
+  /// GET /api/orders is paginated: walk every page so delivered and
+  /// cancelled (older) orders are listed too, not only the first page.
   Future<OrdersListResponse> fetchOrders() async {
     final response = await _dio.get<Map<String, dynamic>>(ApiEndpoints.orders);
     final data = response.data;
     if (data == null) throw Exception('Empty orders response');
-    return OrdersListResponse.fromJson(data);
+    final first = OrdersListResponse.fromJson(data);
+    if (first.lastPage <= 1) return first;
+    final all = [...first.orders];
+    final seen = {for (final o in all) o.id};
+    for (var page = 2; page <= first.lastPage && page <= 20; page++) {
+      try {
+        final r = await _dio.get<Map<String, dynamic>>(
+          ApiEndpoints.orders,
+          queryParameters: {'page': page},
+        );
+        if (r.data == null) break;
+        final next = OrdersListResponse.fromJson(r.data!);
+        for (final o in next.orders) {
+          if (seen.add(o.id)) all.add(o);
+        }
+      } catch (_) {
+        break;
+      }
+    }
+    return first.copyWith(orders: all, currentPage: first.lastPage);
+  }
+
+  /// Available Mart promo codes (GET /api/promo-codes).
+  Future<List<PromoCode>> fetchPromoCodes() async {
+    final response = await _dio.get<dynamic>(ApiEndpoints.promoCodes);
+    final data = response.data;
+    final raw = data is Map
+        ? (data['promo_codes'] ?? data['coupons'] ?? data['data'])
+        : data;
+    if (raw is! List) return const [];
+    return [
+      for (final e in raw)
+        if (e is Map) PromoCode.fromJson(Map<String, dynamic>.from(e)),
+    ].where((p) => p.code.isNotEmpty && !p.isExpired).toList();
   }
 
   Future<CheckoutResponse> checkout({
     required int addressId,
     required String type,
+    String promoCode = '',
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.ordersCheckout,
-      data: {'address_id': addressId, 'type': type},
+      data: {
+        'address_id': addressId,
+        'type': type,
+        if (promoCode.isNotEmpty) 'promo_code': promoCode,
+      },
     );
     final data = response.data;
     if (data == null) throw Exception('Empty checkout response');
@@ -65,6 +105,7 @@ class OrdersRepository {
     required PaymentMethod paymentMethod,
     required bool isInstantCart,
     bool useRewardCoins = false,
+    String promoCode = '',
   }) async {
     final path = isInstantCart
         ? ApiEndpoints.ordersPlace
@@ -75,6 +116,7 @@ class OrdersRepository {
         'address_id': addressId,
         'payment_method': paymentMethod.apiValue,
         'use_reward_coins': useRewardCoins,
+        if (promoCode.isNotEmpty) 'promo_code': promoCode,
       },
     );
     final data = response.data;
@@ -86,6 +128,7 @@ class OrdersRepository {
     required int addressId,
     required String paymentMethod,
     bool useRewardCoins = false,
+    String promoCode = '',
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.ordersPlaceInstant,
@@ -93,6 +136,7 @@ class OrdersRepository {
         'address_id': addressId,
         'payment_method': paymentMethod,
         'use_reward_coins': useRewardCoins,
+        if (promoCode.isNotEmpty) 'promo_code': promoCode,
       },
     );
     final data = response.data;
@@ -149,5 +193,71 @@ class OrdersRepository {
     final data = response.data;
     if (data == null) throw Exception('Empty cancel order response');
     return CancelOrderResponse.fromJson(data);
+  }
+
+  /// Driver tip: POST /api/orders/{id}/tip {amount}. Returns the raw body
+  /// (may contain a Razorpay `payment_link`).
+  Future<Map<String, dynamic>> tip(String orderId, num amount) async {
+    final response = await _dio.post<dynamic>(
+      ApiEndpoints.orderTip(orderId),
+      data: {'amount': amount},
+    );
+    final data = response.data;
+    return data is Map ? Map<String, dynamic>.from(data) : const {};
+  }
+}
+
+
+/// One Mart promo code from GET /api/promo-codes.
+class PromoCode {
+  const PromoCode({
+    required this.code,
+    this.title = '',
+    this.description = '',
+    this.discountType = '',
+    this.discountValue = 0,
+    this.maxDiscount = 0,
+    this.minOrder = 0,
+    this.validTill,
+  });
+
+  factory PromoCode.fromJson(Map<String, dynamic> j) {
+    num n(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}') ?? 0;
+    return PromoCode(
+      code: '${j['code'] ?? ''}'.trim().toUpperCase(),
+      title: '${j['title'] ?? ''}'.trim(),
+      description: '${j['description'] ?? ''}'.trim(),
+      discountType: '${j['discount_type'] ?? ''}'.trim().toLowerCase(),
+      discountValue: n(j['discount_value']),
+      maxDiscount: n(j['max_discount']),
+      minOrder: n(j['min_order']),
+      validTill: DateTime.tryParse('${j['valid_till'] ?? ''}')?.toLocal(),
+    );
+  }
+
+  final String code;
+  final String title;
+  final String description;
+  final String discountType; // percent | flat
+  final num discountValue;
+  final num maxDiscount;
+  final num minOrder;
+  final DateTime? validTill;
+
+  bool get isExpired =>
+      validTill != null && validTill!.isBefore(DateTime.now());
+
+  /// Short line, e.g. "20% off · up to ₹100 · min ₹50".
+  String get summary {
+    if (description.isNotEmpty) return description;
+    final parts = <String>[
+      if (discountType == 'percent' && discountValue > 0)
+        '${discountValue.round()}% off'
+      else if (discountValue > 0)
+        '₹${discountValue.round()} off',
+      if (maxDiscount > 0) 'up to ₹${maxDiscount.round()}',
+      if (minOrder > 0) 'min order ₹${minOrder.round()}',
+    ];
+    return parts.join(' · ');
   }
 }

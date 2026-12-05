@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/orders/orders_models.dart';
 import 'app_refresh_providers.dart';
+import 'cart_providers.dart';
+import '../repositories/orders_repository.dart';
 import 'location_user_providers.dart';
 
 /// Params for [checkoutPreviewProvider].
@@ -99,3 +101,52 @@ class PlaceOrderNotifier extends AutoDisposeAsyncNotifier<PlaceOrderResponse?> {
     state = AsyncValue.data(result);
   }
 }
+
+/// Live Mart bill for one cart tab (`instant` / `preorder`):
+/// POST /api/orders/checkout with the default saved address, which returns
+/// the delivery charge and grand total. Re-runs whenever the cart changes.
+/// Null for guests, an empty tab, no saved address, or if the call fails.
+final martBillProvider = FutureProvider.autoDispose
+    .family<CheckoutResponse?, String>((ref, type) async {
+      final cart = ref.watch(cartNotifierProvider).valueOrNull;
+      if (cart == null) return null;
+      final lines = type == 'preorder' ? cart.preorder : cart.instant;
+      if (lines.isEmpty) return null;
+      try {
+        final list = await ref.watch(userAddressesProvider.future);
+        if (list.isEmpty) return null;
+        final address = list.firstWhere(
+          (a) => a.isDefault,
+          orElse: () => list.first,
+        );
+        return await ref
+            .read(ordersRepositoryProvider)
+            .checkout(addressId: address.id, type: type);
+      } catch (_) {
+        return null;
+      }
+    });
+
+/// Delivery charge from a bill. When the API leaves it out but its total is
+/// higher than items - discount, the difference is the delivery charge.
+double billDelivery(CheckoutResponse bill) {
+  if (bill.deliveryCharge > 0) return bill.deliveryCharge;
+  if (bill.subtotal > 0 && bill.total > 0) {
+    final others = bill.extraCharges.fold<double>(0, (a, c) => a + c.amount);
+    final extra = bill.total - (bill.subtotal - bill.discount) - others;
+    if (extra >= 1) return extra;
+  }
+  return 0;
+}
+
+
+/// Mart promo codes shown on the cart and checkout.
+final promoCodesProvider = FutureProvider.autoDispose<List<PromoCode>>((
+  ref,
+) async {
+  try {
+    return await ref.read(ordersRepositoryProvider).fetchPromoCodes();
+  } catch (_) {
+    return const [];
+  }
+});

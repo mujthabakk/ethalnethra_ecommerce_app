@@ -6,23 +6,22 @@ part of 'pincode_item.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$PincodeItemImpl _$$PincodeItemImplFromJson(Map<String, dynamic> json) =>
-    _$PincodeItemImpl(
-      id: stringFromJson(json['id']),
-      pincode: stringFromJson(json['pincode']),
-    );
+_PincodeItem _$PincodeItemFromJson(Map<String, dynamic> json) => _PincodeItem(
+  id: stringFromJson(json['id']),
+  pincode: stringFromJson(json['pincode']),
+);
 
-Map<String, dynamic> _$$PincodeItemImplToJson(_$PincodeItemImpl instance) =>
+Map<String, dynamic> _$PincodeItemToJson(_PincodeItem instance) =>
     <String, dynamic>{'id': instance.id, 'pincode': instance.pincode};
 
-_$PincodesListResponseImpl _$$PincodesListResponseImplFromJson(
+_PincodesListResponse _$PincodesListResponseFromJson(
   Map<String, dynamic> json,
-) => _$PincodesListResponseImpl(
+) => _PincodesListResponse(
   pincodes: (json['pincodes'] as List<dynamic>)
       .map((e) => PincodeItem.fromJson(e as Map<String, dynamic>))
       .toList(),
 );
 
-Map<String, dynamic> _$$PincodesListResponseImplToJson(
-  _$PincodesListResponseImpl instance,
+Map<String, dynamic> _$PincodesListResponseToJson(
+  _PincodesListResponse instance,
 ) => <String, dynamic>{'pincodes': instance.pincodes};

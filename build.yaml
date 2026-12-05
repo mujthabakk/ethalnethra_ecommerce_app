@@ -1,0 +1,11 @@
+# Code generation (freezed / json_serializable) only runs on the models,
+# which keeps build_runner fast.
+targets:
+  $default:
+    builders:
+      freezed:
+        generate_for:
+          - lib/core/models/**
+      json_serializable:
+        generate_for:
+          - lib/core/models/**

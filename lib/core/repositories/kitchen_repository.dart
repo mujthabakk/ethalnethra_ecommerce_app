@@ -2,7 +2,10 @@ import 'package:dio/dio.dart';
 
 import '../api/api_endpoints.dart';
 import '../api/api_exception.dart';
+import '../models/orders/orders_models.dart' show BillCharge;
 import '../models/orders/track_coords.dart';
+import '../models/safe_json_parse.dart'
+    show billDiscountFromJson, billExtraChargesFromJson;
 
 class ServiceTile {
   const ServiceTile({
@@ -44,7 +47,11 @@ class KitchenRestaurant {
     this.heroImageUrl = '',
     this.logoUrl = '',
     this.priceRange = '',
+    this.isFavorite = false,
   });
+
+  /// Saved by the logged-in user (`is_favorite`).
+  final bool isFavorite;
 
   final String id;
   final String name;
@@ -74,7 +81,17 @@ class KitchenDeal {
     required this.discount,
     required this.imageUrl,
     this.isVeg,
+    this.menuItemId = '',
+    this.restaurantId = '',
+    this.endsAt,
   });
+
+  /// When the offer ends (`ends_at` / `expires_at`), if the API sends it.
+  final DateTime? endsAt;
+
+  /// Dish and restaurant the deal belongs to (hot_deals on /kitchen/home).
+  final String menuItemId;
+  final String restaurantId;
 
   final String id;
   final String title;
@@ -127,10 +144,17 @@ class KitchenMenuItem {
 }
 
 class KitchenOffer {
-  const KitchenOffer({required this.title, required this.detail});
+  const KitchenOffer({
+    required this.title,
+    required this.detail,
+    this.code = '',
+  });
 
   final String title;
   final String detail;
+
+  /// Promo code to apply in the cart (e.g. BIRYANI50).
+  final String code;
 }
 
 class KitchenMenuSection {
@@ -171,6 +195,7 @@ class KitchenCart {
     this.deliveryCharge = 0,
     this.discount = 0,
     this.total = 0,
+    this.extraCharges = const [],
   });
 
   final String restaurantId;
@@ -180,6 +205,9 @@ class KitchenCart {
   final int deliveryCharge;
   final int discount;
   final int total;
+
+  /// Packaging fee, taxes, platform fee… from the v3 pricing breakdown.
+  final List<BillCharge> extraCharges;
 }
 
 class KitchenHomeData {
@@ -211,7 +239,17 @@ class KitchenTrack {
     this.coords = const TrackCoords(),
     this.items = const [],
     this.total = 0,
+    this.deliveryCode = '',
+    this.driverAssigned = false,
+    this.driverAvatar = '',
   });
+
+  /// 4-digit handover OTP (`delivery_code`); empty when cancelled.
+  final String deliveryCode;
+
+  /// `driver.is_assigned` — enables Call / Chat.
+  final bool driverAssigned;
+  final String driverAvatar;
 
   /// Dishes in the order, when the track API sends them (`items`).
   final List<KitchenCartLine> items;
@@ -229,6 +267,27 @@ class KitchenTrack {
 }
 
 /// Every kitchen, services, and shop-deal call from the mobile API PDF.
+/// One row of `GET /api/kitchen/orders`.
+class KitchenOrderSummary {
+  const KitchenOrderSummary({
+    required this.id,
+    this.orderNumber = '',
+    this.status = '',
+    this.restaurantName = '',
+    this.total = 0,
+    this.createdAt = '',
+    this.dishes = const [],
+  });
+
+  final String id;
+  final String orderNumber;
+  final String status;
+  final String restaurantName;
+  final int total;
+  final String createdAt;
+  final List<String> dishes;
+}
+
 class KitchenRepository {
   KitchenRepository(this._dio);
 
@@ -356,6 +415,7 @@ class KitchenRepository {
             detail: _s(
               item['description'] ?? item['detail'] ?? item['min_order'],
             ),
+            code: _s(item['code'] ?? item['promo_code']),
           );
         })
         .where((item) => item.title.isNotEmpty)
@@ -480,14 +540,16 @@ class KitchenRepository {
     return const {};
   }
 
-  Future<Map<String, dynamic>> placeOrder({
+  /// Razorpay order for a kitchen order: POST /api/kitchen/orders/create-payment.
+  /// Returns the raw body (`payment_link`, `razorpay_order_id`, `amount`...).
+  Future<Map<String, dynamic>> createPayment({
     required int addressId,
     required String paymentMethod,
     String? promoCode,
   }) async {
     final response = await _send(
       () => _dio.post(
-        ApiEndpoints.kitchenPlaceOrder,
+        ApiEndpoints.kitchenCreatePayment,
         data: {
           'address_id': addressId,
           'payment_method': paymentMethod,
@@ -502,6 +564,96 @@ class KitchenRepository {
     return const {};
   }
 
+  Future<Map<String, dynamic>> placeOrder({
+    required int addressId,
+    required String paymentMethod,
+    String? promoCode,
+    Map<String, String> razorpay = const {},
+  }) async {
+    final response = await _send(
+      () => _dio.post(
+        ApiEndpoints.kitchenPlaceOrder,
+        data: {
+          'address_id': addressId,
+          'payment_method': paymentMethod,
+          if (promoCode != null && promoCode.isNotEmpty)
+            'promo_code': promoCode,
+          // razorpay_payment_id / razorpay_order_id / razorpay_signature
+          ...razorpay,
+        },
+      ),
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return const {};
+  }
+
+  /// POST /api/kitchen/orders/{id}/cancel.
+  Future<void> cancelOrder(
+    String orderId, {
+    String reason = 'Cancelled by customer',
+  }) async {
+    await _send(
+      () => _dio.post(
+        ApiEndpoints.kitchenOrderCancel(orderId),
+        data: {'reason': reason},
+      ),
+    );
+  }
+
+  /// POST /api/kitchen/orders/{id}/tip {amount}; raw body (may hold a
+  /// Razorpay `payment_link`).
+  Future<Map<String, dynamic>> tip(String orderId, num amount) async {
+    final response = await _send(
+      () => _dio.post(
+        ApiEndpoints.kitchenOrderTip(orderId),
+        data: {'amount': amount},
+      ),
+    );
+    final data = response.data;
+    return data is Map ? Map<String, dynamic>.from(data) : const {};
+  }
+
+  /// Kitchen order history (all pages, newest first).
+  Future<List<KitchenOrderSummary>> fetchOrders() async {
+    final out = <KitchenOrderSummary>[];
+    final seen = <String>{};
+    for (var page = 1; page <= 20; page++) {
+      final data = await _get(
+        ApiEndpoints.kitchenOrders,
+        query: {'page': page, 'limit': 15},
+      );
+      if (data is! Map) break;
+      final rows = _maps(data['orders'] ?? data['data']);
+      for (final o in rows) {
+        final id = _s(o['id']);
+        if (id.isEmpty || !seen.add(id)) continue;
+        out.add(
+          KitchenOrderSummary(
+            id: id,
+            orderNumber: _s(o['order_number']),
+            status: _s(o['status']),
+            restaurantName: _s(o['restaurant_name']),
+            total: _i(o['total']),
+            createdAt: _s(o['created_at']),
+            dishes: _maps(o['items'])
+                .map((e) {
+                  final n = _s(e['name']);
+                  final q = _i(e['qty'] ?? e['quantity']);
+                  return q > 1 ? '$n x$q' : n;
+                })
+                .where((n) => n.isNotEmpty)
+                .toList(),
+          ),
+        );
+      }
+      final last = _i(data['last_page']);
+      if (rows.isEmpty || last <= page) break;
+    }
+    return out;
+  }
+
   Future<KitchenTrack> trackOrder(String orderId) async {
     final data = await _get(ApiEndpoints.kitchenOrderTrack(orderId));
     if (data is! Map) return const KitchenTrack();
@@ -513,6 +665,14 @@ class KitchenRepository {
       activeStep: int.tryParse(_s(map['active_step'])) ?? 0,
       etaMins: _s(map['eta_mins']),
       driverName: driver is Map ? _s(driver['name']) : '',
+      driverAvatar: driver is Map ? _s(driver['avatar_url']) : '',
+      driverAssigned: driver is Map
+          ? (driver['is_assigned'] is bool
+                ? driver['is_assigned'] as bool
+                : _s(driver['name']).isNotEmpty ||
+                      _s(driver['phone']).isNotEmpty)
+          : false,
+      deliveryCode: _s(map['delivery_code'] ?? map['delivery_otp']),
       driverPhone: driver is Map
           ? _s(driver['phone'] ?? driver['mobile'])
           : _s(map['driver_phone'] ?? map['rider_phone']),
@@ -530,6 +690,34 @@ class KitchenRepository {
         );
       }).toList(),
       total: _i(map['total']),
+    );
+  }
+
+  /// Favourite restaurants of the logged-in user.
+  Future<List<KitchenRestaurant>> fetchFavoriteRestaurants() async {
+    final data = await _get(ApiEndpoints.kitchenFavoriteRestaurants);
+    final raw = data is Map
+        ? (data['restaurants'] ?? data['favorites'] ?? data['data'])
+        : data;
+    // Rows may be the restaurant itself or {restaurant: {...}}.
+    return _maps(raw)
+        .map(
+          (m) => m['restaurant'] is Map
+              ? Map<String, dynamic>.from(m['restaurant'] as Map)
+              : m,
+        )
+        .map(_restaurant)
+        .where((r) => r.id.isNotEmpty)
+        .toList();
+  }
+
+  Future<void> addFavoriteRestaurant(String id) async {
+    await _send(() => _dio.post(ApiEndpoints.kitchenFavoriteRestaurant(id)));
+  }
+
+  Future<void> removeFavoriteRestaurant(String id) async {
+    await _send(
+      () => _dio.delete(ApiEndpoints.kitchenFavoriteRestaurant(id)),
     );
   }
 
@@ -650,6 +838,7 @@ class KitchenRepository {
       heroImageUrl: _s(item['hero_image_url']),
       logoUrl: _s(item['logo_url']),
       priceRange: _s(item['price_range']),
+      isFavorite: item['is_favorite'] == true,
     );
   }
 
@@ -657,6 +846,14 @@ class KitchenRepository {
     return _maps(raw)
         .map((item) {
           return KitchenDeal(
+            endsAt: DateTime.tryParse(
+              _s(
+                item['ends_at'] ??
+                    item['expires_at'] ??
+                    item['valid_till'] ??
+                    item['end_time'],
+              ),
+            )?.toLocal(),
             id: _s(item['id']),
             title: _s(item['title'] ?? item['name']),
             subtitle: _s(item['subtitle'] ?? item['badge']),
@@ -669,6 +866,8 @@ class KitchenRepository {
             ),
             imageUrl: _s(item['image_url'] ?? item['image']),
             isVeg: item['is_veg'] is bool ? item['is_veg'] as bool : null,
+            menuItemId: _s(item['menu_item_id']),
+            restaurantId: _s(item['restaurant_id']),
           );
         })
         .where((item) => item.title.isNotEmpty)
@@ -737,9 +936,10 @@ class KitchenRepository {
       restaurantName: restaurant is Map ? _s(restaurant['name']) : '',
       items: lines,
       subtotal: _i(map['subtotal']),
-      deliveryCharge: _i(map['delivery_charge']),
-      discount: _i(map['discount']),
+      deliveryCharge: _i(map['delivery_charge'] ?? map['delivery_fee']),
+      discount: billDiscountFromJson(map).round(),
       total: _i(map['total']),
+      extraCharges: billExtraChargesFromJson(map),
     );
   }
 }

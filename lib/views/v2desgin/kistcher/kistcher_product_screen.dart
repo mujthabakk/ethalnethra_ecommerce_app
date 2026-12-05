@@ -88,6 +88,83 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
     _loadLiked();
   }
 
+  /// Opens a dish from "Often Order with" on its own product page.
+  void _openOften(_OftenItem item) {
+    if (item.id.isEmpty) return;
+    context.push(
+      AppRouter.kistcherProduct,
+      extra: {
+        'id': item.id,
+        'restaurantId': item.restaurantId.isNotEmpty
+            ? item.restaurantId
+            : _restaurantId,
+        'title': item.name,
+        'price': item.price,
+        'image': item.image,
+      },
+    );
+  }
+
+  /// "See all": every often-ordered dish in a sheet; tap one to open it.
+  void _showAllOften() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: const Color(0xFFFAF8EA),
+      builder: (sheet) => SafeArea(
+        child: ListView.separated(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          itemCount: _often.length + 1,
+          separatorBuilder: (_, i) =>
+              i == 0 ? const SizedBox(height: 8) : const Divider(height: 1),
+          itemBuilder: (_, i) {
+            if (i == 0) {
+              return Text(
+                'Often ordered with',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              );
+            }
+            final item = _often[i - 1];
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: AppImage(path: item.image, fit: BoxFit.cover),
+                ),
+              ),
+              title: Text(
+                item.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(fontSize: 14),
+              ),
+              subtitle: Text(
+                '₹ ${item.price}',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.pop(sheet);
+                _openOften(item);
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _load() async {
     final id = widget.menuItemId;
     if (id.isEmpty) return;
@@ -122,7 +199,15 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
           _price = _priceFor(_size);
         }
         _often = often
-            .map((row) => _OftenItem(row.name, row.price, row.imageUrl))
+            .map(
+              (row) => _OftenItem(
+                row.name,
+                row.price,
+                row.imageUrl,
+                id: row.id,
+                restaurantId: row.restaurantId,
+              ),
+            )
             .toList();
       });
     } catch (_) {}
@@ -342,17 +427,11 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
                   const Spacer(),
                   _GlassCircleBtn(
                     onTap: _toggleLike,
-                    child: Image.asset(
-                      KistcherAssets.prodHeart,
-                      width: 15,
-                      height: 15,
+                    // Outline = not in wishlist, filled red = saved.
+                    child: Icon(
+                      _liked ? Icons.favorite : Icons.favorite_border,
+                      size: 18,
                       color: _liked ? const Color(0xFFE53935) : Colors.white,
-                      colorBlendMode: BlendMode.srcIn,
-                      errorBuilder: (_, __, ___) => Icon(
-                        Icons.favorite,
-                        size: 15,
-                        color: _liked ? const Color(0xFFE53935) : Colors.white,
-                      ),
                     ),
                   ),
                 ],
@@ -479,14 +558,22 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
           children: [
             _sectionTitle('Often Order with'),
             const Spacer(),
-            Text(
-              'See all',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                color: _muted,
+            if (_often.isNotEmpty)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _showAllOften,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    'See all',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: _muted,
+                    ),
+                  ),
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 18),
@@ -497,7 +584,11 @@ class _KistcherProductScreenState extends ConsumerState<KistcherProductScreen> {
             clipBehavior: Clip.none,
             itemCount: _often.length,
             separatorBuilder: (_, __) => const SizedBox(width: 13),
-            itemBuilder: (_, i) => _OftenCard(item: _often[i]),
+            itemBuilder: (_, i) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openOften(_often[i]),
+              child: _OftenCard(item: _often[i]),
+            ),
           ),
         ),
       ],
@@ -783,10 +874,18 @@ class _QtyBtn extends StatelessWidget {
 }
 
 class _OftenItem {
-  const _OftenItem(this.name, this.price, this.image);
+  const _OftenItem(
+    this.name,
+    this.price,
+    this.image, {
+    this.id = '',
+    this.restaurantId = '',
+  });
   final String name;
   final int price;
   final String image;
+  final String id;
+  final String restaurantId;
 }
 
 class _OftenCard extends StatelessWidget {

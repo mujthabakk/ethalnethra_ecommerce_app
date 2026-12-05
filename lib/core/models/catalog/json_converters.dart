@@ -131,3 +131,34 @@ List<T> parseListLoose<T>(
   }
   return out;
 }
+
+/// Line-item image from any of the shapes the API uses: `image_url`,
+/// `image`, `product_image`, `thumbnail`, `images[0]` or a nested
+/// `product {…}` object. Empty when none is present.
+String lineImageFromJson(Map<String, dynamic> json) {
+  for (final key in const [
+    'image_url',
+    'imageUrl',
+    'image',
+    'product_image',
+    'product_image_url',
+    'thumbnail',
+  ]) {
+    final v = json[key];
+    if (v is String && v.trim().isNotEmpty) return v.trim();
+  }
+  final images = json['images'];
+  if (images is List && images.isNotEmpty) {
+    final first = images.first;
+    if (first is String && first.trim().isNotEmpty) return first.trim();
+    if (first is Map) {
+      final u = first['url'] ?? first['image_url'];
+      if (u is String && u.trim().isNotEmpty) return u.trim();
+    }
+  }
+  final product = json['product'];
+  if (product is Map) {
+    return lineImageFromJson(Map<String, dynamic>.from(product));
+  }
+  return '';
+}

@@ -72,10 +72,68 @@ class PrivacyPolicy {
 }
 
 class AiChatResult {
-  const AiChatResult({required this.reply, this.products = const []});
+  const AiChatResult({
+    required this.reply,
+    this.products = const [],
+    this.groups = const [],
+  });
 
   final String reply;
   final List<Map<String, dynamic>> products;
+
+  /// Shopping-list matches: one group per list line ("1 kg rice" → rice
+  /// products), from /api/ai/voice and /api/ai/shopping-list/build-cart.
+  final List<AiListGroup> groups;
+}
+
+class AiListGroup {
+  const AiListGroup({required this.label, required this.products});
+
+  final String label;
+  final List<Map<String, dynamic>> products;
+}
+
+/// Reads a reply + product groups from any of the AI response shapes:
+/// `{reply|message, groups|items|matches|results: [{query|item|name,
+/// products|matches|options: [...]}], products: [...]}` (also under `data`).
+AiChatResult parseAiResult(dynamic data) {
+  if (data is! Map) return const AiChatResult(reply: '');
+  var map = Map<String, dynamic>.from(data);
+  if (map['data'] is Map) {
+    map = {...map, ...Map<String, dynamic>.from(map['data'] as Map)};
+  }
+  List<Map<String, dynamic>> maps(dynamic raw) => [
+    if (raw is List)
+      for (final e in raw)
+        if (e is Map) Map<String, dynamic>.from(e),
+  ];
+  bool looksLikeProduct(Map<String, dynamic> m) =>
+      m.containsKey('price') ||
+      m.containsKey('display_price') ||
+      m.containsKey('image_url');
+
+  final groups = <AiListGroup>[];
+  for (final key in const ['groups', 'items', 'matches', 'results', 'list']) {
+    final list = maps(map[key]);
+    if (list.isEmpty) continue;
+    for (final g in list) {
+      final products = maps(
+        g['products'] ?? g['matches'] ?? g['options'] ?? g['candidates'],
+      );
+      if (products.isEmpty) continue;
+      final label =
+          '${g['query'] ?? g['item'] ?? g['name'] ?? g['text'] ?? g['label'] ?? ''}';
+      groups.add(AiListGroup(label: label, products: products));
+    }
+    if (groups.isNotEmpty) break;
+  }
+  var products = maps(map['products']).where(looksLikeProduct).toList();
+  if (products.isEmpty && groups.isNotEmpty) {
+    products = [for (final g in groups) ...g.products];
+  }
+  final reply = '${map['reply'] ?? map['message'] ?? map['summary'] ?? ''}'
+      .trim();
+  return AiChatResult(reply: reply, products: products, groups: groups);
 }
 
 /// Notifications, AI assistant, services, and kitchen endpoints from the
@@ -247,28 +305,63 @@ class ContentRepository {
     }
   }
 
+  /// Voice: phone speech-to-text sent as `transcript` (POST /api/ai/voice).
+  Future<AiChatResult> aiVoice(String transcript) async {
+    try {
+      final r = await _dio.post<dynamic>(
+        ApiEndpoints.aiVoice,
+        data: {'transcript': transcript},
+      );
+      return parseAiResult(r.data);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const AiChatResult(reply: '');
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  /// Typed list ("rice, milk, 2 kg tomato") → matched products per line
+  /// (POST /api/ai/shopping-list/build-cart).
+  Future<AiChatResult> aiBuildCart(String input) async {
+    try {
+      final r = await _dio.post<dynamic>(
+        ApiEndpoints.aiListBuildCart,
+        data: {'input': input},
+      );
+      return parseAiResult(r.data);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const AiChatResult(reply: '');
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  /// Adds the picked products to the cart in one call
+  /// (POST /api/ai/shopping-list/add-selected).
+  Future<String> aiAddSelected(List<String> productIds) async {
+    try {
+      final r = await _dio.post<dynamic>(
+        ApiEndpoints.aiListAddSelected,
+        data: {
+          'selections': [
+            for (final id in productIds) {'product_id': id, 'quantity': 1},
+          ],
+        },
+      );
+      final d = r.data;
+      return d is Map ? '${d['message'] ?? ''}' : '';
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<AiChatResult> sendAiMessage(String message) async {
     try {
       final response = await _dio.post<dynamic>(
         ApiEndpoints.aiChat,
         data: {'message': message},
       );
-      final data = response.data;
-      if (data is! Map) {
-        return const AiChatResult(reply: '');
-      }
-      final map = Map<String, dynamic>.from(data);
-      final products = <Map<String, dynamic>>[];
-      final rawProducts = map['products'];
-      if (rawProducts is List) {
-        for (final item in rawProducts) {
-          if (item is Map) products.add(Map<String, dynamic>.from(item));
-        }
-      }
-      return AiChatResult(
-        reply: (map['reply'] ?? map['message'] ?? '').toString(),
-        products: products,
-      );
+      // Same parser as voice / shopping list: reply + products may sit at
+      // the top level or under `data`, or come as per-item groups.
+      return parseAiResult(response.data);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
         return const AiChatResult(reply: '');

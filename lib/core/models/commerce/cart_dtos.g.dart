@@ -6,9 +6,7 @@ part of 'cart_dtos.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$CartLineDtoImpl _$$CartLineDtoImplFromJson(
-  Map<String, dynamic> json,
-) => _$CartLineDtoImpl(
+_CartLineDto _$CartLineDtoFromJson(Map<String, dynamic> json) => _CartLineDto(
   id: stringFromJson(json['id']),
   productId: stringFromJson(json['product_id']),
   nameMl: json['name_ml'] as String? ?? '',
@@ -29,7 +27,7 @@ _$CartLineDtoImpl _$$CartLineDtoImplFromJson(
       : boolFromJson(json['is_gram_wise']),
 );
 
-Map<String, dynamic> _$$CartLineDtoImplToJson(_$CartLineDtoImpl instance) =>
+Map<String, dynamic> _$CartLineDtoToJson(_CartLineDto instance) =>
     <String, dynamic>{
       'id': instance.id,
       'product_id': instance.productId,
@@ -45,8 +43,8 @@ Map<String, dynamic> _$$CartLineDtoImplToJson(_$CartLineDtoImpl instance) =>
       'is_gram_wise': instance.isGramWise,
     };
 
-_$CartResponseImpl _$$CartResponseImplFromJson(Map<String, dynamic> json) =>
-    _$CartResponseImpl(
+_CartResponse _$CartResponseFromJson(Map<String, dynamic> json) =>
+    _CartResponse(
       instant:
           (json['instant'] as List<dynamic>?)
               ?.map((e) => CartLineDto.fromJson(e as Map<String, dynamic>))
@@ -59,26 +57,36 @@ _$CartResponseImpl _$$CartResponseImplFromJson(Map<String, dynamic> json) =>
           const [],
       total: doubleFromJson(json['total']),
       itemCount: intFromJson(json['item_count']),
+      deliveryFee: (json['delivery_fee'] as num?)?.toDouble() ?? 0,
+      charges:
+          (json['charges'] as List<dynamic>?)
+              ?.map((e) => CartCharge.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      grandTotal: (json['grand_total'] as num?)?.toDouble() ?? 0,
+      hasServerBill: json['has_server_bill'] as bool? ?? false,
     );
 
-Map<String, dynamic> _$$CartResponseImplToJson(_$CartResponseImpl instance) =>
+Map<String, dynamic> _$CartResponseToJson(_CartResponse instance) =>
     <String, dynamic>{
       'instant': instance.instant,
       'preorder': instance.preorder,
       'total': instance.total,
       'item_count': instance.itemCount,
+      'delivery_fee': instance.deliveryFee,
+      'charges': instance.charges,
+      'grand_total': instance.grandTotal,
+      'has_server_bill': instance.hasServerBill,
     };
 
-_$CartAddResponseImpl _$$CartAddResponseImplFromJson(
-  Map<String, dynamic> json,
-) => _$CartAddResponseImpl(
-  message: json['message'] as String,
-  cartTotal: doubleFromJson(json['cart_total']),
-);
+_CartAddResponse _$CartAddResponseFromJson(Map<String, dynamic> json) =>
+    _CartAddResponse(
+      message: json['message'] as String,
+      cartTotal: doubleFromJson(json['cart_total']),
+    );
 
-Map<String, dynamic> _$$CartAddResponseImplToJson(
-  _$CartAddResponseImpl instance,
-) => <String, dynamic>{
-  'message': instance.message,
-  'cart_total': instance.cartTotal,
-};
+Map<String, dynamic> _$CartAddResponseToJson(_CartAddResponse instance) =>
+    <String, dynamic>{
+      'message': instance.message,
+      'cart_total': instance.cartTotal,
+    };

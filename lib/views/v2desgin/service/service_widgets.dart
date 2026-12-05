@@ -245,7 +245,8 @@ class ServiceLocationHeader extends ConsumerWidget {
           ),
           Expanded(
             child: GestureDetector(
-              onTap: () => context.push(AppRouter.selectLocation),
+              onTap: () =>
+                  context.push(AppRouter.selectLocation, extra: 'services'),
               child: Column(
                 children: [
                   Text('Location', style: servicePoppins(size: 13)),

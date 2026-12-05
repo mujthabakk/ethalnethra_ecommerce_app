@@ -16,7 +16,7 @@ FiltersResponse filtersResponseFromJsonLoose(Map<String, dynamic> json) =>
     );
 
 @freezed
-class FiltersResponse with _$FiltersResponse {
+abstract class FiltersResponse with _$FiltersResponse {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory FiltersResponse({
     @JsonKey(fromJson: stringListFlexibleFromJson)

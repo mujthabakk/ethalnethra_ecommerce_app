@@ -6,20 +6,19 @@ part of 'user_details_models.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$UserDetailsImpl _$$UserDetailsImplFromJson(Map<String, dynamic> json) =>
-    _$UserDetailsImpl(
-      id: stringFromJson(json['id']),
-      name: json['name'] as String?,
-      username: json['username'] as String?,
-      email: json['email'] as String?,
-      phone: json['phone'] as String?,
-      gender: json['gender'] as String?,
-      rewardCoins: json['reward_coins'] == null
-          ? 0
-          : intFromJson(json['reward_coins']),
-    );
+_UserDetails _$UserDetailsFromJson(Map<String, dynamic> json) => _UserDetails(
+  id: stringFromJson(json['id']),
+  name: json['name'] as String?,
+  username: json['username'] as String?,
+  email: json['email'] as String?,
+  phone: json['phone'] as String?,
+  gender: json['gender'] as String?,
+  rewardCoins: json['reward_coins'] == null
+      ? 0
+      : intFromJson(json['reward_coins']),
+);
 
-Map<String, dynamic> _$$UserDetailsImplToJson(_$UserDetailsImpl instance) =>
+Map<String, dynamic> _$UserDetailsToJson(_UserDetails instance) =>
     <String, dynamic>{
       'id': instance.id,
       'name': instance.name,
@@ -30,13 +29,13 @@ Map<String, dynamic> _$$UserDetailsImplToJson(_$UserDetailsImpl instance) =>
       'reward_coins': instance.rewardCoins,
     };
 
-_$UpdateUserDetailsResponseImpl _$$UpdateUserDetailsResponseImplFromJson(
+_UpdateUserDetailsResponse _$UpdateUserDetailsResponseFromJson(
   Map<String, dynamic> json,
-) => _$UpdateUserDetailsResponseImpl(
+) => _UpdateUserDetailsResponse(
   message: json['message'] as String,
   user: UserDetails.fromJson(json['user'] as Map<String, dynamic>),
 );
 
-Map<String, dynamic> _$$UpdateUserDetailsResponseImplToJson(
-  _$UpdateUserDetailsResponseImpl instance,
+Map<String, dynamic> _$UpdateUserDetailsResponseToJson(
+  _UpdateUserDetailsResponse instance,
 ) => <String, dynamic>{'message': instance.message, 'user': instance.user};
