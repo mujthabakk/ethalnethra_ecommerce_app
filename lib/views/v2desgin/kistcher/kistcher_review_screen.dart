@@ -168,7 +168,8 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
           method == 'cash'
               ? e
               : 'Payment received but the order could not be placed. '
-                    'Please contact support.',
+                    'You will not be charged again. Please contact support'
+                    '${razorpay['razorpay_payment_id'] != null ? ' with payment ID ${razorpay['razorpay_payment_id']}' : ''}.',
           type: ToastType.error,
         );
         return;
@@ -228,6 +229,9 @@ class _KistcherReviewScreenState extends ConsumerState<KistcherReviewScreen> {
     var ids = <String, String>{};
     final orderId = '${inner['razorpay_order_id'] ?? ''}';
     if (orderId.isNotEmpty) ids['razorpay_order_id'] = orderId;
+    // Same contract as Shop (6 Dec handover): send the intent back.
+    final intentId = '${inner['payment_intent_id'] ?? ''}';
+    if (intentId.isNotEmpty) ids['payment_intent_id'] = intentId;
     final result = await Navigator.of(context).push<PlaceOrderResponse?>(
       MaterialPageRoute(
         builder: (_) => PaymentWebViewScreen(

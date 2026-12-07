@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$FavoriteProductDto {
 
-@JsonKey(fromJson: stringFromJson) String get id;@JsonKey(name: 'name_ml') String get nameMl; String get name;@JsonKey(fromJson: doubleFromJson) double get price; String get imageUrl;
+@JsonKey(fromJson: stringFromJson) String get id;@JsonKey(name: 'name_ml') String get nameMl; String get name;@JsonKey(fromJson: doubleFromJson) double get price; String get imageUrl;/// Category name when the favourites API sends it (used by the chips).
+ String get category;
 /// Create a copy of FavoriteProductDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +29,16 @@ $FavoriteProductDtoCopyWith<FavoriteProductDto> get copyWith => _$FavoriteProduc
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FavoriteProductDto&&(identical(other.id, id) || other.id == id)&&(identical(other.nameMl, nameMl) || other.nameMl == nameMl)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FavoriteProductDto&&(identical(other.id, id) || other.id == id)&&(identical(other.nameMl, nameMl) || other.nameMl == nameMl)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl)&&(identical(other.category, category) || other.category == category));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,nameMl,name,price,imageUrl);
+int get hashCode => Object.hash(runtimeType,id,nameMl,name,price,imageUrl,category);
 
 @override
 String toString() {
-  return 'FavoriteProductDto(id: $id, nameMl: $nameMl, name: $name, price: $price, imageUrl: $imageUrl)';
+  return 'FavoriteProductDto(id: $id, nameMl: $nameMl, name: $name, price: $price, imageUrl: $imageUrl, category: $category)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $FavoriteProductDtoCopyWith<$Res>  {
   factory $FavoriteProductDtoCopyWith(FavoriteProductDto value, $Res Function(FavoriteProductDto) _then) = _$FavoriteProductDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: stringFromJson) String id,@JsonKey(name: 'name_ml') String nameMl, String name,@JsonKey(fromJson: doubleFromJson) double price, String imageUrl
+@JsonKey(fromJson: stringFromJson) String id,@JsonKey(name: 'name_ml') String nameMl, String name,@JsonKey(fromJson: doubleFromJson) double price, String imageUrl, String category
 });
 
 
@@ -65,13 +66,14 @@ class _$FavoriteProductDtoCopyWithImpl<$Res>
 
 /// Create a copy of FavoriteProductDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? nameMl = null,Object? name = null,Object? price = null,Object? imageUrl = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? nameMl = null,Object? name = null,Object? price = null,Object? imageUrl = null,Object? category = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,nameMl: null == nameMl ? _self.nameMl : nameMl // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,price: null == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
 as double,imageUrl: null == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -157,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name, @JsonKey(fromJson: doubleFromJson)  double price,  String imageUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name, @JsonKey(fromJson: doubleFromJson)  double price,  String imageUrl,  String category)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FavoriteProductDto() when $default != null:
-return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl);case _:
+return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl,_that.category);case _:
   return orElse();
 
 }
@@ -178,10 +180,10 @@ return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl);cas
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name, @JsonKey(fromJson: doubleFromJson)  double price,  String imageUrl)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name, @JsonKey(fromJson: doubleFromJson)  double price,  String imageUrl,  String category)  $default,) {final _that = this;
 switch (_that) {
 case _FavoriteProductDto():
-return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl);case _:
+return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl,_that.category);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +200,10 @@ return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl);cas
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name, @JsonKey(fromJson: doubleFromJson)  double price,  String imageUrl)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: stringFromJson)  String id, @JsonKey(name: 'name_ml')  String nameMl,  String name, @JsonKey(fromJson: doubleFromJson)  double price,  String imageUrl,  String category)?  $default,) {final _that = this;
 switch (_that) {
 case _FavoriteProductDto() when $default != null:
-return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl);case _:
+return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl,_that.category);case _:
   return null;
 
 }
@@ -213,7 +215,7 @@ return $default(_that.id,_that.nameMl,_that.name,_that.price,_that.imageUrl);cas
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class _FavoriteProductDto implements FavoriteProductDto {
-  const _FavoriteProductDto({@JsonKey(fromJson: stringFromJson) required this.id, @JsonKey(name: 'name_ml') this.nameMl = '', required this.name, @JsonKey(fromJson: doubleFromJson) required this.price, required this.imageUrl});
+  const _FavoriteProductDto({@JsonKey(fromJson: stringFromJson) required this.id, @JsonKey(name: 'name_ml') this.nameMl = '', required this.name, @JsonKey(fromJson: doubleFromJson) required this.price, required this.imageUrl, this.category = ''});
   factory _FavoriteProductDto.fromJson(Map<String, dynamic> json) => _$FavoriteProductDtoFromJson(json);
 
 @override@JsonKey(fromJson: stringFromJson) final  String id;
@@ -221,6 +223,8 @@ class _FavoriteProductDto implements FavoriteProductDto {
 @override final  String name;
 @override@JsonKey(fromJson: doubleFromJson) final  double price;
 @override final  String imageUrl;
+/// Category name when the favourites API sends it (used by the chips).
+@override@JsonKey() final  String category;
 
 /// Create a copy of FavoriteProductDto
 /// with the given fields replaced by the non-null parameter values.
@@ -235,16 +239,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FavoriteProductDto&&(identical(other.id, id) || other.id == id)&&(identical(other.nameMl, nameMl) || other.nameMl == nameMl)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FavoriteProductDto&&(identical(other.id, id) || other.id == id)&&(identical(other.nameMl, nameMl) || other.nameMl == nameMl)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl)&&(identical(other.category, category) || other.category == category));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,nameMl,name,price,imageUrl);
+int get hashCode => Object.hash(runtimeType,id,nameMl,name,price,imageUrl,category);
 
 @override
 String toString() {
-  return 'FavoriteProductDto(id: $id, nameMl: $nameMl, name: $name, price: $price, imageUrl: $imageUrl)';
+  return 'FavoriteProductDto(id: $id, nameMl: $nameMl, name: $name, price: $price, imageUrl: $imageUrl, category: $category)';
 }
 
 
@@ -255,7 +259,7 @@ abstract mixin class _$FavoriteProductDtoCopyWith<$Res> implements $FavoriteProd
   factory _$FavoriteProductDtoCopyWith(_FavoriteProductDto value, $Res Function(_FavoriteProductDto) _then) = __$FavoriteProductDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: stringFromJson) String id,@JsonKey(name: 'name_ml') String nameMl, String name,@JsonKey(fromJson: doubleFromJson) double price, String imageUrl
+@JsonKey(fromJson: stringFromJson) String id,@JsonKey(name: 'name_ml') String nameMl, String name,@JsonKey(fromJson: doubleFromJson) double price, String imageUrl, String category
 });
 
 
@@ -272,13 +276,14 @@ class __$FavoriteProductDtoCopyWithImpl<$Res>
 
 /// Create a copy of FavoriteProductDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? nameMl = null,Object? name = null,Object? price = null,Object? imageUrl = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? nameMl = null,Object? name = null,Object? price = null,Object? imageUrl = null,Object? category = null,}) {
   return _then(_FavoriteProductDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,nameMl: null == nameMl ? _self.nameMl : nameMl // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,price: null == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
 as double,imageUrl: null == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

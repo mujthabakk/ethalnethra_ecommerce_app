@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/widgets/cart_count_badge.dart';
+import '../../core/providers/cart_providers.dart';
+import '../../core/providers/catalog_providers.dart';
 import '../../core/providers/favorites_providers.dart';
 import '../../core/routes/app_router.dart';
 import '../../core/widgets/app_network_image.dart';
@@ -37,16 +39,98 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
   }
 
   int _chip = 0;
+  String _query = '';
+  bool _addingAll = false;
+
+  /// Category of a saved product: from the favourites row, else from the
+  /// product detail API (cached per product).
+  String _categoryOf(String id, String fromRow) {
+    if (fromRow.isNotEmpty) return fromRow;
+    return ref.watch(productDetailProvider(id)).valueOrNull?.category ?? '';
+  }
+
+  /// Chip "Fruits" matches "Fruits" / "Fresh Fruits"; "Dairy" also matches
+  /// milk categories; "Vegetables" also matches fresh produce.
+  bool _matchesChip(String category, String chip) {
+    final c = category.toLowerCase();
+    final k = chip.toLowerCase().trim();
+    if (k.isEmpty || k.startsWith('all')) return true;
+    if (c.isEmpty) return false;
+    final stem = k.endsWith('s') ? k.substring(0, k.length - 1) : k;
+    if (c.contains(stem)) return true;
+    if (stem == 'dairy' && c.contains('milk')) return true;
+    if (stem == 'vegetable' && c.contains('produce')) return true;
+    return false;
+  }
+
+  /// Adds products to the cart and KEEPS them in the wishlist
+  /// (POST /api/cart/add). Pre-order-only products go to the pre-order cart.
+  Future<int> _addToCart(List<_WishItem> list) async {
+    final cart = ref.read(cartNotifierProvider.notifier);
+    var added = 0;
+    Object? lastError;
+    for (final item in list) {
+      try {
+        final detail = ref.read(productDetailProvider(item.id)).valueOrNull;
+        final preorderOnly =
+            detail != null &&
+            !detail.instantOrderAvailable &&
+            detail.preorderAvailable;
+        await cart.addToCart(item.id, preorder: preorderOnly);
+        added++;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    if (added == 0 && lastError != null) throw lastError;
+    return added;
+  }
+
+  Future<void> _addAll(List<_WishItem> list) async {
+    if (_addingAll || list.isEmpty) return;
+    setState(() => _addingAll = true);
+    try {
+      final added = await _addToCart(list);
+      if (!mounted) return;
+      showAppToast(
+        context,
+        added == list.length
+            ? '$added item${added == 1 ? '' : 's'} added to cart'
+            : '$added of ${list.length} items added to cart',
+      );
+      context.push(AppRouter.v2Cart);
+    } catch (e) {
+      if (mounted) showAppToast(context, e, type: ToastType.error);
+    } finally {
+      if (mounted) setState(() => _addingAll = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final favAsync = ref.watch(favoritesNotifierProvider);
     final favorites = favAsync.valueOrNull ?? const [];
-    final items = favorites
-        .map(
-          (item) =>
-              _WishItem(item.imageUrl, item.name, item.price.round(), item.id),
-        )
+    final chips = _chips;
+    final chip = chips[_chip.clamp(0, chips.length - 1)];
+    final q = _query.trim().toLowerCase();
+    final allItems = favorites.map((item) {
+      // GET /api/favorites sends a wrong image for some products (e.g.
+      // tomato.jpg for Kyma rice); the product detail API has the real one.
+      final detail = ref.watch(productDetailProvider(item.id)).valueOrNull;
+      final image = (detail?.imageUrl ?? '').isNotEmpty
+          ? detail!.imageUrl
+          : item.imageUrl;
+      return _WishItem(
+        image,
+        item.name,
+        item.price.round(),
+        item.id,
+        _categoryOf(item.id, item.category),
+      );
+    }).toList();
+    final items = allItems
+        .where((i) => _matchesChip(i.category, chip))
+        .where((i) => q.isEmpty || i.name.toLowerCase().contains(q))
         .toList();
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -62,19 +146,9 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () async {
-                      try {
-                        await ref
-                            .read(favoritesNotifierProvider.notifier)
-                            .addAllToCart();
-                        if (context.mounted) context.push(AppRouter.v2Cart);
-                      } catch (e) {
-                        if (!context.mounted) return;
-                        showAppToast(context, e);
-                      }
-                    },
+                    onPressed: _addingAll ? null : () => _addAll(items),
                     child: Text(
-                      'Add all to cart',
+                      _addingAll ? 'Adding…' : 'Add all to cart',
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.w600,
                         color: _green,
@@ -90,7 +164,9 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
                     : items.isEmpty
                     ? Center(
                         child: Text(
-                          'No saved products',
+                          allItems.isEmpty
+                              ? 'No saved products'
+                              : 'No saved products match this filter',
                           style: GoogleFonts.poppins(),
                         ),
                       )
@@ -107,19 +183,24 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
                         itemCount: favAsync.isLoading ? 0 : items.length,
                         itemBuilder: (context, i) => _WishCard(
                           item: items[i],
+                          onOpen: () => context.push(
+                            AppRouter.v2ProductDetails,
+                            extra: {'id': items[i].id},
+                          ),
                           onRemove: () => ref
                               .read(favoritesNotifierProvider.notifier)
                               .toggleFavorite(items[i].id),
                           onAddCart: () async {
                             try {
-                              await ref
-                                  .read(favoritesNotifierProvider.notifier)
-                                  .moveOneToCart(items[i].id);
-                              if (context.mounted)
-                                context.push(AppRouter.v2Cart);
+                              await _addToCart([items[i]]);
+                              if (!context.mounted) return;
+                              showAppToast(
+                                context,
+                                '${items[i].name} added to cart',
+                              );
                             } catch (e) {
                               if (!context.mounted) return;
-                              showAppToast(context, e);
+                              showAppToast(context, e, type: ToastType.error);
                             }
                           },
                         ),
@@ -211,11 +292,20 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
                 children: [
                   Icon(Icons.search, size: 22, color: Colors.grey.shade600),
                   const SizedBox(width: 10),
-                  Text(
-                    'Search your wishlist',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13.5,
-                      color: Colors.grey.shade600,
+                  Expanded(
+                    child: TextField(
+                      onChanged: (v) => setState(() => _query = v),
+                      textInputAction: TextInputAction.search,
+                      style: GoogleFonts.poppins(fontSize: 13.5),
+                      decoration: InputDecoration(
+                        hintText: 'Search your wishlist',
+                        hintStyle: GoogleFonts.poppins(
+                          fontSize: 13.5,
+                          color: Colors.grey.shade600,
+                        ),
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
                     ),
                   ),
                 ],
@@ -298,27 +388,53 @@ class _V2WishlistScreenState extends ConsumerState<V2WishlistScreen> {
 }
 
 class _WishItem {
-  _WishItem(this.image, this.name, this.price, this.id);
+  _WishItem(this.image, this.name, this.price, this.id, this.category);
   final String image;
   final String name;
   final int price;
   final String id;
+  final String category;
 }
 
 class _WishCard extends StatelessWidget {
   const _WishCard({
     required this.item,
+    required this.onOpen,
     required this.onRemove,
     required this.onAddCart,
   });
 
   final _WishItem item;
+  final VoidCallback onOpen;
   final VoidCallback onRemove;
   final VoidCallback onAddCart;
 
   static const _green = Color(0xFF0E5A03);
   static const _grey = Color(0xFFDADADA);
   static const _cardBg = Color(0xFFEBEBEB);
+
+  PopupMenuItem<String> _menuItem(String value, IconData icon, String label) =>
+      PopupMenuItem<String>(
+        value: value,
+        height: 42,
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 19,
+              color: value == 'remove' ? Colors.red.shade700 : Colors.black87,
+            ),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                color: value == 'remove' ? Colors.red.shade700 : Colors.black87,
+              ),
+            ),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -337,27 +453,70 @@ class _WishCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: AppImage(path: item.image, fit: BoxFit.cover),
+                GestureDetector(
+                  onTap: onOpen,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: AppImage(path: item.image, fit: BoxFit.cover),
+                    ),
                   ),
                 ),
                 Positioned(
-                  top: 14,
-                  right: 14,
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
+                  top: 10,
+                  right: 10,
+                  child: PopupMenuButton<String>(
+                    tooltip: 'More options',
+                    padding: EdgeInsets.zero,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
-                      Icons.more_vert_rounded,
-                      size: 16,
-                      color: Colors.black54,
+                    onSelected: (v) {
+                      switch (v) {
+                        case 'open':
+                          onOpen();
+                        case 'cart':
+                          onAddCart();
+                        case 'remove':
+                          onRemove();
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      _menuItem(
+                        'open',
+                        Icons.visibility_outlined,
+                        'View product',
+                      ),
+                      _menuItem(
+                        'cart',
+                        Icons.shopping_cart_outlined,
+                        'Add to cart',
+                      ),
+                      _menuItem(
+                        'remove',
+                        Icons.delete_outline,
+                        'Remove from wishlist',
+                      ),
+                    ],
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.more_vert_rounded,
+                          size: 16,
+                          color: Colors.black54,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -371,12 +530,17 @@ class _WishCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    item.name,
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black,
+                  GestureDetector(
+                    onTap: onOpen,
+                    child: Text(
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),

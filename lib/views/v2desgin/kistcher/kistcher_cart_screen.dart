@@ -92,6 +92,7 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
                 line.price,
                 line.imageUrl,
                 line.qty,
+                menuItemId: line.menuItemId,
               ),
             )
             .toList();
@@ -180,6 +181,19 @@ class _KistcherCartScreenState extends ConsumerState<KistcherCartScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: _hPad),
                     child: _CartCard(
                       item: _items[i],
+                      onOpen: () {
+                        final it = _items[i];
+                        if (it.menuItemId.isEmpty) return;
+                        context.push(
+                          AppRouter.kistcherProduct,
+                          extra: {
+                            'id': it.menuItemId,
+                            'title': it.name,
+                            'price': it.price,
+                            'image': it.image,
+                          },
+                        );
+                      },
                       onAdd: () => _changeQty(_items[i], _items[i].qty + 1),
                       onRemove: () => _changeQty(_items[i], _items[i].qty - 1),
                       onDelete: () => _remove(_items[i]),
@@ -519,8 +533,17 @@ class _DashPainter extends CustomPainter {
 }
 
 class _CartItem {
-  _CartItem(this.id, this.name, this.shop, this.price, this.image, this.qty);
+  _CartItem(
+    this.id,
+    this.name,
+    this.shop,
+    this.price,
+    this.image,
+    this.qty, {
+    this.menuItemId = '',
+  });
   final String id;
+  final String menuItemId;
   final String name;
   final String shop;
   final int price;
@@ -532,18 +555,29 @@ class _CartItem {
 class _CartCard extends StatelessWidget {
   const _CartCard({
     required this.item,
+    required this.onOpen,
     required this.onAdd,
     required this.onRemove,
     required this.onDelete,
   });
 
   final _CartItem item;
+  final VoidCallback onOpen;
   final VoidCallback onAdd;
   final VoidCallback onRemove;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
+    // Tap the card → dish page (the +/−/delete buttons keep their own taps).
+    return GestureDetector(
+      onTap: onOpen,
+      behavior: HitTestBehavior.opaque,
+      child: _card(context),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     return Container(
       height: 112,
       padding: const EdgeInsets.fromLTRB(11, 11, 13, 11),

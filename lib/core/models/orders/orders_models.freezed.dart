@@ -2586,7 +2586,10 @@ as double,
 /// @nodoc
 mixin _$CreatePaymentResponse {
 
-@JsonKey(fromJson: boolFromJson) bool get success; String get key;@JsonKey(name: 'razorpay_order_id') String get razorpayOrderId;@JsonKey(name: 'payment_link') String get paymentLink;@JsonKey(name: 'payment_link_id') String get paymentLinkId;@JsonKey(fromJson: intFromJson) int get amount; String get currency; String get type; PaymentRewardInfo? get reward; PaymentCustomer? get customer; PaymentSummary? get summary;
+@JsonKey(fromJson: boolFromJson) bool get success; String get key;@JsonKey(name: 'razorpay_order_id') String get razorpayOrderId;@JsonKey(name: 'payment_link') String get paymentLink;@JsonKey(name: 'payment_link_id') String get paymentLinkId;/// Server payment intent; sent back with the Razorpay payment id when
+/// placing the order (6 Dec handover).
+@JsonKey(name: 'payment_intent_id', fromJson: stringFromJson) String get paymentIntentId;/// Amount in paise.
+@JsonKey(fromJson: intFromJson) int get amount; String get currency; String get type; PaymentRewardInfo? get reward; PaymentCustomer? get customer; PaymentSummary? get summary;
 /// Create a copy of CreatePaymentResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2599,16 +2602,16 @@ $CreatePaymentResponseCopyWith<CreatePaymentResponse> get copyWith => _$CreatePa
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CreatePaymentResponse&&(identical(other.success, success) || other.success == success)&&(identical(other.key, key) || other.key == key)&&(identical(other.razorpayOrderId, razorpayOrderId) || other.razorpayOrderId == razorpayOrderId)&&(identical(other.paymentLink, paymentLink) || other.paymentLink == paymentLink)&&(identical(other.paymentLinkId, paymentLinkId) || other.paymentLinkId == paymentLinkId)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.type, type) || other.type == type)&&(identical(other.reward, reward) || other.reward == reward)&&(identical(other.customer, customer) || other.customer == customer)&&(identical(other.summary, summary) || other.summary == summary));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CreatePaymentResponse&&(identical(other.success, success) || other.success == success)&&(identical(other.key, key) || other.key == key)&&(identical(other.razorpayOrderId, razorpayOrderId) || other.razorpayOrderId == razorpayOrderId)&&(identical(other.paymentLink, paymentLink) || other.paymentLink == paymentLink)&&(identical(other.paymentLinkId, paymentLinkId) || other.paymentLinkId == paymentLinkId)&&(identical(other.paymentIntentId, paymentIntentId) || other.paymentIntentId == paymentIntentId)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.type, type) || other.type == type)&&(identical(other.reward, reward) || other.reward == reward)&&(identical(other.customer, customer) || other.customer == customer)&&(identical(other.summary, summary) || other.summary == summary));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,success,key,razorpayOrderId,paymentLink,paymentLinkId,amount,currency,type,reward,customer,summary);
+int get hashCode => Object.hash(runtimeType,success,key,razorpayOrderId,paymentLink,paymentLinkId,paymentIntentId,amount,currency,type,reward,customer,summary);
 
 @override
 String toString() {
-  return 'CreatePaymentResponse(success: $success, key: $key, razorpayOrderId: $razorpayOrderId, paymentLink: $paymentLink, paymentLinkId: $paymentLinkId, amount: $amount, currency: $currency, type: $type, reward: $reward, customer: $customer, summary: $summary)';
+  return 'CreatePaymentResponse(success: $success, key: $key, razorpayOrderId: $razorpayOrderId, paymentLink: $paymentLink, paymentLinkId: $paymentLinkId, paymentIntentId: $paymentIntentId, amount: $amount, currency: $currency, type: $type, reward: $reward, customer: $customer, summary: $summary)';
 }
 
 
@@ -2619,7 +2622,7 @@ abstract mixin class $CreatePaymentResponseCopyWith<$Res>  {
   factory $CreatePaymentResponseCopyWith(CreatePaymentResponse value, $Res Function(CreatePaymentResponse) _then) = _$CreatePaymentResponseCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: boolFromJson) bool success, String key,@JsonKey(name: 'razorpay_order_id') String razorpayOrderId,@JsonKey(name: 'payment_link') String paymentLink,@JsonKey(name: 'payment_link_id') String paymentLinkId,@JsonKey(fromJson: intFromJson) int amount, String currency, String type, PaymentRewardInfo? reward, PaymentCustomer? customer, PaymentSummary? summary
+@JsonKey(fromJson: boolFromJson) bool success, String key,@JsonKey(name: 'razorpay_order_id') String razorpayOrderId,@JsonKey(name: 'payment_link') String paymentLink,@JsonKey(name: 'payment_link_id') String paymentLinkId,@JsonKey(name: 'payment_intent_id', fromJson: stringFromJson) String paymentIntentId,@JsonKey(fromJson: intFromJson) int amount, String currency, String type, PaymentRewardInfo? reward, PaymentCustomer? customer, PaymentSummary? summary
 });
 
 
@@ -2636,13 +2639,14 @@ class _$CreatePaymentResponseCopyWithImpl<$Res>
 
 /// Create a copy of CreatePaymentResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? success = null,Object? key = null,Object? razorpayOrderId = null,Object? paymentLink = null,Object? paymentLinkId = null,Object? amount = null,Object? currency = null,Object? type = null,Object? reward = freezed,Object? customer = freezed,Object? summary = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? success = null,Object? key = null,Object? razorpayOrderId = null,Object? paymentLink = null,Object? paymentLinkId = null,Object? paymentIntentId = null,Object? amount = null,Object? currency = null,Object? type = null,Object? reward = freezed,Object? customer = freezed,Object? summary = freezed,}) {
   return _then(_self.copyWith(
 success: null == success ? _self.success : success // ignore: cast_nullable_to_non_nullable
 as bool,key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,razorpayOrderId: null == razorpayOrderId ? _self.razorpayOrderId : razorpayOrderId // ignore: cast_nullable_to_non_nullable
 as String,paymentLink: null == paymentLink ? _self.paymentLink : paymentLink // ignore: cast_nullable_to_non_nullable
 as String,paymentLinkId: null == paymentLinkId ? _self.paymentLinkId : paymentLinkId // ignore: cast_nullable_to_non_nullable
+as String,paymentIntentId: null == paymentIntentId ? _self.paymentIntentId : paymentIntentId // ignore: cast_nullable_to_non_nullable
 as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
 as int,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -2770,10 +2774,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: boolFromJson)  bool success,  String key, @JsonKey(name: 'razorpay_order_id')  String razorpayOrderId, @JsonKey(name: 'payment_link')  String paymentLink, @JsonKey(name: 'payment_link_id')  String paymentLinkId, @JsonKey(fromJson: intFromJson)  int amount,  String currency,  String type,  PaymentRewardInfo? reward,  PaymentCustomer? customer,  PaymentSummary? summary)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: boolFromJson)  bool success,  String key, @JsonKey(name: 'razorpay_order_id')  String razorpayOrderId, @JsonKey(name: 'payment_link')  String paymentLink, @JsonKey(name: 'payment_link_id')  String paymentLinkId, @JsonKey(name: 'payment_intent_id', fromJson: stringFromJson)  String paymentIntentId, @JsonKey(fromJson: intFromJson)  int amount,  String currency,  String type,  PaymentRewardInfo? reward,  PaymentCustomer? customer,  PaymentSummary? summary)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CreatePaymentResponse() when $default != null:
-return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,_that.paymentLinkId,_that.amount,_that.currency,_that.type,_that.reward,_that.customer,_that.summary);case _:
+return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,_that.paymentLinkId,_that.paymentIntentId,_that.amount,_that.currency,_that.type,_that.reward,_that.customer,_that.summary);case _:
   return orElse();
 
 }
@@ -2791,10 +2795,10 @@ return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: boolFromJson)  bool success,  String key, @JsonKey(name: 'razorpay_order_id')  String razorpayOrderId, @JsonKey(name: 'payment_link')  String paymentLink, @JsonKey(name: 'payment_link_id')  String paymentLinkId, @JsonKey(fromJson: intFromJson)  int amount,  String currency,  String type,  PaymentRewardInfo? reward,  PaymentCustomer? customer,  PaymentSummary? summary)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: boolFromJson)  bool success,  String key, @JsonKey(name: 'razorpay_order_id')  String razorpayOrderId, @JsonKey(name: 'payment_link')  String paymentLink, @JsonKey(name: 'payment_link_id')  String paymentLinkId, @JsonKey(name: 'payment_intent_id', fromJson: stringFromJson)  String paymentIntentId, @JsonKey(fromJson: intFromJson)  int amount,  String currency,  String type,  PaymentRewardInfo? reward,  PaymentCustomer? customer,  PaymentSummary? summary)  $default,) {final _that = this;
 switch (_that) {
 case _CreatePaymentResponse():
-return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,_that.paymentLinkId,_that.amount,_that.currency,_that.type,_that.reward,_that.customer,_that.summary);case _:
+return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,_that.paymentLinkId,_that.paymentIntentId,_that.amount,_that.currency,_that.type,_that.reward,_that.customer,_that.summary);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2811,10 +2815,10 @@ return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: boolFromJson)  bool success,  String key, @JsonKey(name: 'razorpay_order_id')  String razorpayOrderId, @JsonKey(name: 'payment_link')  String paymentLink, @JsonKey(name: 'payment_link_id')  String paymentLinkId, @JsonKey(fromJson: intFromJson)  int amount,  String currency,  String type,  PaymentRewardInfo? reward,  PaymentCustomer? customer,  PaymentSummary? summary)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: boolFromJson)  bool success,  String key, @JsonKey(name: 'razorpay_order_id')  String razorpayOrderId, @JsonKey(name: 'payment_link')  String paymentLink, @JsonKey(name: 'payment_link_id')  String paymentLinkId, @JsonKey(name: 'payment_intent_id', fromJson: stringFromJson)  String paymentIntentId, @JsonKey(fromJson: intFromJson)  int amount,  String currency,  String type,  PaymentRewardInfo? reward,  PaymentCustomer? customer,  PaymentSummary? summary)?  $default,) {final _that = this;
 switch (_that) {
 case _CreatePaymentResponse() when $default != null:
-return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,_that.paymentLinkId,_that.amount,_that.currency,_that.type,_that.reward,_that.customer,_that.summary);case _:
+return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,_that.paymentLinkId,_that.paymentIntentId,_that.amount,_that.currency,_that.type,_that.reward,_that.customer,_that.summary);case _:
   return null;
 
 }
@@ -2826,7 +2830,7 @@ return $default(_that.success,_that.key,_that.razorpayOrderId,_that.paymentLink,
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class _CreatePaymentResponse implements CreatePaymentResponse {
-  const _CreatePaymentResponse({@JsonKey(fromJson: boolFromJson) this.success = false, this.key = '', @JsonKey(name: 'razorpay_order_id') this.razorpayOrderId = '', @JsonKey(name: 'payment_link') this.paymentLink = '', @JsonKey(name: 'payment_link_id') this.paymentLinkId = '', @JsonKey(fromJson: intFromJson) this.amount = 0, this.currency = 'INR', this.type = '', this.reward, this.customer, this.summary});
+  const _CreatePaymentResponse({@JsonKey(fromJson: boolFromJson) this.success = false, this.key = '', @JsonKey(name: 'razorpay_order_id') this.razorpayOrderId = '', @JsonKey(name: 'payment_link') this.paymentLink = '', @JsonKey(name: 'payment_link_id') this.paymentLinkId = '', @JsonKey(name: 'payment_intent_id', fromJson: stringFromJson) this.paymentIntentId = '', @JsonKey(fromJson: intFromJson) this.amount = 0, this.currency = 'INR', this.type = '', this.reward, this.customer, this.summary});
   factory _CreatePaymentResponse.fromJson(Map<String, dynamic> json) => _$CreatePaymentResponseFromJson(json);
 
 @override@JsonKey(fromJson: boolFromJson) final  bool success;
@@ -2834,6 +2838,10 @@ class _CreatePaymentResponse implements CreatePaymentResponse {
 @override@JsonKey(name: 'razorpay_order_id') final  String razorpayOrderId;
 @override@JsonKey(name: 'payment_link') final  String paymentLink;
 @override@JsonKey(name: 'payment_link_id') final  String paymentLinkId;
+/// Server payment intent; sent back with the Razorpay payment id when
+/// placing the order (6 Dec handover).
+@override@JsonKey(name: 'payment_intent_id', fromJson: stringFromJson) final  String paymentIntentId;
+/// Amount in paise.
 @override@JsonKey(fromJson: intFromJson) final  int amount;
 @override@JsonKey() final  String currency;
 @override@JsonKey() final  String type;
@@ -2854,16 +2862,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CreatePaymentResponse&&(identical(other.success, success) || other.success == success)&&(identical(other.key, key) || other.key == key)&&(identical(other.razorpayOrderId, razorpayOrderId) || other.razorpayOrderId == razorpayOrderId)&&(identical(other.paymentLink, paymentLink) || other.paymentLink == paymentLink)&&(identical(other.paymentLinkId, paymentLinkId) || other.paymentLinkId == paymentLinkId)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.type, type) || other.type == type)&&(identical(other.reward, reward) || other.reward == reward)&&(identical(other.customer, customer) || other.customer == customer)&&(identical(other.summary, summary) || other.summary == summary));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CreatePaymentResponse&&(identical(other.success, success) || other.success == success)&&(identical(other.key, key) || other.key == key)&&(identical(other.razorpayOrderId, razorpayOrderId) || other.razorpayOrderId == razorpayOrderId)&&(identical(other.paymentLink, paymentLink) || other.paymentLink == paymentLink)&&(identical(other.paymentLinkId, paymentLinkId) || other.paymentLinkId == paymentLinkId)&&(identical(other.paymentIntentId, paymentIntentId) || other.paymentIntentId == paymentIntentId)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.type, type) || other.type == type)&&(identical(other.reward, reward) || other.reward == reward)&&(identical(other.customer, customer) || other.customer == customer)&&(identical(other.summary, summary) || other.summary == summary));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,success,key,razorpayOrderId,paymentLink,paymentLinkId,amount,currency,type,reward,customer,summary);
+int get hashCode => Object.hash(runtimeType,success,key,razorpayOrderId,paymentLink,paymentLinkId,paymentIntentId,amount,currency,type,reward,customer,summary);
 
 @override
 String toString() {
-  return 'CreatePaymentResponse(success: $success, key: $key, razorpayOrderId: $razorpayOrderId, paymentLink: $paymentLink, paymentLinkId: $paymentLinkId, amount: $amount, currency: $currency, type: $type, reward: $reward, customer: $customer, summary: $summary)';
+  return 'CreatePaymentResponse(success: $success, key: $key, razorpayOrderId: $razorpayOrderId, paymentLink: $paymentLink, paymentLinkId: $paymentLinkId, paymentIntentId: $paymentIntentId, amount: $amount, currency: $currency, type: $type, reward: $reward, customer: $customer, summary: $summary)';
 }
 
 
@@ -2874,7 +2882,7 @@ abstract mixin class _$CreatePaymentResponseCopyWith<$Res> implements $CreatePay
   factory _$CreatePaymentResponseCopyWith(_CreatePaymentResponse value, $Res Function(_CreatePaymentResponse) _then) = __$CreatePaymentResponseCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: boolFromJson) bool success, String key,@JsonKey(name: 'razorpay_order_id') String razorpayOrderId,@JsonKey(name: 'payment_link') String paymentLink,@JsonKey(name: 'payment_link_id') String paymentLinkId,@JsonKey(fromJson: intFromJson) int amount, String currency, String type, PaymentRewardInfo? reward, PaymentCustomer? customer, PaymentSummary? summary
+@JsonKey(fromJson: boolFromJson) bool success, String key,@JsonKey(name: 'razorpay_order_id') String razorpayOrderId,@JsonKey(name: 'payment_link') String paymentLink,@JsonKey(name: 'payment_link_id') String paymentLinkId,@JsonKey(name: 'payment_intent_id', fromJson: stringFromJson) String paymentIntentId,@JsonKey(fromJson: intFromJson) int amount, String currency, String type, PaymentRewardInfo? reward, PaymentCustomer? customer, PaymentSummary? summary
 });
 
 
@@ -2891,13 +2899,14 @@ class __$CreatePaymentResponseCopyWithImpl<$Res>
 
 /// Create a copy of CreatePaymentResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? success = null,Object? key = null,Object? razorpayOrderId = null,Object? paymentLink = null,Object? paymentLinkId = null,Object? amount = null,Object? currency = null,Object? type = null,Object? reward = freezed,Object? customer = freezed,Object? summary = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? success = null,Object? key = null,Object? razorpayOrderId = null,Object? paymentLink = null,Object? paymentLinkId = null,Object? paymentIntentId = null,Object? amount = null,Object? currency = null,Object? type = null,Object? reward = freezed,Object? customer = freezed,Object? summary = freezed,}) {
   return _then(_CreatePaymentResponse(
 success: null == success ? _self.success : success // ignore: cast_nullable_to_non_nullable
 as bool,key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,razorpayOrderId: null == razorpayOrderId ? _self.razorpayOrderId : razorpayOrderId // ignore: cast_nullable_to_non_nullable
 as String,paymentLink: null == paymentLink ? _self.paymentLink : paymentLink // ignore: cast_nullable_to_non_nullable
 as String,paymentLinkId: null == paymentLinkId ? _self.paymentLinkId : paymentLinkId // ignore: cast_nullable_to_non_nullable
+as String,paymentIntentId: null == paymentIntentId ? _self.paymentIntentId : paymentIntentId // ignore: cast_nullable_to_non_nullable
 as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
 as int,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable

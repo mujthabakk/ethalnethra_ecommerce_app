@@ -45,6 +45,7 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
       for (var i = 0; i < lines.length; i++)
         _CartItem(
           lineId: lines[i].id,
+          productId: lines[i].productId,
           name: lines[i].name,
           weight: '${lines[i].quantity}',
           price: lines[i].price,
@@ -300,81 +301,166 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
     );
   }
 
-  Widget _buildItemRow(int index) {
-    final item = _items[index];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: item.bg,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            padding: const EdgeInsets.all(8),
-            child: AppImage(path: item.image, fit: BoxFit.contain),
+  void _openProduct(_CartItem item) {
+    if (item.productId.isEmpty) return;
+    context.push(AppRouter.v2ProductDetails, extra: {'id': item.productId});
+  }
+
+  /// Asks, then removes the line (DELETE /api/cart/remove/{lineId}).
+  Future<bool> _confirmRemove(_CartItem item) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Remove item?'),
+        content: Text('Remove ${item.name} from your cart?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Cancel'),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.name,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => ref
-                          .read(cartNotifierProvider.notifier)
-                          .removeLine(item.lineId),
-                      child: Icon(
-                        Icons.delete_outline_rounded,
-                        size: 20,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.weight,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: const Color(0xFF9E9E9E),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Text(
-                      '₹ ${item.subtotal.round()}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
-                      ),
-                    ),
-                    const Spacer(),
-                    _qtyControl(index),
-                  ],
-                ),
-              ],
-            ),
+          TextButton(
+            onPressed: () => Navigator.pop(d, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+            child: const Text('Remove'),
           ),
         ],
+      ),
+    );
+    if (ok != true || !mounted) return false;
+    return _removeItem(item);
+  }
+
+  Future<bool> _removeItem(_CartItem item) async {
+    try {
+      await ref.read(cartNotifierProvider.notifier).removeLine(item.lineId);
+      if (mounted) showAppToast(context, '${item.name} removed from cart');
+      return true;
+    } catch (e) {
+      if (mounted) showAppToast(context, e, type: ToastType.error);
+      return false;
+    }
+  }
+
+  Widget _buildItemRow(int index) {
+    final item = _items[index];
+    return Dismissible(
+      key: ValueKey('cart-${item.lineId}'),
+      direction: DismissDirection.endToStart,
+      // Swipe left to delete (asks first).
+      confirmDismiss: (_) => _confirmRemove(item),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: Colors.red.shade50,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.delete_outline_rounded, color: Colors.red.shade700),
+            const SizedBox(width: 6),
+            Text(
+              'Remove',
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w600,
+                color: Colors.red.shade700,
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
+              onTap: () => _openProduct(item),
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: item.bg,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.all(8),
+                child: AppImage(path: item.image, fit: BoxFit.contain),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => _openProduct(item),
+                          child: Text(
+                            item.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      // Clear delete button with a proper tap area.
+                      Material(
+                        color: Colors.red.shade50,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _confirmRemove(item),
+                          child: Padding(
+                            padding: const EdgeInsets.all(7),
+                            child: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                              color: Colors.red.shade700,
+                              semanticLabel: 'Remove from cart',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.weight,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: const Color(0xFF9E9E9E),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Text(
+                        '₹ ${item.subtotal.round()}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const Spacer(),
+                      _qtyControl(index),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -420,6 +506,9 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
                 ref
                     .read(cartNotifierProvider.notifier)
                     .setLineQuantity(item.lineId, item.qty - 1);
+              } else {
+                // At the minimum: "−" offers to remove the item.
+                _confirmRemove(item);
               }
             },
           ),
@@ -596,8 +685,8 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
               _summaryRow(
                 'Delivery fee',
                 deliveryText,
-                valueColor: (bill != null || serverCart != null) &&
-                        delivery == 0
+                valueColor:
+                    (bill != null || serverCart != null) && delivery == 0
                     ? _green
                     : (bill == null && serverCart == null
                           ? Colors.black54
@@ -702,6 +791,7 @@ class _V2CartScreenState extends ConsumerState<V2CartScreen> {
 class _CartItem {
   const _CartItem({
     required this.lineId,
+    required this.productId,
     required this.name,
     required this.weight,
     required this.price,
@@ -714,6 +804,7 @@ class _CartItem {
   });
 
   final String lineId;
+  final String productId;
   final String name;
   final String weight;
   final double price;

@@ -240,6 +240,9 @@ _CreatePaymentResponse _$CreatePaymentResponseFromJson(
   razorpayOrderId: json['razorpay_order_id'] as String? ?? '',
   paymentLink: json['payment_link'] as String? ?? '',
   paymentLinkId: json['payment_link_id'] as String? ?? '',
+  paymentIntentId: json['payment_intent_id'] == null
+      ? ''
+      : stringFromJson(json['payment_intent_id']),
   amount: json['amount'] == null ? 0 : intFromJson(json['amount']),
   currency: json['currency'] as String? ?? 'INR',
   type: json['type'] as String? ?? '',
@@ -262,6 +265,7 @@ Map<String, dynamic> _$CreatePaymentResponseToJson(
   'razorpay_order_id': instance.razorpayOrderId,
   'payment_link': instance.paymentLink,
   'payment_link_id': instance.paymentLinkId,
+  'payment_intent_id': instance.paymentIntentId,
   'amount': instance.amount,
   'currency': instance.currency,
   'type': instance.type,

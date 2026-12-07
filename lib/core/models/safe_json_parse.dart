@@ -92,6 +92,11 @@ FavoriteProductDto favoriteProductFromJsonLoose(Map<String, dynamic> json) =>
         json['display_price'] ?? json['final_price'] ?? json['price'],
       ),
       imageUrl: stringFromJson(json['image_url'] ?? json['imageUrl']),
+      category: () {
+        final c = json['category'] ?? json['category_name'];
+        if (c is Map) return stringFromJson(c['name']);
+        return stringFromJson(c);
+      }(),
     );
 
 FavoritesListResponse favoritesListResponseFromJsonLoose(
@@ -484,7 +489,12 @@ CreatePaymentResponse createPaymentResponseFromJsonLoose(
     ),
     paymentLink: stringFromJson(json['payment_link'] ?? json['paymentLink']),
     paymentLinkId: stringFromJson(
-      json['payment_link_id'] ?? json['paymentLinkId'],
+      json['razorpay_payment_link_id'] ??
+          json['payment_link_id'] ??
+          json['paymentLinkId'],
+    ),
+    paymentIntentId: stringFromJson(
+      json['payment_intent_id'] ?? json['paymentIntentId'],
     ),
     amount: intFromJson(json['amount']),
     currency: stringFromJson(json['currency']).isEmpty

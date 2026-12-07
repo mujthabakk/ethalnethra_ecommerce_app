@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:get_storage/get_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -363,6 +363,62 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
     return list.first;
   }
 
+  /// Payment went through but the order could not be placed. Saves the
+  /// references for support and offers to retry placing with the SAME
+  /// payment (no new charge). Returns true to retry.
+  Future<bool> _paymentNeedsHelp(
+    String intentId,
+    String paymentId,
+    Object? error,
+  ) async {
+    final refs = [
+      if (intentId.isNotEmpty) 'Payment ref: $intentId',
+      if (paymentId.isNotEmpty) 'Razorpay ID: $paymentId',
+    ].join('\n');
+    try {
+      final box = GetStorage();
+      final list = List<dynamic>.from(
+        box.read<List<dynamic>>('pending_payments') ?? const [],
+      );
+      list.add({
+        'payment_intent_id': intentId,
+        'razorpay_payment_id': paymentId,
+        'type': _cartType,
+        'at': DateTime.now().toIso8601String(),
+      });
+      await box.write('pending_payments', list);
+    } catch (_) {}
+    if (!mounted) return false;
+    setState(() => _placing = false);
+    final canRetry = paymentId.isNotEmpty;
+    final retry = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (d) => AlertDialog(
+        title: const Text('Payment received'),
+        content: Text(
+          'We could not confirm your order yet. You will not be charged '
+          'again.${error != null ? '\n\n${friendlyErrorText(error)}' : ''}'
+          '${refs.isNotEmpty ? '\n\n$refs' : ''}\n\n'
+          'If the order does not appear in My orders, contact support with '
+          'these references.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Close'),
+          ),
+          if (canRetry)
+            TextButton(
+              onPressed: () => Navigator.pop(d, true),
+              child: const Text('Try again'),
+            ),
+        ],
+      ),
+    );
+    return retry ?? false;
+  }
+
   Future<void> _placeOrder() async {
     final address = await resolveDeliveryAddress(context, ref);
     if (address == null || !mounted) return;
@@ -378,12 +434,19 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
       final hasInstant =
           type != 'preorder' &&
           (cart == null || cart.instant.isNotEmpty || !hasPreorder);
+      // Online (6 Dec handover): the server works out the amount from the
+      // same address / type / promo; we pay on the Razorpay page, then place
+      // the order with payment_intent_id + razorpay_payment_id.
+      var intentId = '';
+      var rzpPaymentId = '';
       if (method == PaymentMethod.online && _payable > 0) {
-        // Card / Bank transfer / UPI: pay on the Razorpay page first; never
-        // place an "online" order without a completed payment.
         CreatePaymentResponse? payment;
         try {
-          payment = await orders.createPaymentOrder(amount: _payable);
+          payment = await orders.createPayment(
+            addressId: address.id,
+            type: _cartType,
+            promoCode: _promo,
+          );
         } on DioException catch (e) {
           if (e.response?.statusCode != 404) rethrow;
         }
@@ -398,10 +461,14 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
           setState(() => _placing = false);
           return;
         }
+        final params = <String, String>{};
         final paid = await Navigator.of(context).push<PlaceOrderResponse?>(
           MaterialPageRoute(
-            builder: (_) =>
-                PaymentWebViewScreen(paymentLink: link, payment: payment),
+            builder: (_) => PaymentWebViewScreen(
+              paymentLink: link,
+              payment: payment,
+              onPaid: params.addAll,
+            ),
           ),
         );
         if (!mounted) return;
@@ -413,32 +480,61 @@ class _V2CheckoutScreenState extends ConsumerState<V2CheckoutScreen> {
           setState(() => _placing = false);
           return;
         }
+        intentId = payment?.paymentIntentId ?? '';
+        rzpPaymentId = params['razorpay_payment_id'] ?? '';
+        if (rzpPaymentId.isEmpty) {
+          // Paid page closed without a payment id: never charge again.
+          await _paymentNeedsHelp(intentId, '', null);
+          return;
+        }
       }
+      final online = rzpPaymentId.isNotEmpty;
       PlaceOrderResponse? result;
-      if (hasInstant) {
-        await orders.checkout(
-          addressId: address.id,
-          type: 'instant',
-          promoCode: _promo,
-        );
-        result = await orders.placeInstant(
-          addressId: address.id,
-          paymentMethod: method.apiValue,
-          promoCode: _promo,
-        );
-      }
-      if (hasPreorder) {
-        await orders.checkout(
-          addressId: address.id,
-          type: 'preorder',
-          promoCode: _promo,
-        );
-        result = await orders.placeOrder(
-          addressId: address.id,
-          paymentMethod: method,
-          isInstantCart: false,
-          promoCode: _promo,
-        );
+      while (true) {
+        try {
+          result = null;
+          if (hasInstant) {
+            if (!online) {
+              await orders.checkout(
+                addressId: address.id,
+                type: 'instant',
+                promoCode: _promo,
+              );
+            }
+            result = await orders.placeInstant(
+              addressId: address.id,
+              paymentMethod: method.apiValue,
+              promoCode: _promo,
+              paymentIntentId: intentId,
+              razorpayPaymentId: rzpPaymentId,
+            );
+          }
+          if (hasPreorder) {
+            if (!online) {
+              await orders.checkout(
+                addressId: address.id,
+                type: 'preorder',
+                promoCode: _promo,
+              );
+            }
+            result = await orders.placeOrder(
+              addressId: address.id,
+              paymentMethod: method,
+              isInstantCart: false,
+              promoCode: _promo,
+              paymentIntentId: intentId,
+              razorpayPaymentId: rzpPaymentId,
+            );
+          }
+          break;
+        } catch (e) {
+          if (!online) rethrow;
+          // Payment captured but placing failed / timed out: keep the same
+          // intent + payment id; retrying placement never charges again.
+          final retry = await _paymentNeedsHelp(intentId, rzpPaymentId, e);
+          if (!retry) return;
+          if (mounted) setState(() => _placing = true);
+        }
       }
       if (result == null) {
         throw Exception('Cart is empty');

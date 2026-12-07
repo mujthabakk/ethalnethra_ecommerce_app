@@ -1,7 +1,7 @@
 name: ethalnethra_ecommerce_app
 description: "Ethalnethra mart"
 publish_to: 'none'
-version: 1.0.0+13
+version: 1.2.0+24
 
 environment:
   sdk: ^3.9.2

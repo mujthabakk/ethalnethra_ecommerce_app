@@ -17,6 +17,9 @@ abstract class FavoriteProductDto with _$FavoriteProductDto {
     required String name,
     @JsonKey(fromJson: doubleFromJson) required double price,
     required String imageUrl,
+
+    /// Category name when the favourites API sends it (used by the chips).
+    @Default('') String category,
   }) = _FavoriteProductDto;
 
   factory FavoriteProductDto.fromJson(Map<String, dynamic> json) =>

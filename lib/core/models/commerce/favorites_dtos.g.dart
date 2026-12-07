@@ -13,6 +13,7 @@ _FavoriteProductDto _$FavoriteProductDtoFromJson(Map<String, dynamic> json) =>
       name: json['name'] as String,
       price: doubleFromJson(json['price']),
       imageUrl: json['image_url'] as String,
+      category: json['category'] as String? ?? '',
     );
 
 Map<String, dynamic> _$FavoriteProductDtoToJson(_FavoriteProductDto instance) =>
@@ -22,6 +23,7 @@ Map<String, dynamic> _$FavoriteProductDtoToJson(_FavoriteProductDto instance) =>
       'name': instance.name,
       'price': instance.price,
       'image_url': instance.imageUrl,
+      'category': instance.category,
     };
 
 _FavoritesListResponse _$FavoritesListResponseFromJson(

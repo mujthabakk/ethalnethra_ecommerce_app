@@ -45,6 +45,11 @@ void _dismiss() {
 /// Turns exceptions into readable text: the server's `message` for API
 /// errors, a plain sentence for network errors, "Exception: x" → "x".
 String _clean(Object? message) {
+  return friendlyErrorText(message);
+}
+
+/// Readable text for any error (public version of the toast cleaner).
+String friendlyErrorText(Object? message) {
   if (message is DioException) return friendlyDioMessage(message);
   var s = (message ?? '').toString().trim();
   for (final prefix in const [

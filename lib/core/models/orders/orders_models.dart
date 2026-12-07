@@ -236,6 +236,14 @@ abstract class CreatePaymentResponse with _$CreatePaymentResponse {
     @JsonKey(name: 'razorpay_order_id') @Default('') String razorpayOrderId,
     @JsonKey(name: 'payment_link') @Default('') String paymentLink,
     @JsonKey(name: 'payment_link_id') @Default('') String paymentLinkId,
+
+    /// Server payment intent; sent back with the Razorpay payment id when
+    /// placing the order (6 Dec handover).
+    @JsonKey(name: 'payment_intent_id', fromJson: stringFromJson)
+    @Default('')
+    String paymentIntentId,
+
+    /// Amount in paise.
     @JsonKey(fromJson: intFromJson) @Default(0) int amount,
     @Default('INR') String currency,
     @Default('') String type,

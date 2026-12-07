@@ -82,16 +82,21 @@ class OrdersRepository {
     return CreatePaymentResponse.fromJson(data);
   }
 
+  /// 6 Dec handover: the server works out the amount from the cart, address
+  /// and coupon. Keep the same address / type / promo for placement.
   Future<CreatePaymentResponse> createPayment({
     required int addressId,
     required String type,
+    String promoCode = '',
     bool useRewardCoins = false,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.ordersCreatePayment,
       data: {
+        'order_type': type,
+        'type': type, // older servers
         'address_id': addressId,
-        'type': type,
+        if (promoCode.isNotEmpty) 'promo_code': promoCode,
         'use_reward_coins': useRewardCoins,
       },
     );
@@ -106,6 +111,8 @@ class OrdersRepository {
     required bool isInstantCart,
     bool useRewardCoins = false,
     String promoCode = '',
+    String paymentIntentId = '',
+    String razorpayPaymentId = '',
   }) async {
     final path = isInstantCart
         ? ApiEndpoints.ordersPlace
@@ -117,6 +124,7 @@ class OrdersRepository {
         'payment_method': paymentMethod.apiValue,
         'use_reward_coins': useRewardCoins,
         if (promoCode.isNotEmpty) 'promo_code': promoCode,
+        ..._onlineFields(paymentIntentId, razorpayPaymentId),
       },
     );
     final data = response.data;
@@ -129,6 +137,8 @@ class OrdersRepository {
     required String paymentMethod,
     bool useRewardCoins = false,
     String promoCode = '',
+    String paymentIntentId = '',
+    String razorpayPaymentId = '',
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.ordersPlaceInstant,
@@ -137,6 +147,7 @@ class OrdersRepository {
         'payment_method': paymentMethod,
         'use_reward_coins': useRewardCoins,
         if (promoCode.isNotEmpty) 'promo_code': promoCode,
+        ..._onlineFields(paymentIntentId, razorpayPaymentId),
       },
     );
     final data = response.data;
@@ -144,6 +155,15 @@ class OrdersRepository {
     return PlaceOrderResponse.fromJson(data);
   }
 
+  /// Online orders: the intent from create-payment + the captured Razorpay
+  /// payment id. COD sends neither.
+  Map<String, dynamic> _onlineFields(String intentId, String paymentId) => {
+    if (intentId.isNotEmpty)
+      'payment_intent_id': int.tryParse(intentId) ?? intentId,
+    if (paymentId.isNotEmpty) 'razorpay_payment_id': paymentId,
+  };
+
+  /// Legacy: returns 503 on the 6 Dec backend. Not used as proof of payment.
   Future<Map<String, dynamic>> verifyPayment({
     required String razorpayOrderId,
     required String razorpayPaymentId,

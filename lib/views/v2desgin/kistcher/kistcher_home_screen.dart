@@ -12,7 +12,9 @@ import '../../../core/providers/location_user_providers.dart';
 import '../../../core/providers/kitchen_providers.dart';
 import '../../../core/repositories/kitchen_repository.dart';
 import '../../../core/routes/app_router.dart';
+import '../../../core/utils/auth_guard.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../v2_assets.dart';
 import 'kistcher_assets.dart';
 import 'kistcher_curved_categories.dart';
@@ -1055,20 +1057,64 @@ class _RestCard {
   final String mins;
 }
 
-class _RestaurantCard extends StatefulWidget {
+class _RestaurantCard extends ConsumerStatefulWidget {
   const _RestaurantCard({required this.card});
   final _RestCard card;
 
   @override
-  State<_RestaurantCard> createState() => _RestaurantCardState();
+  ConsumerState<_RestaurantCard> createState() => _RestaurantCardState();
 }
 
-class _RestaurantCardState extends State<_RestaurantCard> {
-  bool _liked = false;
+class _RestaurantCardState extends ConsumerState<_RestaurantCard> {
+  /// Local override after a tap; null = use the saved list from the API.
+  bool? _likedOverride;
+  bool _saving = false;
+
+  /// Heart = save / unsave the restaurant
+  /// (POST / DELETE /api/kitchen/favorites/restaurants/{id}).
+  Future<void> _toggleLike(bool current) async {
+    final id = widget.card.id;
+    if (_saving || id.isEmpty) return;
+    if (!await ensureLoggedIn(context, ref)) return;
+    if (!mounted) return;
+    final next = !current;
+    setState(() {
+      _likedOverride = next;
+      _saving = true;
+    });
+    try {
+      final repo = ref.read(kitchenRepositoryProvider);
+      if (next) {
+        await repo.addFavoriteRestaurant(id);
+      } else {
+        await repo.removeFavoriteRestaurant(id);
+      }
+      ref.invalidate(kitchenFavoriteRestaurantsProvider);
+      if (mounted) {
+        showAppToast(
+          context,
+          next ? 'Restaurant saved to wishlist' : 'Removed from wishlist',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _likedOverride = current);
+        showAppToast(context, e);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = widget.card;
+    final loggedIn = ref.watch(authStorageProvider).isLoggedIn;
+    final saved = loggedIn
+        ? (ref.watch(kitchenFavoriteRestaurantsProvider).valueOrNull ??
+              const <KitchenRestaurant>[])
+        : const <KitchenRestaurant>[];
+    final liked = _likedOverride ?? saved.any((r) => r.id == c.id);
     return GestureDetector(
       onTap: () => context.push(
         AppRouter.kistcherRestaurant,
@@ -1120,13 +1166,13 @@ class _RestaurantCardState extends State<_RestaurantCard> {
                 right: 12,
                 top: 12,
                 child: GestureDetector(
-                  onTap: () => setState(() => _liked = !_liked),
+                  onTap: () => _toggleLike(liked),
                   child: KistcherGlassCircle(
                     size: 36,
                     child: Icon(
-                      _liked ? Icons.favorite : Icons.favorite_border,
+                      liked ? Icons.favorite : Icons.favorite_border,
                       size: 18,
-                      color: _liked ? Colors.redAccent : Colors.white,
+                      color: liked ? Colors.redAccent : Colors.white,
                     ),
                   ),
                 ),
